@@ -6,8 +6,8 @@ import { ActiveFilters, ListingFilters, VISIBLE_CATEGORIES, activeChipsOf, listi
 // The search of a city reads the router; the filters are checked without it.
 vi.mock("@/components/catalog/city-filter", () => ({ CityFilter: () => <div>CITY</div> }))
 
-const CERAMICS: Category = { id: "0192f1c6-2222-7000-8000-000000000001", slug: "ceramics", name: "Керамика", children: [] }
-const JEWELRY: Category = { id: "0192f1c6-2222-7000-8000-000000000002", slug: "jewelry", name: "Украшения", children: [] }
+const CERAMICS: Category = { id: "0192f1c6-2222-7000-8000-000000000001", slug: "ceramics", name: "Керамика", children: [], features: [] }
+const JEWELRY: Category = { id: "0192f1c6-2222-7000-8000-000000000002", slug: "jewelry", name: "Украшения", children: [], features: [] }
 const CITY = "0192f1c6-4444-7000-8000-000000000001"
 const MUGS = { id: "0192f1c6-2222-7000-8000-000000000011", slug: "mugs", name: "Посуда" }
 const VASES = { id: "0192f1c6-2222-7000-8000-000000000012", slug: "vases", name: "Вазы" }

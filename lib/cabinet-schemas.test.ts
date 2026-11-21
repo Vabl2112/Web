@@ -92,6 +92,7 @@ describe("listingValuesOf", () => {
   it("fills the form from a listing and gives back the same request", () => {
     const listing = {
       id: "l",
+      features: [],
       type: "MADE_TO_ORDER",
       title: "Сервиз",
       description: "На шесть персон",

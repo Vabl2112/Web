@@ -442,6 +442,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/listings/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count the listings of each option of the features of a category
+         * @description Takes the filters of `listListings` and answers, for every option of the features of `categoryId`, how many listings match (ADR 0023).
+         *     The count of an option leaves out the options asked in its own feature. Without `categoryId` the answer is empty.
+         */
+        get: operations["getListingFacets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/listings/{id}": {
         parameters: {
             query?: never;
@@ -940,6 +961,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/category-features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the features of every top category, archived ones included
+         * @description The list the administrator keeps (ADR 0023), in the order of the categories and of the features.
+         */
+        get: operations["getAdminCategoryFeatures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/categories/{id}/features": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a feature to a top category
+         * @description The feature comes last in its category. A name taken in the category (any case) is `400` with `NAME_TAKEN`. Written to the audit log.
+         */
+        post: operations["createCategoryFeature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/category-features/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename, retype, move or archive a feature
+         * @description The kind never changes. An archived feature is no longer offered or filtered by, but stays on the listings that have it. Written to the audit log.
+         */
+        put: operations["updateCategoryFeature"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/category-features/{id}/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add an option to a feature
+         * @description The option comes last. A name taken in the feature (any case) is `400` with `NAME_TAKEN`. Written to the audit log.
+         */
+        post: operations["createFeatureOption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/feature-options/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename, move or archive an option
+         * @description An archived option is no longer offered or shown in the filter, but stays on the listings that have it. Written to the audit log.
+         */
+        put: operations["updateFeatureOption"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/users/{id}/suspend": {
         parameters: {
             query?: never;
@@ -1379,6 +1500,20 @@ export interface components {
          *           "slug": "tableware",
          *           "name": "Tableware"
          *         }
+         *       ],
+         *       "features": [
+         *         {
+         *           "id": "0192f1c6-5555-7000-8000-000000000001",
+         *           "name": "Material",
+         *           "kind": "MANY",
+         *           "listingTypes": [],
+         *           "options": [
+         *             {
+         *               "id": "0192f1c6-5555-7000-8000-000000000011",
+         *               "name": "Porcelain"
+         *             }
+         *           ]
+         *         }
          *       ]
          *     }
          */
@@ -1388,6 +1523,99 @@ export interface components {
             slug: string;
             name: string;
             children: components["schemas"]["Subcategory"][];
+            /** @description The features of the category that a listing may have (ADR 0023), in their order; archived ones are left out. */
+            features: components["schemas"]["CategoryFeature"][];
+        };
+        /**
+         * @description `ONE`: a listing has at most one option of the feature; `MANY`: any number.
+         * @enum {string}
+         */
+        FeatureKind: "ONE" | "MANY";
+        FeatureOption: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        /** @description A feature of a category (ADR 0023). `listingTypes` empty is every type. */
+        CategoryFeature: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components["schemas"]["FeatureKind"];
+            listingTypes: components["schemas"]["ListingType"][];
+            options: components["schemas"]["FeatureOption"][];
+        };
+        /** @description A feature of a listing with the options the creator chose, archived ones included. */
+        ListingFeature: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            options: components["schemas"]["FeatureOption"][];
+        };
+        /**
+         * @description How many listings each option of the features of the chosen category has, with the other filters as asked (ADR 0023). The count of
+         *     an option leaves out the choice made in its own feature, so the options of a feature can be compared.
+         */
+        ListingFacets: {
+            counts: components["schemas"]["OptionCount"][];
+        };
+        OptionCount: {
+            /** Format: uuid */
+            optionId: string;
+            /** Format: int32 */
+            count: number;
+        };
+        AdminFeatureOption: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            position: number;
+            archived: boolean;
+        };
+        /** @description A feature as the administrator keeps it, archived options included. */
+        AdminFeature: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            kind: components["schemas"]["FeatureKind"];
+            listingTypes: components["schemas"]["ListingType"][];
+            /** Format: int32 */
+            position: number;
+            archived: boolean;
+            options: components["schemas"]["AdminFeatureOption"][];
+        };
+        AdminCategoryFeatures: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            features: components["schemas"]["AdminFeature"][];
+        };
+        AdminCategoryFeaturesList: {
+            items: components["schemas"]["AdminCategoryFeatures"][];
+        };
+        FeatureInput: {
+            name: string;
+            kind: components["schemas"]["FeatureKind"];
+            /** @description Empty or omitted is every type. */
+            listingTypes?: components["schemas"]["ListingType"][];
+        };
+        /** @description Replaces the name, the types, the place and the archive mark; the kind never changes. */
+        FeatureUpdate: {
+            name: string;
+            listingTypes: components["schemas"]["ListingType"][];
+            /** Format: int32 */
+            position: number;
+            archived: boolean;
+        };
+        FeatureOptionInput: {
+            name: string;
+        };
+        FeatureOptionUpdate: {
+            name: string;
+            /** Format: int32 */
+            position: number;
+            archived: boolean;
         };
         CategoryList: {
             items: components["schemas"]["Category"][];
@@ -1612,10 +1840,24 @@ export interface components {
          *       "attributes": {
          *         "volume": "300 ml"
          *       },
-         *       "photos": []
+         *       "photos": [],
+         *       "features": [
+         *         {
+         *           "id": "0192f1c6-5555-7000-8000-000000000001",
+         *           "name": "Material",
+         *           "options": [
+         *             {
+         *               "id": "0192f1c6-5555-7000-8000-000000000011",
+         *               "name": "Porcelain"
+         *             }
+         *           ]
+         *         }
+         *       ]
          *     }
          */
         Listing: {
+            /** @description The features of the listing with the options chosen (ADR 0023), in the order of the features. */
+            features: components["schemas"]["ListingFeature"][];
             /** Format: uuid */
             id: string;
             creator: components["schemas"]["CreatorRef"];
@@ -1847,6 +2089,12 @@ export interface components {
              */
             subcategoryId?: string;
             /**
+             * @description The options of the features of the category the listing has (ADR 0023); omitted or empty is none, and a save replaces them all.
+             *     An option must belong to a feature of `categoryId` that the type has; an archived one only when the listing has it already;
+             *     a feature of kind `ONE` takes one option at most.
+             */
+            optionIds?: string[];
+            /**
              * Format: int64
              * @description Starting price in minor units (kopecks); omitted means "by agreement".
              */
@@ -1918,11 +2166,14 @@ export interface components {
          *       "status": "ACTIVE",
          *       "reviewStatus": "PENDING",
          *       "photos": [],
+         *       "features": [],
          *       "createdAt": "2026-10-26T12:05:00Z",
          *       "updatedAt": "2026-10-26T12:05:00Z"
          *     }
          */
         MyListing: {
+            /** @description The features of the listing with the options chosen (ADR 0023). */
+            features: components["schemas"]["ListingFeature"][];
             /** Format: uuid */
             id: string;
             type: components["schemas"]["ListingType"];
@@ -2727,12 +2978,19 @@ export interface components {
         /** @description Free-text search with Russian morphology; tolerates typos. */
         SearchQuery: string;
         /**
+         * @description Options of features (ADR 0023); repeat the parameter for several. Options of one feature are joined by "or", features by "and".
+         *     An id that is no option is ignored.
+         */
+        FeatureOptions: string[];
+        /**
          * @description The order of the list of showcases. `NEWEST` (the default) is the order of publication, newest first.
          *     `RATING` puts the best rated first (the average of the stars, then the number of feedbacks, then the newest); showcases without feedback come last.
          */
         CreatorSort: components["schemas"]["CreatorSort"];
         /** @description Showcase id. */
         CreatorId: string;
+        /** @description Feature id. */
+        FeatureId: string;
         /** @description Listing id. */
         ListingId: string;
         /** @description Portfolio work id. */
@@ -3514,6 +3772,11 @@ export interface operations {
                  *     `RATING` puts the listings of the best rated makers first (the average of the stars, then the number of feedbacks, then the newest); makers without feedback come last.
                  */
                 sort?: components["schemas"]["ListingSort"];
+                /**
+                 * @description Options of features (ADR 0023); repeat the parameter for several. Options of one feature are joined by "or", features by "and".
+                 *     An id that is no option is ignored.
+                 */
+                option?: components["parameters"]["FeatureOptions"];
                 /** @description Listing types to include; repeat the parameter for several. */
                 type?: components["schemas"]["ListingType"][];
                 /** @description City filter. */
@@ -3544,6 +3807,54 @@ export interface operations {
                 };
             };
             304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getListingFacets: {
+        parameters: {
+            query?: {
+                /** @description Category filter. */
+                categoryId?: components["parameters"]["CategoryId"];
+                /** @description Subcategory filter. */
+                subcategoryId?: string;
+                /** @description The lowest starting price, in minor units (kopecks). */
+                priceMin?: number;
+                /** @description The highest starting price, in minor units (kopecks). */
+                priceMax?: number;
+                /** @description `true`: only ready products that are in stock. */
+                inStock?: boolean;
+                /** @description `true`: only listings of showcases with the mark "verified". */
+                verified?: boolean;
+                /**
+                 * @description Options of features (ADR 0023); repeat the parameter for several. Options of one feature are joined by "or", features by "and".
+                 *     An id that is no option is ignored.
+                 */
+                option?: components["parameters"]["FeatureOptions"];
+                /** @description Listing types to include; repeat the parameter for several. */
+                type?: components["schemas"]["ListingType"][];
+                /** @description City filter. */
+                cityId?: components["parameters"]["CityId"];
+                /** @description Together with `cityId`, also count listings that can be delivered. */
+                includeDelivery?: boolean;
+                /** @description Free-text search with Russian morphology; tolerates typos. */
+                q?: components["parameters"]["SearchQuery"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counts of the options. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingFacets"];
+                };
+            };
             400: components["responses"]["BadRequest"];
             429: components["responses"]["TooManyRequests"];
         };
@@ -4679,6 +4990,164 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
+        };
+    };
+    getAdminCategoryFeatures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The features of every top category. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCategoryFeaturesList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createCategoryFeature: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Top category id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureInput"];
+            };
+        };
+        responses: {
+            /** @description The feature, without options yet. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFeature"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateCategoryFeature: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Feature id. */
+                id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureUpdate"];
+            };
+        };
+        responses: {
+            /** @description The feature. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFeature"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createFeatureOption: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Feature id. */
+                id: components["parameters"]["FeatureId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureOptionInput"];
+            };
+        };
+        responses: {
+            /** @description The option. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFeatureOption"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateFeatureOption: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Option id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureOptionUpdate"];
+            };
+        };
+        responses: {
+            /** @description The option. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFeatureOption"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     suspendUser: {

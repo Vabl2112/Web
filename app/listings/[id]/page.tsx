@@ -53,7 +53,11 @@ function factsOf(listing: Listing): Fact[] {
 export default async function ListingPage({ params }: Props) {
   const listing = await loadListing((await params).id)
   const facts = factsOf(listing)
-  const attributes = Object.entries(listing.attributes)
+  // The features of the list of the administrator first (ADR 0023), then the free notes of the creator: one block "Характеристики".
+  const attributes: [string, string][] = [
+    ...listing.features.map((feature): [string, string] => [feature.name, feature.options.map((option) => option.name).join(", ")]),
+    ...Object.entries(listing.attributes),
+  ]
   const [firstPhoto, ...otherPhotos] = listing.photos
   return (
     <div className="min-h-screen bg-background">

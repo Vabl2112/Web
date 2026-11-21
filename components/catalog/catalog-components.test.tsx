@@ -236,7 +236,7 @@ describe("MasonryGrid", () => {
   })
 })
 
-const categories: Category[] = [{ ...CERAMICS, children: [{ id: "0192f1c6-1111-7000-8000-000000000011", slug: "tableware", name: "Посуда" }] }]
+const categories: Category[] = [{ ...CERAMICS, children: [{ id: "0192f1c6-1111-7000-8000-000000000011", slug: "tableware", name: "Посуда" }], features: [] }]
 
 describe("CategoryChips", () => {
   it("links every category with its id and marks the chosen one", () => {
