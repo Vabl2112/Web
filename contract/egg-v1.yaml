@@ -759,6 +759,7 @@ paths:
             `RATING` puts the listings of the best rated makers first (the average of the stars, then the number of feedbacks, then the newest); makers without feedback come last.
           schema:
             $ref: '#/components/schemas/ListingSort'
+        - $ref: '#/components/parameters/FeatureOptions'
         - name: type
           in: query
           required: false
@@ -795,6 +796,86 @@ paths:
                   $ref: '#/components/examples/ListingSummaryPage'
         '304':
           $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/listings/facets:
+    get:
+      tags: [catalog]
+      operationId: getListingFacets
+      summary: Count the listings of each option of the features of a category
+      description: |
+        Takes the filters of `listListings` and answers, for every option of the features of `categoryId`, how many listings match (ADR 0023).
+        The count of an option leaves out the options asked in its own feature. Without `categoryId` the answer is empty.
+      x-egg-auth: public
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CategoryId'
+        - name: subcategoryId
+          in: query
+          required: false
+          description: Subcategory filter.
+          schema:
+            type: string
+            format: uuid
+        - name: priceMin
+          in: query
+          required: false
+          description: The lowest starting price, in minor units (kopecks).
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: priceMax
+          in: query
+          required: false
+          description: The highest starting price, in minor units (kopecks).
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: inStock
+          in: query
+          required: false
+          description: '`true`: only ready products that are in stock.'
+          schema:
+            type: boolean
+            default: false
+        - name: verified
+          in: query
+          required: false
+          description: '`true`: only listings of showcases with the mark "verified".'
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/FeatureOptions'
+        - name: type
+          in: query
+          required: false
+          description: Listing types to include; repeat the parameter for several.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/ListingType'
+        - $ref: '#/components/parameters/CityId'
+        - name: includeDelivery
+          in: query
+          required: false
+          description: Together with `cityId`, also count listings that can be delivered.
+          schema:
+            type: boolean
+            default: true
+        - $ref: '#/components/parameters/SearchQuery'
+      responses:
+        '200':
+          description: The counts of the options.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingFacets'
         '400':
           $ref: '#/components/responses/BadRequest'
         '429':
@@ -1755,6 +1836,160 @@ paths:
                 code: CONTENT_NOT_PENDING
 
   # --------------------------------------------------------------- admin
+  /v1/admin/category-features:
+    get:
+      tags: [catalog]
+      operationId: getAdminCategoryFeatures
+      summary: Get the features of every top category, archived ones included
+      description: The list the administrator keeps (ADR 0023), in the order of the categories and of the features.
+      x-egg-auth: admin
+      responses:
+        '200':
+          description: The features of every top category.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryFeaturesList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/categories/{id}/features:
+    post:
+      tags: [catalog]
+      operationId: createCategoryFeature
+      summary: Add a feature to a top category
+      description: The feature comes last in its category. A name taken in the category (any case) is `400` with `NAME_TAKEN`. Written to the audit log.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - name: id
+          in: path
+          required: true
+          description: Top category id.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureInput'
+      responses:
+        '201':
+          description: The feature, without options yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFeature'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/category-features/{id}:
+    put:
+      tags: [catalog]
+      operationId: updateCategoryFeature
+      summary: Rename, retype, move or archive a feature
+      description: The kind never changes. An archived feature is no longer offered or filtered by, but stays on the listings that have it. Written to the audit log.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/FeatureId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureUpdate'
+      responses:
+        '200':
+          description: The feature.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFeature'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/category-features/{id}/options:
+    post:
+      tags: [catalog]
+      operationId: createFeatureOption
+      summary: Add an option to a feature
+      description: The option comes last. A name taken in the feature (any case) is `400` with `NAME_TAKEN`. Written to the audit log.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/FeatureId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureOptionInput'
+      responses:
+        '201':
+          description: The option.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFeatureOption'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/feature-options/{id}:
+    put:
+      tags: [catalog]
+      operationId: updateFeatureOption
+      summary: Rename, move or archive an option
+      description: An archived option is no longer offered or shown in the filter, but stays on the listings that have it. Written to the audit log.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - name: id
+          in: path
+          required: true
+          description: Option id.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeatureOptionUpdate'
+      responses:
+        '200':
+          description: The option.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminFeatureOption'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/admin/users/{id}/suspend:
     post:
       tags: [admin]
@@ -2219,6 +2454,21 @@ components:
         type: string
         minLength: 1
         maxLength: 100
+    FeatureOptions:
+      name: option
+      in: query
+      required: false
+      description: |
+        Options of features (ADR 0023); repeat the parameter for several. Options of one feature are joined by "or", features by "and".
+        An id that is no option is ignored.
+      style: form
+      explode: true
+      schema:
+        type: array
+        maxItems: 40
+        items:
+          type: string
+          format: uuid
     CreatorSort:
       name: sort
       in: query
@@ -2233,6 +2483,14 @@ components:
       in: path
       required: true
       description: Showcase id.
+      schema:
+        type: string
+        format: uuid
+    FeatureId:
+      name: id
+      in: path
+      required: true
+      description: Feature id.
       schema:
         type: string
         format: uuid
@@ -2837,7 +3095,7 @@ components:
           type: string
     Category:
       type: object
-      required: [id, slug, name, children]
+      required: [id, slug, name, children, features]
       properties:
         id:
           type: string
@@ -2850,6 +3108,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Subcategory'
+        features:
+          type: array
+          description: The features of the category that a listing may have (ADR 0023), in their order; archived ones are left out.
+          items:
+            $ref: '#/components/schemas/CategoryFeature'
       example:
         id: 0192f1c6-1111-7000-8000-000000000001
         slug: ceramics
@@ -2858,6 +3121,201 @@ components:
           - id: 0192f1c6-1111-7000-8000-000000000011
             slug: tableware
             name: Tableware
+        features:
+          - id: 0192f1c6-5555-7000-8000-000000000001
+            name: Material
+            kind: MANY
+            listingTypes: []
+            options:
+              - id: 0192f1c6-5555-7000-8000-000000000011
+                name: Porcelain
+    FeatureKind:
+      type: string
+      description: '`ONE`: a listing has at most one option of the feature; `MANY`: any number.'
+      enum: [ONE, MANY]
+    FeatureOption:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 60
+    CategoryFeature:
+      type: object
+      description: A feature of a category (ADR 0023). `listingTypes` empty is every type.
+      required: [id, name, kind, listingTypes, options]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 60
+        kind:
+          $ref: '#/components/schemas/FeatureKind'
+        listingTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingType'
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeatureOption'
+    ListingFeature:
+      type: object
+      description: A feature of a listing with the options the creator chose, archived ones included.
+      required: [id, name, options]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeatureOption'
+    ListingFacets:
+      type: object
+      description: |
+        How many listings each option of the features of the chosen category has, with the other filters as asked (ADR 0023). The count of
+        an option leaves out the choice made in its own feature, so the options of a feature can be compared.
+      required: [counts]
+      properties:
+        counts:
+          type: array
+          items:
+            $ref: '#/components/schemas/OptionCount'
+    OptionCount:
+      type: object
+      required: [optionId, count]
+      properties:
+        optionId:
+          type: string
+          format: uuid
+        count:
+          type: integer
+          format: int32
+          minimum: 0
+    AdminFeatureOption:
+      type: object
+      required: [id, name, position, archived]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        position:
+          type: integer
+          format: int32
+        archived:
+          type: boolean
+    AdminFeature:
+      type: object
+      description: A feature as the administrator keeps it, archived options included.
+      required: [id, name, kind, listingTypes, position, archived, options]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          $ref: '#/components/schemas/FeatureKind'
+        listingTypes:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingType'
+        position:
+          type: integer
+          format: int32
+        archived:
+          type: boolean
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminFeatureOption'
+    AdminCategoryFeatures:
+      type: object
+      required: [id, name, features]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminFeature'
+    AdminCategoryFeaturesList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminCategoryFeatures'
+    FeatureInput:
+      type: object
+      required: [name, kind]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        kind:
+          $ref: '#/components/schemas/FeatureKind'
+        listingTypes:
+          type: array
+          uniqueItems: true
+          description: Empty or omitted is every type.
+          items:
+            $ref: '#/components/schemas/ListingType'
+    FeatureUpdate:
+      type: object
+      description: Replaces the name, the types, the place and the archive mark; the kind never changes.
+      required: [name, listingTypes, position, archived]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        listingTypes:
+          type: array
+          uniqueItems: true
+          items:
+            $ref: '#/components/schemas/ListingType'
+        position:
+          type: integer
+          format: int32
+        archived:
+          type: boolean
+    FeatureOptionInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+    FeatureOptionUpdate:
+      type: object
+      required: [name, position, archived]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        position:
+          type: integer
+          format: int32
+        archived:
+          type: boolean
     CategoryList:
       type: object
       required: [items]
@@ -3173,8 +3631,13 @@ components:
       type: object
       description: |
         A listing. Fields specific to a type are present only for that type: `durationText` for `SERVICE`, `inStock` for `READY_PRODUCT`, `leadTimeDays` (1..365) for `MADE_TO_ORDER`. `priceFromMinor` is omitted for "by agreement".
-      required: [id, creator, type, title, description, category, currency, deliveryAvailable, attributes, photos]
+      required: [id, creator, type, title, description, category, currency, deliveryAvailable, attributes, photos, features]
       properties:
+        features:
+          type: array
+          description: The features of the listing with the options chosen (ADR 0023), in the order of the features.
+          items:
+            $ref: '#/components/schemas/ListingFeature'
         id:
           type: string
           format: uuid
@@ -3244,6 +3707,12 @@ components:
         attributes:
           volume: 300 ml
         photos: []
+        features:
+          - id: 0192f1c6-5555-7000-8000-000000000001
+            name: Material
+            options:
+              - id: 0192f1c6-5555-7000-8000-000000000011
+                name: Porcelain
     PortfolioItem:
       type: object
       required: [id, category, image]
@@ -3504,6 +3973,17 @@ components:
           type: string
           format: uuid
           description: A subcategory of `categoryId`; omitted means none.
+        optionIds:
+          type: array
+          uniqueItems: true
+          maxItems: 40
+          description: |
+            The options of the features of the category the listing has (ADR 0023); omitted or empty is none, and a save replaces them all.
+            An option must belong to a feature of `categoryId` that the type has; an archived one only when the listing has it already;
+            a feature of kind `ONE` takes one option at most.
+          items:
+            type: string
+            format: uuid
         priceFromMinor:
           type: integer
           format: int64
@@ -3584,8 +4064,13 @@ components:
     MyListing:
       type: object
       description: A listing as its creator sees it, with review states and every photo.
-      required: [id, type, title, description, category, currency, deliveryAvailable, attributes, status, reviewStatus, photos, createdAt, updatedAt]
+      required: [id, type, title, description, category, currency, deliveryAvailable, attributes, status, reviewStatus, photos, features, createdAt, updatedAt]
       properties:
+        features:
+          type: array
+          description: The features of the listing with the options chosen (ADR 0023).
+          items:
+            $ref: '#/components/schemas/ListingFeature'
         id:
           type: string
           format: uuid
@@ -3655,6 +4140,7 @@ components:
         status: ACTIVE
         reviewStatus: PENDING
         photos: []
+        features: []
         createdAt: '2026-10-26T12:05:00Z'
         updatedAt: '2026-10-26T12:05:00Z'
     MyListingPage:
