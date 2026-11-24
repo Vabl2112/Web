@@ -5,7 +5,7 @@ import { CityFilter } from "@/components/catalog/city-filter"
 import { HiddenFilters } from "@/components/catalog/filters"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { type CatalogQuery, type Category, LISTING_TYPES, catalogHref } from "@/lib/catalog"
+import { type CatalogQuery, type Category, type CategoryFeature, LISTING_TYPES, type ListingFacets, catalogHref, toggleOption } from "@/lib/catalog"
 import { cn } from "@/lib/utils"
 
 const BASE = "/listings"
@@ -43,9 +43,56 @@ function resetQuery(query: CatalogQuery): CatalogQuery {
 /** How many filters of the panel are set; the search is counted too, since the button "Сбросить" clears it as well. */
 export function listingFilterCount(query: CatalogQuery): number {
   const price = query.priceMin !== undefined || query.priceMax !== undefined ? 1 : undefined
-  return [query.type, query.categoryId, query.subcategoryId, query.cityId, query.q, price, query.inStock, query.verified].filter(
+  const set = [query.type, query.categoryId, query.subcategoryId, query.cityId, query.q, price, query.inStock, query.verified].filter(
     (value) => value !== undefined,
   ).length
+  return set + (query.options?.length ?? 0)
+}
+
+/** The features of [category] that a listing of the chosen type may have: a feature for other types only is no filter for this one. */
+export function featuresFor(category: Category | undefined, query: CatalogQuery): CategoryFeature[] {
+  return (category?.features ?? []).filter(
+    (feature) => query.type === undefined || feature.listingTypes.length === 0 || feature.listingTypes.includes(query.type),
+  )
+}
+
+/**
+ * The features of the chosen category, as the first web had them under the tree ("<category>: фильтры"): each feature with its options as
+ * plaques and the number of listings of an option next to it (the count leaves out the choice in its own feature, ADR 0023). An option
+ * with no listing is pale, but stays a link: the other filters may change.
+ */
+function FeatureOptions({ features, query, counts }: { features: CategoryFeature[]; query: CatalogQuery; counts: Map<string, number> }) {
+  return (
+    <div className="flex flex-col gap-4">
+      {features.map((feature) => (
+        <nav key={feature.id} aria-label={feature.name} className="flex flex-col gap-2">
+          <p className="text-sm font-medium text-foreground">{feature.name}</p>
+          <div className="flex flex-wrap gap-2">
+            {feature.options.map((option) => {
+              const active = query.options?.includes(option.id) ?? false
+              const count = counts.get(option.id)
+              return (
+                <Link
+                  key={option.id}
+                  href={catalogHref(BASE, toggleOption(query, option.id))}
+                  aria-current={active ? "true" : undefined}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-lg border px-3 py-2 text-sm transition-colors",
+                    active ? "border-foreground bg-foreground text-background" : "border-border text-foreground hover:border-foreground/30",
+                    !active && count === 0 && "opacity-50",
+                  )}
+                >
+                  {active ? <Check aria-hidden className="size-3" /> : null}
+                  {option.name}
+                  {count !== undefined ? <span className={cn("text-xs", active ? "opacity-70" : "text-muted-foreground")}>({count})</span> : null}
+                </Link>
+              )
+            })}
+          </div>
+        </nav>
+      ))}
+    </div>
+  )
 }
 
 /** The bounds of a price as words: "от 1 000 ₽", "до 5 000 ₽" or "1 000 – 5 000 ₽". */
@@ -112,7 +159,7 @@ function CategoryRow({ category, query }: { category: Category; query: CatalogQu
   return (
     <div>
       <Link
-        href={catalogHref(BASE, { ...query, categoryId: active ? undefined : category.id, subcategoryId: undefined })}
+        href={catalogHref(BASE, { ...query, categoryId: active ? undefined : category.id, subcategoryId: undefined, options: undefined })}
         aria-current={active ? "true" : undefined}
         className={cn(
           "flex w-full items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left transition-all",
@@ -197,6 +244,8 @@ interface ListingFiltersProps {
   query: CatalogQuery
   /** The city in the panel too: on a phone the city button of the header is hidden, so the sheet has the search of a city. */
   withCity?: boolean
+  /** The counts of the options of the features of the chosen category (`getListingFacets`); without them the options have no numbers. */
+  facets?: ListingFacets
 }
 
 /**
@@ -204,8 +253,11 @@ interface ListingFiltersProps {
  * the chosen one), the price, "Дополнительно" and the reset with the number of what is set. Every filter is in the address, so a filtered
  * page works without scripts and can be shared; a chosen filter takes itself off again. The features of a category are the next step.
  */
-export function ListingFilters({ categories, query, withCity = false }: ListingFiltersProps) {
+export function ListingFilters({ categories, query, withCity = false, facets }: ListingFiltersProps) {
   const count = listingFilterCount(query)
+  const category = categories.find((candidate) => candidate.id === query.categoryId)
+  const features = featuresFor(category, query)
+  const counts = new Map((facets?.counts ?? []).map((entry) => [entry.optionId, entry.count]))
   return (
     <div className="flex flex-col gap-6">
       <Section title="Тип">
@@ -214,6 +266,11 @@ export function ListingFilters({ categories, query, withCity = false }: ListingF
       <Section title="Категории">
         <CategoryRows categories={categories} query={query} />
       </Section>
+      {category && features.length > 0 ? (
+        <Section title={`${category.name}: характеристики`}>
+          <FeatureOptions features={features} query={query} counts={counts} />
+        </Section>
+      ) : null}
       <Section title="Цена, ₽">
         <PriceForm query={query} />
       </Section>
@@ -256,9 +313,17 @@ export function activeChipsOf(categories: Category[], query: CatalogQuery): Acti
   const chips: ActiveChip[] = []
   if (query.type) chips.push({ key: "type", label: LISTING_TYPE_FILTER_LABELS[query.type], without: { ...query, type: undefined } })
   const category = categories.find((candidate) => candidate.id === query.categoryId)
-  if (category) chips.push({ key: "category", label: category.name, without: { ...query, categoryId: undefined, subcategoryId: undefined } })
+  if (category) {
+    chips.push({ key: "category", label: category.name, without: { ...query, categoryId: undefined, subcategoryId: undefined, options: undefined } })
+  }
   const subcategory = category?.children.find((child) => child.id === query.subcategoryId)
   if (subcategory) chips.push({ key: "subcategory", label: subcategory.name, without: { ...query, subcategoryId: undefined } })
+  // Each chosen option of a feature, named with its feature ("Часть тела: Рука"); an id the category does not know is not shown.
+  for (const feature of category?.features ?? []) {
+    for (const option of feature.options.filter((candidate) => query.options?.includes(candidate.id))) {
+      chips.push({ key: `option-${option.id}`, label: `${feature.name}: ${option.name}`, without: toggleOption(query, option.id) })
+    }
+  }
   if (query.priceMin !== undefined || query.priceMax !== undefined) {
     chips.push({ key: "price", label: priceRangeText(query.priceMin, query.priceMax), without: { ...query, priceMin: undefined, priceMax: undefined } })
   }

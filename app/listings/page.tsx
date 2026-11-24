@@ -8,7 +8,7 @@ import { ListingSortSelect } from "@/components/catalog/sort-select"
 import { ViewToggle } from "@/components/catalog/view-toggle"
 import { unwrap } from "@/lib/api/answers"
 import { serverApi } from "@/lib/api/server"
-import { catalogHref, listingsApiQuery, parseCatalogQuery } from "@/lib/catalog"
+import { catalogHref, facetsApiQuery, listingsApiQuery, parseCatalogQuery } from "@/lib/catalog"
 import { listingCountText } from "@/lib/format"
 import type { SearchParams } from "@/lib/search-params"
 
@@ -21,9 +21,11 @@ export const metadata: Metadata = { title: "Услуги и товары — EGG
  */
 export default async function ListingsPage({ searchParams }: { searchParams: SearchParams }) {
   const query = parseCatalogQuery(await searchParams)
-  const [categories, page] = await Promise.all([
+  // The counts of the options of the features are only asked for a chosen category: the features are hers (ADR 0023).
+  const [categories, page, facets] = await Promise.all([
     unwrap(serverApi.GET("/v1/categories")),
     unwrap(serverApi.GET("/v1/listings", { params: { query: listingsApiQuery(query) } })),
+    query.categoryId ? unwrap(serverApi.GET("/v1/listings/facets", { params: { query: facetsApiQuery(query) } })) : undefined,
   ])
   return (
     <PageShell title="Услуги и товары" description="Услуги, готовые вещи и работы на заказ: выберите и напишите мастеру.">
@@ -31,7 +33,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Sea
         <aside aria-label="Фильтры" className="hidden w-64 shrink-0 lg:block">
           {/* Sticky, and scrolled by itself when it is taller than the window, so its bottom (the reset) is always reachable. */}
           <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-1 pb-4">
-            <ListingFilters categories={categories.items} query={query} />
+            <ListingFilters categories={categories.items} query={query} facets={facets} />
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col gap-4">
@@ -48,7 +50,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Sea
                 <div className="sm:hidden">
                   <ListingSortSelect query={query} className="w-full" />
                 </div>
-                <ListingFilters categories={categories.items} query={query} withCity />
+                <ListingFilters categories={categories.items} query={query} facets={facets} withCity />
               </FilterPanel>
             </div>
           </div>

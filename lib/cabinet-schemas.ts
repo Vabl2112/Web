@@ -114,9 +114,15 @@ export function listingValuesOf(listing: MyListing): ListingValues {
 
 /**
  * The body of a save. A field that belongs to another type is never sent (the API refuses it), the price is left out for "by agreement",
- * and `attributes` (which this form does not edit yet) go back as they were so that saving does not erase them.
+ * and `attributes` (which this form does not edit yet) and the options of the features go back as they were so that saving does not erase
+ * them.
  */
-export function listingRequest(values: ListingValues, attributes?: Record<string, string>, cityId?: string): ListingInput {
+export function listingRequest(
+  values: ListingValues,
+  attributes?: Record<string, string>,
+  cityId?: string,
+  optionIds?: string[],
+): ListingInput {
   const price = minorOfRubles(values.price)
   return {
     title: values.title.trim(),
@@ -130,6 +136,8 @@ export function listingRequest(values: ListingValues, attributes?: Record<string
     ...(values.type === "MADE_TO_ORDER" ? { leadTimeDays: Number(values.leadTimeDays) } : {}),
     ...(attributes ? { attributes } : {}),
     ...(cityId ? { cityId } : {}),
+    // A save replaces the options of the features (ADR 0023): they are always sent, so a save that does not touch them keeps them.
+    ...(optionIds ? { optionIds } : {}),
     status: values.hidden ? "HIDDEN" : "ACTIVE",
   }
 }

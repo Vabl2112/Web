@@ -117,3 +117,50 @@ describe("the tree, the price and the extras", () => {
     expect(html).toContain('href="/listings?type=SERVICE&priceMin=1000&view=list"')
   })
 })
+
+const ARM = { id: "0192f1c6-5555-7000-8000-000000000011", name: "Рука" }
+const BACK = { id: "0192f1c6-5555-7000-8000-000000000012", name: "Спина" }
+const SMALL = { id: "0192f1c6-5555-7000-8000-000000000021", name: "До 5 см" }
+const WITH_FEATURES: Category = {
+  ...CERAMICS,
+  features: [
+    { id: "0192f1c6-5555-7000-8000-000000000001", name: "Часть тела", kind: "MANY", listingTypes: [], options: [ARM, BACK] },
+    { id: "0192f1c6-5555-7000-8000-000000000002", name: "Размер", kind: "ONE", listingTypes: ["SERVICE"], options: [SMALL] },
+  ],
+}
+
+describe("the features of the chosen category (ADR 0023)", () => {
+  it("shows the features with the counts, a chosen option taking itself off and an empty one pale", () => {
+    const facets = { counts: [{ optionId: ARM.id, count: 4 }, { optionId: BACK.id, count: 0 }, { optionId: SMALL.id, count: 2 }] }
+    const html = decode(
+      renderToStaticMarkup(<ListingFilters categories={[WITH_FEATURES]} query={{ categoryId: CERAMICS.id, options: [ARM.id] }} facets={facets} />),
+    )
+
+    expect(html).toContain("Керамика: характеристики")
+    expect(html).toContain("Часть тела")
+    expect(html).toMatch(/Рука<span[^>]*>\(4\)<\/span>/)
+    // The chosen option leads to the address without it; another one adds itself.
+    expect(html).toContain(`href="/listings?categoryId=${CERAMICS.id}"`)
+    expect(html).toContain(`href="/listings?categoryId=${CERAMICS.id}&option=${ARM.id}&option=${BACK.id}"`)
+    expect(html).toMatch(/opacity-50[^"]*"[^>]*>Спина/)
+  })
+
+  it("leaves out a feature of another type and has no section without a category", () => {
+    const products = renderToStaticMarkup(<ListingFilters categories={[WITH_FEATURES]} query={{ categoryId: CERAMICS.id, type: "READY_PRODUCT" }} />)
+    const none = renderToStaticMarkup(<ListingFilters categories={[WITH_FEATURES]} query={{}} />)
+
+    expect(products).toContain("Часть тела")
+    expect(products).not.toContain("Размер")
+    expect(none).not.toContain("характеристики")
+  })
+
+  it("names a chosen option with its feature in a chip, counts it, and drops the options with the category", () => {
+    const query = { categoryId: CERAMICS.id, options: [ARM.id, SMALL.id] }
+    const chips = activeChipsOf([WITH_FEATURES], query)
+
+    expect(chips.map((chip) => chip.label)).toEqual(["Керамика", "Часть тела: Рука", "Размер: До 5 см"])
+    expect(chips[1].without.options).toEqual([SMALL.id])
+    expect(chips[0].without.options).toBeUndefined()
+    expect(listingFilterCount(query)).toBe(3)
+  })
+})
