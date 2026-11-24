@@ -44,7 +44,18 @@ export interface CatalogQuery {
   inStock?: true
   /** Only listings of masters with the mark "Проверен". */
   verified?: true
+  /**
+   * The chosen options of the features of the chosen category (ADR 0023), sorted so that the same choice makes the same address; options of
+   * one feature are joined by "or", features by "and" (the API groups them). They only mean something with a category.
+   */
+  options?: string[]
 }
+
+export type CategoryFeature = Schemas["CategoryFeature"]
+export type ListingFacets = Schemas["ListingFacets"]
+
+/** The most options an address carries, as the API takes. */
+const MAX_OPTIONS = 40
 
 export type CatalogSort = "RATING" | "PRICE_ASC" | "PRICE_DESC"
 const SORTS: readonly CatalogSort[] = ["RATING", "PRICE_ASC", "PRICE_DESC"]
@@ -98,31 +109,36 @@ export function parseCatalogQuery(params: Record<string, string | string[] | und
   if (priceMax !== undefined && (priceMin === undefined || priceMax >= priceMin)) query.priceMax = priceMax
   if (firstOf(params.inStock) === "true") query.inStock = true
   if (firstOf(params.verified) === "true") query.verified = true
+  const options = categoryId === undefined ? [] : optionsOf(params.option)
+  if (options.length > 0) query.options = options
   return query
 }
 
-const HREF_KEYS = [
-  "categoryId",
-  "subcategoryId",
-  "type",
-  "cityId",
-  "cityName",
-  "q",
-  "priceMin",
-  "priceMax",
-  "inStock",
-  "verified",
-  "sort",
-  "view",
-] as const
+/** The options of the address: ids only, each once, sorted, at most as many as the API takes. */
+function optionsOf(value: string | string[] | undefined): string[] {
+  const values = value === undefined ? [] : Array.isArray(value) ? value : [value]
+  return [...new Set(values.map(idOf).filter((id): id is string => id !== undefined))].sort().slice(0, MAX_OPTIONS)
+}
+
+/** The filters with the option [id] chosen or, when it is chosen, taken off. */
+export function toggleOption(query: CatalogQuery, id: string): CatalogQuery {
+  const chosen = query.options ?? []
+  const options = chosen.includes(id) ? chosen.filter((option) => option !== id) : [...chosen, id].sort()
+  return { ...query, options: options.length > 0 ? options : undefined }
+}
+
+const HREF_KEYS_BEFORE_OPTIONS = ["categoryId", "subcategoryId", "type", "cityId", "cityName", "q", "priceMin", "priceMax", "inStock", "verified"] as const
+const HREF_KEYS_AFTER_OPTIONS = ["sort", "view"] as const
 
 /** The address of a catalog page with the given filters; absent and empty ones are left out, so the same filters make the same address. */
 export function catalogHref(path: string, query: CatalogQuery): string {
   const search = new URLSearchParams()
-  for (const key of HREF_KEYS) {
-    const value = query[key]
-    if (value !== undefined && value !== "") search.set(key, String(value))
+  const put = (key: string, value: string | number | boolean | undefined) => {
+    if (value !== undefined && value !== "") search.append(key, String(value))
   }
+  HREF_KEYS_BEFORE_OPTIONS.forEach((key) => put(key, query[key]))
+  query.options?.forEach((option) => put("option", option))
+  HREF_KEYS_AFTER_OPTIONS.forEach((key) => put(key, query[key]))
   const text = search.toString()
   return text === "" ? path : `${path}?${text}`
 }
@@ -139,8 +155,14 @@ export function listingsApiQuery(query: CatalogQuery) {
     priceMax: query.priceMax === undefined ? undefined : query.priceMax * 100,
     inStock: query.inStock,
     verified: query.verified,
+    option: query.options,
     sort: query.sort,
   }
+}
+
+/** The query of `GET /v1/listings/facets`: the same filters without the order (ADR 0023). */
+export function facetsApiQuery(query: CatalogQuery) {
+  return listingsApiQuery({ ...query, sort: undefined })
 }
 
 /** How many of the filters that sit in the panel "Фильтры" of a phone are set (the search box stays outside it, so it is not counted). */

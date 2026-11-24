@@ -127,7 +127,7 @@ export function HiddenFilters({ query }: { query: CatalogQuery }) {
   return (
     <>
       {[...search.entries()].map(([name, value]) => (
-        <input key={name} type="hidden" name={name} value={value} />
+        <input key={`${name}=${value}`} type="hidden" name={name} value={value} />
       ))}
     </>
   )

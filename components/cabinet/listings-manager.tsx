@@ -8,6 +8,7 @@ import { TextField } from "@/components/auth/text-field"
 import { ReviewBadge } from "@/components/cabinet/badges"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
 import { CityField } from "@/components/cabinet/city-field"
+import { FeatureFields, featuresOfType, offeredOptions } from "@/components/cabinet/feature-fields"
 import { CheckboxField, SelectField, TextAreaField } from "@/components/cabinet/fields"
 import { UploadButton } from "@/components/cabinet/upload-button"
 import { EggImage } from "@/components/egg-image"
@@ -16,7 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
-import { ApiError, errorTextOf } from "@/lib/api/errors"
+import { ApiError, errorTextOf, fieldTextOf } from "@/lib/api/errors"
 import type { MyListing } from "@/lib/cabinet"
 import { EMPTY_LISTING, type ListingValues, listingRequest, listingSchema, listingValuesOf } from "@/lib/cabinet-schemas"
 import { refreshCabinet, useCategories, useMyListings } from "@/lib/cabinet-hooks"
@@ -50,21 +51,29 @@ function ListingForm({ listing, onSaved }: { listing: MyListing | null; onSaved(
   } = useForm<ListingValues>({ resolver: zodResolver(listingSchema), defaultValues: listing ? listingValuesOf(listing) : EMPTY_LISTING })
   const type = useWatch({ control, name: "type" })
   const chosenCategory = useWatch({ control, name: "categoryId" })
-  const subcategories = categories.find((category) => category.id === chosenCategory)?.children ?? []
+  const category = categories.find((candidate) => candidate.id === chosenCategory)
+  const subcategories = category?.children ?? []
+  // The options of the features (ADR 0023) live beside the form, as the city does; only those of the chosen category and type are sent.
+  const [optionIds, setOptionIds] = useState<string[]>(listing ? listing.features.flatMap((feature) => feature.options.map((option) => option.id)) : [])
+  const features = featuresOfType(category?.features ?? [], type)
 
   const save = handleSubmit(async (values) => {
     setFailure(null)
+    const offered = offeredOptions(features)
+    const options = optionIds.filter((id) => offered.has(id))
     try {
       if (listing) {
-        await unwrap(api.PUT("/v1/me/listings/{id}", { params: { path: { id: listing.id } }, body: listingRequest(values, listing.attributes, city?.id) }))
+        await unwrap(
+          api.PUT("/v1/me/listings/{id}", { params: { path: { id: listing.id } }, body: listingRequest(values, listing.attributes, city?.id, options) }),
+        )
       } else {
-        await unwrap(api.POST("/v1/me/listings", { body: { ...listingRequest(values, undefined, city?.id), type: values.type } }))
+        await unwrap(api.POST("/v1/me/listings", { body: { ...listingRequest(values, undefined, city?.id, options), type: values.type } }))
       }
       await refreshCabinet()
       onSaved()
     } catch (error) {
       const shown = error instanceof ApiError && applyFieldErrors(error, setError, FIELD_NAMES)
-      setFailure(shown ? null : errorTextOf(error))
+      setFailure(shown ? null : fieldTextOf(error))
     }
   })
 
@@ -100,6 +109,7 @@ function ListingForm({ listing, onSaved }: { listing: MyListing | null; onSaved(
           {...register("subcategoryId")}
         />
       ) : null}
+      <FeatureFields features={features} chosen={optionIds} onChange={setOptionIds} />
       <TextAreaField label="Описание" rows={5} error={errors.description?.message} {...register("description")} />
       <TextField label="Цена от, ₽" inputMode="decimal" hint="Пусто — «по договорённости»." error={errors.price?.message} {...register("price")} />
       {type === "SERVICE" ? <TextField label="Длительность" hint="Например, «2 часа»." error={errors.durationText?.message} {...register("durationText")} /> : null}
@@ -139,7 +149,12 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
       unwrap(
         api.PUT("/v1/me/listings/{id}", {
           params: { path: { id: listing.id } },
-          body: listingRequest({ ...listingValuesOf(listing), hidden: listing.status !== "HIDDEN" }, listing.attributes, listing.city?.id),
+          body: listingRequest(
+            { ...listingValuesOf(listing), hidden: listing.status !== "HIDDEN" },
+            listing.attributes,
+            listing.city?.id,
+            listing.features.flatMap((feature) => feature.options.map((option) => option.id)),
+          ),
         }),
       ),
     )

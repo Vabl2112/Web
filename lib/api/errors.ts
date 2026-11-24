@@ -103,6 +103,18 @@ const FIELD_MESSAGES: Record<string, string> = {
   DUPLICATE: "Такое имя уже есть.",
   RESERVED: "Это имя занято: min и max — функции.",
   NOT_ALLOWED_FOR_KIND: "Это поле не подходит для такого вида вопроса.",
+  NAME_TAKEN: "Такое название уже есть.",
+  UNKNOWN_OPTION: "Такой характеристики больше нет. Обновите страницу.",
+  OPTION_NOT_FOR_LISTING: "Эта характеристика не подходит для категории или типа позиции.",
+  ONE_OPTION_ONLY: "Здесь можно выбрать только один вариант.",
+  OPTION_ARCHIVED: "Этот вариант больше не предлагается. Выберите другой.",
+}
+
+/** The text for the first problem of a field of a `VALIDATION_FAILED` answer, or the general text of the error. */
+export function fieldTextOf(error: unknown): string {
+  if (!(error instanceof ApiError)) return errorTextOf(error)
+  const first = error.problem?.errors?.[0]
+  return first ? (FIELD_MESSAGES[first.code] ?? messageOf(error)) : messageOf(error)
 }
 
 const GENERAL_FIELD_MESSAGE = "Недопустимое значение."

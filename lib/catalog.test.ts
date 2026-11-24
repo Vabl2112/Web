@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { catalogHref, creatorSortOf, filterCount, listingsApiQuery, parseCatalogQuery } from "./catalog"
+import { catalogHref, creatorSortOf, facetsApiQuery, filterCount, listingsApiQuery, parseCatalogQuery, toggleOption } from "./catalog"
 
 const CATEGORY = "0192f1c6-1111-7000-8000-000000000001"
 const SUBCATEGORY = "0192f1c6-1111-7000-8000-000000000011"
@@ -101,5 +101,26 @@ describe("filterCount", () => {
     expect(filterCount({ q: "кружка" })).toBe(0)
     expect(filterCount({ categoryId: CATEGORY, subcategoryId: SUBCATEGORY })).toBe(2)
     expect(filterCount({ type: "SERVICE", cityId: CITY, cityName: "Казань", sort: "RATING", q: "x" })).toBe(3)
+  })
+})
+
+describe("the options of features in the address (ADR 0023)", () => {
+  const A = "0192f1c6-5555-7000-8000-00000000000a"
+  const B = "0192f1c6-5555-7000-8000-00000000000b"
+
+  it("reads them sorted and once each, only with a category, and drops what is not an id", () => {
+    expect(parseCatalogQuery({ categoryId: CATEGORY, option: [B, A, B, "x"] }).options).toEqual([A, B])
+    expect(parseCatalogQuery({ categoryId: CATEGORY, option: A }).options).toEqual([A])
+    expect(parseCatalogQuery({ option: A }).options).toBeUndefined()
+  })
+
+  it("writes each option as its own parameter, toggles one, and asks the API with them", () => {
+    expect(catalogHref("/listings", { categoryId: CATEGORY, options: [A, B], view: "list" })).toBe(
+      `/listings?categoryId=${CATEGORY}&option=${A}&option=${B}&view=list`,
+    )
+    expect(toggleOption({ options: [A] }, B).options).toEqual([A, B])
+    expect(toggleOption({ options: [A] }, A).options).toBeUndefined()
+    expect(listingsApiQuery({ options: [A] }).option).toEqual([A])
+    expect(facetsApiQuery({ options: [A], sort: "PRICE_ASC" })).not.toHaveProperty("sort", "PRICE_ASC")
   })
 })
