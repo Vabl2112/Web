@@ -14,15 +14,24 @@ interface TextFieldProps extends Omit<ComponentProps<typeof Input>, "id"> {
   icon?: LucideIcon
   /** What stands inside the field on the right, such as the button that shows the password. */
   end?: ReactNode
+  /** What stands on the line of the label, on the right, such as "Забыли пароль?" of the sign-in page. */
+  labelAside?: ReactNode
 }
 
 /** A labelled input with its error under it; `props` go to the input as they are, so `{...register("name")}` works. */
-export function TextField({ label, error, hint, icon: Icon, end, className, ...props }: TextFieldProps) {
+export function TextField({ label, error, hint, icon: Icon, end, labelAside, className, ...props }: TextFieldProps) {
   const id = useId()
   const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null].filter(Boolean).join(" ") || undefined
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
+      {labelAside ? (
+        <div className="flex items-center justify-between gap-2">
+          <Label htmlFor={id}>{label}</Label>
+          {labelAside}
+        </div>
+      ) : (
+        <Label htmlFor={id}>{label}</Label>
+      )}
       <div className="relative">
         {Icon ? <Icon aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted-foreground" /> : null}
         <Input
