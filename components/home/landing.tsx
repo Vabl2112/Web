@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { initialsOf } from "@/lib/auth/initials"
 import type { CreatorSummary, GalleryItem } from "@/lib/catalog"
 import { formatAverage, feedbackCountText } from "@/lib/format"
+import type { StatItem } from "@/lib/stats"
 import { cn } from "@/lib/utils"
 
 /** How many works stand in the collage of the opening block (two columns of two) and in the preview of the gallery (a row of six). */
@@ -34,6 +35,8 @@ interface LandingProps {
   works: GalleryItem[]
   /** The best rated showcases. */
   creators: CreatorSummary[]
+  /** The numbers of the platform (ADR 0024); empty when there is nothing to count or the API did not answer. */
+  stats: StatItem[]
 }
 
 function Collage({ works }: { works: GalleryItem[] }) {
@@ -63,7 +66,21 @@ function Collage({ works }: { works: GalleryItem[] }) {
   )
 }
 
-function Hero({ works }: { works: GalleryItem[] }) {
+/** The big numbers under the buttons, as on the first front page, but counted by the API. */
+function Stats({ items }: { items: StatItem[] }) {
+  return (
+    <dl className="mt-12 grid grid-cols-2 gap-8 sm:grid-cols-4">
+      {items.map((item) => (
+        <div key={item.label} className="flex flex-col-reverse">
+          <dt className="text-sm text-muted-foreground">{item.label}</dt>
+          <dd className="text-2xl font-bold text-foreground sm:text-3xl">{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
+function Hero({ works, stats }: { works: GalleryItem[]; stats: StatItem[] }) {
   return (
     <section className="relative overflow-hidden border-b border-border bg-gradient-to-b from-amber-50/50 to-background py-16 sm:py-24 dark:from-amber-950/20">
       <div className="mx-auto max-w-7xl px-4">
@@ -90,6 +107,7 @@ function Hero({ works }: { works: GalleryItem[] }) {
                 <Link href="/register">Начать продавать</Link>
               </Button>
             </div>
+            {stats.length > 0 ? <Stats items={stats} /> : null}
           </div>
           {works.length > 0 ? <Collage works={works} /> : null}
         </div>
@@ -284,16 +302,15 @@ export function previewOf(works: GalleryItem[]): GalleryItem[] {
 
 /**
  * The front page for a guest, as the first front page had it: the opening block with the collage, why EGG, the best masters, the
- * gallery, the invitation to join and the footer. Every picture and master is real; a section with nothing to show is left out. The four
- * big numbers of the first page (masters, works, clients, rating) were only drawn, so they are not here.
+ * gallery, the invitation to join and the footer. Every picture, master and number is real; a section with nothing to show is left out.
  */
-export function Landing({ works, creators }: LandingProps) {
+export function Landing({ works, creators, stats }: LandingProps) {
   const preview = previewOf(works)
   return (
     <div className="min-h-screen bg-background">
       <Header />
       <main>
-        <Hero works={works.slice(0, COLLAGE_SIZE)} />
+        <Hero works={works.slice(0, COLLAGE_SIZE)} stats={stats} />
         <Features />
         {creators.length > 0 ? <BestMasters creators={creators} works={works} /> : null}
         {preview.length > 0 ? <GalleryPreview works={preview} /> : null}

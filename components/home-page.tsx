@@ -6,12 +6,22 @@ import { unwrap } from "@/lib/api/answers"
 import { serverApi } from "@/lib/api/server"
 import { catalogHref, parseCatalogQuery } from "@/lib/catalog"
 import type { SearchParams } from "@/lib/search-params"
+import { type StatItem, statItemsOf } from "@/lib/stats"
 import { SESSION_MARKER_COOKIE } from "@/proxy"
 
 /** How many of the newest works the landing reads: the collage, the gallery and the covers of the best masters are taken from them. */
 const LANDING_WORKS = 60
 /** How many of the best rated masters the landing shows. */
 const LANDING_MASTERS = 3
+
+/** The numbers of the landing; the landing is drawn without them when the API does not give them. */
+async function landingStats(): Promise<StatItem[]> {
+  try {
+    return statItemsOf(await unwrap(serverApi.GET("/v1/stats")))
+  } catch {
+    return []
+  }
+}
 
 /**
  * The front page, as in the first web. A guest gets the landing; a person who has signed in (the marker cookie of a session, read as the
@@ -24,9 +34,10 @@ export async function HomePage({ searchParams }: { searchParams: SearchParams })
     redirect(catalogHref("/gallery", { categoryId: query.categoryId, subcategoryId: query.subcategoryId }))
   }
   if ((await cookies()).get(SESSION_MARKER_COOKIE)?.value) return <SignedInHome />
-  const [works, creators] = await Promise.all([
+  const [works, creators, stats] = await Promise.all([
     unwrap(serverApi.GET("/v1/gallery", { params: { query: { limit: LANDING_WORKS } } })),
     unwrap(serverApi.GET("/v1/creators", { params: { query: { sort: "RATING", limit: LANDING_MASTERS } } })),
+    landingStats(),
   ])
-  return <Landing works={works.items} creators={creators.items} />
+  return <Landing works={works.items} creators={creators.items} stats={stats} />
 }

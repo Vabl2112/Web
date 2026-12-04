@@ -28,9 +28,16 @@ test("a guest gets the landing of the first front page", async ({ page }) => {
   for (const name of ["Почему выбирают EGG", "Лучшие мастера", "Галерея работ", "Присоединяйтесь к EGG"]) {
     await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible()
   }
-  // The collage and the gallery are works of the gallery, each leading to its showcase; the numbers of the first page are not drawn.
+  // The collage and the gallery are works of the gallery, each leading to its showcase.
   await expect(page.getByRole("link", { name: /^Витрина: / }).first()).toHaveAttribute("href", /^\/creators\/[0-9a-f-]{36}$/)
   await expect(page.getByRole("link", { name: /^Работа: / }).first()).toHaveAttribute("href", /^\/creators\/[0-9a-f-]{36}$/)
+  // The numbers under the buttons are counted by the API (AC-53): a published showcase is at least one master and three works; the
+  // "happy clients" of the first page, which nobody counts, are not drawn.
+  const numbers = page.getByRole("main").locator("dl").first()
+  await expect(numbers.getByText(/^Мастер(а|ов)?$/)).toBeVisible()
+  await expect(numbers.getByText(/^Работ(а|ы)? в галерее$/)).toBeVisible()
+  const masters = await numbers.locator("dd").first().textContent()
+  expect(Number((masters ?? "").replace(/\s/g, ""))).toBeGreaterThanOrEqual(1)
   await expect(page.getByText("Довольных клиентов")).toHaveCount(0)
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Условия использования" }).first()).toBeVisible()
 })
