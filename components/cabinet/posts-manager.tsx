@@ -1,0 +1,273 @@
+"use client"
+
+import { useRef, useState } from "react"
+import { FormAlert } from "@/components/auth/form-alert"
+import { ReviewBadge } from "@/components/cabinet/badges"
+import { CreatorGate } from "@/components/cabinet/creator-gate"
+import { TextAreaField } from "@/components/cabinet/fields"
+import { EggImage } from "@/components/egg-image"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { expectOk, unwrap } from "@/lib/api/answers"
+import { api } from "@/lib/api/client"
+import { ApiError, errorTextOf } from "@/lib/api/errors"
+import type { MyListing } from "@/lib/cabinet"
+import { refreshCabinet, useMyListings, useMyPosts } from "@/lib/cabinet-hooks"
+import { IMAGE_TYPES, uploadImage } from "@/lib/media"
+import {
+  MAX_POST_LISTINGS,
+  MAX_POST_PHOTOS,
+  MAX_POST_TEXT,
+  type MyPost,
+  postDateText,
+  postInputOf,
+  postPhotosProblem,
+  postTextProblem,
+  toggleListing,
+} from "@/lib/posts"
+
+/** The answer to a post over the daily limit says what the limit is, not only "too many attempts". */
+function postErrorText(error: unknown): string {
+  if (error instanceof ApiError && error.code === "RATE_LIMITED") return "Сегодня уже 10 постов. Новый можно будет написать позже."
+  return errorTextOf(error)
+}
+
+/** Up to three own listings, ticked in the order they were chosen; the others wait while three are ticked. */
+function ListingChoice({ listings, chosen, onChange }: { listings: MyListing[]; chosen: string[]; onChange(next: string[]): void }) {
+  if (listings.length === 0) return null
+  return (
+    <fieldset className="flex flex-col gap-2">
+      <legend className="mb-1 text-sm font-medium">Позиции в посте (до {MAX_POST_LISTINGS})</legend>
+      {listings.map((listing) => {
+        const checked = chosen.includes(listing.id)
+        return (
+          <label key={listing.id} className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="size-4 accent-foreground"
+              checked={checked}
+              disabled={!checked && chosen.length >= MAX_POST_LISTINGS}
+              onChange={() => onChange(toggleListing(chosen, listing.id))}
+            />
+            {listing.title}
+          </label>
+        )
+      })}
+    </fieldset>
+  )
+}
+
+/** A new post: photos (their order is the order of the carousel), a text and the listings; it waits for approval after sending. */
+function NewPost({ listings }: { listings: MyListing[] }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [files, setFiles] = useState<File[]>([])
+  const [text, setText] = useState("")
+  const [chosen, setChosen] = useState<string[]>([])
+  const [failure, setFailure] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const add = (picked: FileList | null) => {
+    const next = [...files, ...Array.from(picked ?? [])].slice(0, MAX_POST_PHOTOS)
+    setFailure(postPhotosProblem(next))
+    setFiles(next)
+  }
+
+  const send = async () => {
+    const problem = postPhotosProblem(files) ?? postTextProblem(text)
+    if (problem) return setFailure(problem)
+    setBusy(true)
+    setFailure(null)
+    try {
+      const photoMediaIds: string[] = []
+      for (const file of files) photoMediaIds.push((await uploadImage(file)).id)
+      await unwrap(api.POST("/v1/me/posts", { body: { photoMediaIds, ...postInputOf(text, chosen) } }))
+      await refreshCabinet()
+      setFiles([])
+      setText("")
+      setChosen([])
+    } catch (error) {
+      setFailure(postErrorText(error))
+    }
+    setBusy(false)
+  }
+
+  return (
+    <section className="flex max-w-xl flex-col gap-4 rounded-xl border border-border p-4">
+      <h3 className="font-semibold">Новый пост</h3>
+      {failure ? <FormAlert message={failure} /> : null}
+      <input
+        ref={input}
+        type="file"
+        multiple
+        accept={IMAGE_TYPES.join(",")}
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(event) => {
+          add(event.target.files)
+          event.target.value = ""
+        }}
+      />
+      {files.length > 0 ? (
+        <ol className="flex flex-col gap-1 text-sm">
+          {files.map((file, index) => (
+            <li key={`${file.name}-${index}`} className="flex items-center gap-2">
+              <span className="truncate">
+                {index + 1}. {file.name}
+              </span>
+              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setFiles(files.filter((_, other) => other !== index))}>
+                Убрать
+              </Button>
+            </li>
+          ))}
+        </ol>
+      ) : null}
+      <Button type="button" variant="outline" className="w-fit" disabled={busy || files.length >= MAX_POST_PHOTOS} onClick={() => input.current?.click()}>
+        {files.length === 0 ? "Выбрать фото" : "Добавить фото"}
+      </Button>
+      <p className="text-sm text-muted-foreground">
+        От 1 до {MAX_POST_PHOTOS} фото. После публикации фото не меняются: чтобы заменить их, удалите пост и напишите новый.
+      </p>
+      <TextAreaField label="Текст" hint={`Необязательно, до ${MAX_POST_TEXT} символов.`} rows={4} value={text} onChange={(event) => setText(event.target.value)} />
+      <ListingChoice listings={listings} chosen={chosen} onChange={setChosen} />
+      <Button type="button" className="w-fit" disabled={busy || files.length === 0} onClick={() => void send()}>
+        {busy ? "Публикуем…" : "Опубликовать"}
+      </Button>
+    </section>
+  )
+}
+
+/** "Изменить" on a post: the text and the listings; the photos stay. */
+function EditPost({ post, listings, disabled }: { post: MyPost; listings: MyListing[]; disabled: boolean }) {
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState(post.text ?? "")
+  const [chosen, setChosen] = useState<string[]>(post.listingIds)
+  const [failure, setFailure] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  const save = async () => {
+    const problem = postTextProblem(text)
+    if (problem) return setFailure(problem)
+    setBusy(true)
+    setFailure(null)
+    try {
+      await unwrap(api.PUT("/v1/me/posts/{id}", { params: { path: { id: post.id } }, body: postInputOf(text, chosen) }))
+      await refreshCabinet()
+      setOpen(false)
+    } catch (error) {
+      setFailure(postErrorText(error))
+    }
+    setBusy(false)
+  }
+
+  const openDialog = () => {
+    setText(post.text ?? "")
+    setChosen(post.listingIds)
+    setFailure(null)
+    setOpen(true)
+  }
+
+  return (
+    <>
+      <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={openDialog}>
+        Изменить
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Изменить пост</DialogTitle>
+            <DialogDescription>Фото не меняются. Если пост уже опубликован, правки видны сразу, а администратор проверит их позже.</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-4">
+            {failure ? <FormAlert message={failure} /> : null}
+            <TextAreaField label="Текст" rows={5} value={text} onChange={(event) => setText(event.target.value)} />
+            <ListingChoice listings={listings} chosen={chosen} onChange={setChosen} />
+          </div>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+              Отмена
+            </Button>
+            <Button type="button" disabled={busy} onClick={() => void save()}>
+              {busy ? "Сохраняем…" : "Сохранить"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
+  )
+}
+
+function PostRow({ post, listings, busy, onRemove }: { post: MyPost; listings: MyListing[]; busy: boolean; onRemove(): void }) {
+  const titles = post.listingIds.map((id) => listings.find((listing) => listing.id === id)?.title).filter((title) => title !== undefined)
+  return (
+    <li className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row">
+      {post.photos[0] ? (
+        <div className="relative w-32 shrink-0">
+          <EggImage image={post.photos[0]} alt="" sizes="128px" className="aspect-[4/5] w-full rounded-lg object-cover" />
+          {post.photos.length > 1 ? (
+            <span className="absolute right-1 bottom-1 rounded bg-black/60 px-1.5 text-xs text-white">+{post.photos.length - 1}</span>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <ReviewBadge status={post.reviewStatus} />
+          <span className="text-muted-foreground">{postDateText(post.publishedAt ?? post.createdAt)}</span>
+        </div>
+        {post.rejectionReason ? <p className="text-sm text-destructive">{post.rejectionReason}</p> : null}
+        {post.text ? <p className="line-clamp-3 text-sm whitespace-pre-line">{post.text}</p> : null}
+        {titles.length > 0 ? <p className="text-sm text-muted-foreground">Позиции: {titles.join(", ")}</p> : null}
+        <div className="mt-auto flex flex-wrap gap-1">
+          <EditPost post={post} listings={listings} disabled={busy} />
+          <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onRemove}>
+            Удалить
+          </Button>
+        </div>
+      </div>
+    </li>
+  )
+}
+
+function PostsBody() {
+  const { data, error, isLoading } = useMyPosts()
+  const listings = useMyListings().data?.items ?? []
+  const [failure, setFailure] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const posts = data?.items ?? []
+
+  const remove = async (post: MyPost) => {
+    if (busy || !window.confirm("Удалить этот пост? Его нельзя будет вернуть.")) return
+    setBusy(true)
+    setFailure(null)
+    try {
+      await expectOk(api.DELETE("/v1/me/posts/{id}", { params: { path: { id: post.id } } }))
+    } catch (problem) {
+      setFailure(errorTextOf(problem))
+    }
+    await refreshCabinet()
+    setBusy(false)
+  }
+
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-2xl font-semibold">Посты</h2>
+      <p className="text-sm text-muted-foreground">
+        Посты видят подписчики в ленте и все на вкладке «Посты» вашей витрины. Новый пост виден после проверки; не больше 10 постов в сутки.
+      </p>
+      {error ? <FormAlert message={errorTextOf(error)} /> : null}
+      {failure ? <FormAlert message={failure} /> : null}
+      <NewPost listings={listings} />
+      {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
+      {data && posts.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Постов пока нет.</p> : null}
+      <ul className="flex flex-col gap-3">
+        {posts.map((post) => (
+          <PostRow key={post.id} post={post} listings={listings} busy={busy} onRemove={() => void remove(post)} />
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+export function PostsManager() {
+  return <CreatorGate>{() => <PostsBody />}</CreatorGate>
+}

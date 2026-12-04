@@ -9,6 +9,7 @@ export const PROFILE_KEY = "my-creator-profile"
 export const CHECKLIST_KEY = "my-checklist"
 export const LISTINGS_KEY = "my-listings"
 export const PORTFOLIO_KEY = "my-portfolio"
+export const POSTS_KEY = "my-posts"
 
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
 const MY_LISTINGS_PAGE = 60
@@ -35,6 +36,11 @@ export function useMyListings() {
 
 export function useMyPortfolio() {
   return useGet(PORTFOLIO_KEY, () => api.GET("/v1/me/portfolio-items"), QUIET)
+}
+
+/** The newest posts of the showcase in any review state (ADR 0025); at ten posts a day one page of 60 covers the recent ones. */
+export function useMyPosts() {
+  return useGet(POSTS_KEY, () => api.GET("/v1/me/posts", { params: { query: { limit: MY_LISTINGS_PAGE } } }), QUIET)
 }
 
 /** After any change in the cabinet: reads the showcase, the checklist, the listings and the works again. */

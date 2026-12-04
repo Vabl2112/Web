@@ -57,7 +57,7 @@ export function canDecide(status: ShowcaseStatus): boolean {
   return status === "PENDING_REVIEW"
 }
 
-/** Everything of the showcase that waits for approval: the new avatar, listings, photos of listings and works. */
+/** Everything of the showcase that waits for approval: the new avatar, listings, photos of listings, works and posts. */
 export function pendingRefsOf(view: AdminCreatorView): ContentRef[] {
   const refs: ContentRef[] = []
   // Before the first publication the avatar itself waits (`avatar`); on a published showcase a new one waits next to the old (`pendingAvatar`).
@@ -70,6 +70,9 @@ export function pendingRefsOf(view: AdminCreatorView): ContentRef[] {
   }
   for (const item of view.portfolioItems) {
     if (item.reviewStatus === "PENDING") refs.push({ kind: "PORTFOLIO_ITEM", id: item.id })
+  }
+  for (const post of view.posts) {
+    if (post.reviewStatus === "PENDING") refs.push({ kind: "POST", id: post.id })
   }
   return refs
 }
@@ -86,6 +89,7 @@ export function previewOf(profile: MyCreatorProfile, worksCount = 0): CreatorPro
   return {
     verified: profile.verified,
     worksCount,
+    subscribersCount: 0,
     ...(profile.experienceSinceYear !== undefined ? { experienceSinceYear: profile.experienceSinceYear } : {}),
     id: profile.id,
     displayName: profile.displayName ?? "Без названия",

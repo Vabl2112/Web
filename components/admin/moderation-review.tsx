@@ -54,7 +54,7 @@ interface ControlsProps {
 }
 
 function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: ControlsProps }) {
-  const { profile, listings, portfolioItems } = view
+  const { profile, listings, portfolioItems, posts } = view
   const { busy, approveContent, rejectContent } = controls
   return (
     <>
@@ -115,6 +115,41 @@ function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: Cont
           ))}
         </ul>
       </section>
+      {posts.length > 0 ? (
+        <section className="flex flex-col gap-3" aria-label="Посты">
+          <h2 className="text-xl font-semibold">Посты: {posts.length}</h2>
+          <ul className="flex flex-col gap-3">
+            {posts.map((post) => (
+              <li key={post.id} className="flex flex-col gap-3 rounded-xl border border-border p-4">
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <ReviewBadge status={post.reviewStatus} />
+                  {post.listingIds.length > 0 ? (
+                    <span className="text-muted-foreground">
+                      Позиции: {post.listingIds.map((id) => listings.find((listing) => listing.id === id)?.title ?? "удалена").join(", ")}
+                    </span>
+                  ) : null}
+                </div>
+                {post.text ? <p className="text-sm leading-relaxed whitespace-pre-line">{post.text}</p> : null}
+                {post.photos.length > 0 ? (
+                  <ul className="flex flex-wrap gap-2">
+                    {post.photos.map((photo, index) => (
+                      <li key={index} className="w-28">
+                        <EggImage image={photo} alt="" sizes="112px" className="aspect-[4/5] w-full rounded-lg object-cover" />
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                <Decision
+                  status={post.reviewStatus}
+                  busy={busy}
+                  onApprove={() => approveContent({ kind: "POST", id: post.id })}
+                  onReject={() => rejectContent({ kind: "POST", id: post.id })}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Позиции: {listings.length}</h2>
         <ul className="flex flex-col gap-3">
