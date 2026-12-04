@@ -15,6 +15,7 @@ export type Rating = Schemas["Rating"]
 export type Feedback = Schemas["Feedback"]
 export type MyFeedback = Schemas["MyFeedback"]
 export type CreatorSort = Schemas["CreatorSort"]
+export type CatalogStats = Schemas["CatalogStats"]
 
 export const LISTING_TYPES: readonly ListingType[] = ["SERVICE", "READY_PRODUCT", "MADE_TO_ORDER"]
 

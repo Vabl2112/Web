@@ -500,6 +500,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the numbers of the platform
+         * @description How many showcases, works and listings the public sees, and the average of all their feedback (ADR 0024). Counts only what the
+         *     public lists show: published showcases that are not suspended, approved works, active approved listings.
+         */
+        get: operations["getCatalogStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/creator-profile": {
         parameters: {
             query?: never;
@@ -1558,6 +1579,34 @@ export interface components {
          */
         ListingFacets: {
             counts: components["schemas"]["OptionCount"][];
+        };
+        /** @description The numbers of the platform for its front page (ADR 0024); only what the public sees is counted. */
+        CatalogStats: {
+            /**
+             * Format: int32
+             * @description Published showcases that are not suspended.
+             */
+            creators: number;
+            /**
+             * Format: int32
+             * @description Approved works of those showcases.
+             */
+            works: number;
+            /**
+             * Format: int32
+             * @description Active approved services and goods of those showcases.
+             */
+            listings: number;
+            /**
+             * Format: int32
+             * @description Feedback left to those showcases.
+             */
+            feedbackCount: number;
+            /**
+             * Format: double
+             * @description The average of the stars of all that feedback, rounded to one decimal place. Omitted while there is no feedback.
+             */
+            averageRating?: number;
         };
         OptionCount: {
             /** Format: uuid */
@@ -3916,6 +3965,38 @@ export interface operations {
             };
             304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getCatalogStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The numbers. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "creators": 128,
+                     *       "works": 2310,
+                     *       "listings": 540,
+                     *       "feedbackCount": 312,
+                     *       "averageRating": 4.8
+                     *     }
+                     */
+                    "application/json": components["schemas"]["CatalogStats"];
+                };
+            };
+            304: components["responses"]["NotModified"];
             429: components["responses"]["TooManyRequests"];
         };
     };

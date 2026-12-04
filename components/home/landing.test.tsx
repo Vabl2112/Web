@@ -34,7 +34,7 @@ const works = (count: number) => Array.from({ length: count }, (_, i) => work(i 
 
 describe("Landing", () => {
   it("has the sections of the first front page and leads to the masters and the registration", () => {
-    const html = renderToStaticMarkup(<Landing works={works(10)} creators={[creator(1, { average: 4.8, count: 3 })]} />)
+    const html = renderToStaticMarkup(<Landing works={works(10)} creators={[creator(1, { average: 4.8, count: 3 })]} stats={[]} />)
 
     for (const text of ["Платформа для творческих людей", "Найди своего", "Почему выбирают EGG", "Лучшие мастера", "Галерея работ", "Присоединяйтесь к EGG"]) {
       expect(html).toContain(text)
@@ -47,14 +47,27 @@ describe("Landing", () => {
   })
 
   it("draws no numbers that nobody counted and no promise of safe deals", () => {
-    const html = renderToStaticMarkup(<Landing works={works(10)} creators={[creator(1)]} />)
+    const html = renderToStaticMarkup(<Landing works={works(10)} creators={[creator(1)]} stats={[]} />)
 
     expect(html).not.toMatch(/500\+|10K\+|25K\+/)
+    expect(html).not.toContain("Довольных клиентов")
     expect(html).not.toContain("Безопасные сделки")
+    expect(html).not.toContain("<dl")
+  })
+
+  it("draws the numbers that the API counted under the buttons", () => {
+    const stats = [
+      { value: "128", label: "Мастеров" },
+      { value: "4,9", label: "Средний рейтинг" },
+    ]
+    const html = renderToStaticMarkup(<Landing works={[]} creators={[]} stats={stats} />)
+
+    expect(html).toMatch(/<dt[^>]*>Мастеров<\/dt><dd[^>]*>128<\/dd>/)
+    expect(html).toMatch(/<dt[^>]*>Средний рейтинг<\/dt><dd[^>]*>4,9<\/dd>/)
   })
 
   it("leaves out the masters and the gallery when there is nothing to show", () => {
-    const html = renderToStaticMarkup(<Landing works={[]} creators={[]} />)
+    const html = renderToStaticMarkup(<Landing works={[]} creators={[]} stats={[]} />)
 
     expect(html).toContain("Найди своего")
     expect(html).not.toContain("Лучшие мастера")
@@ -63,7 +76,7 @@ describe("Landing", () => {
   })
 
   it("puts a work of the master on the card of the master", () => {
-    const html = renderToStaticMarkup(<Landing works={[work(1, 7)]} creators={[creator(7)]} />)
+    const html = renderToStaticMarkup(<Landing works={[work(1, 7)]} creators={[creator(7)]} stats={[]} />)
 
     expect(html).toContain(`href="/creators/${creator(7).id}"`)
     expect(html.match(/<img /g)?.length).toBeGreaterThanOrEqual(2)

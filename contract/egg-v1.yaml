@@ -943,6 +943,36 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/stats:
+    get:
+      tags: [catalog]
+      operationId: getCatalogStats
+      summary: Get the numbers of the platform
+      description: |
+        How many showcases, works and listings the public sees, and the average of all their feedback (ADR 0024). Counts only what the
+        public lists show: published showcases that are not suspended, approved works, active approved listings.
+      x-egg-auth: public
+      security: []
+      responses:
+        '200':
+          description: The numbers.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogStats'
+              example:
+                creators: 128
+                works: 2310
+                listings: 540
+                feedbackCount: 312
+                averageRating: 4.8
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   # ------------------------------------------- catalog: creator's own showcase
   /v1/me/creator-profile:
@@ -3189,6 +3219,37 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OptionCount'
+    CatalogStats:
+      type: object
+      description: The numbers of the platform for its front page (ADR 0024); only what the public sees is counted.
+      required: [creators, works, listings, feedbackCount]
+      properties:
+        creators:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Published showcases that are not suspended.
+        works:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Approved works of those showcases.
+        listings:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Active approved services and goods of those showcases.
+        feedbackCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Feedback left to those showcases.
+        averageRating:
+          type: number
+          format: double
+          minimum: 1
+          maximum: 5
+          description: The average of the stars of all that feedback, rounded to one decimal place. Omitted while there is no feedback.
     OptionCount:
       type: object
       required: [optionId, count]

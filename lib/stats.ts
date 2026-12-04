@@ -1,0 +1,30 @@
+import type { CatalogStats } from "@/lib/catalog"
+import { formatAverage, pluralRu } from "@/lib/format"
+
+/** One of the big numbers under the opening block of the landing: the number as written and what it counts. */
+export interface StatItem {
+  value: string
+  label: string
+}
+
+/** A whole number with the Russian grouping of thousands (`12 345`), the space a plain one so that it reads and compares the same. */
+export function formatCount(count: number): string {
+  return count.toLocaleString("ru-RU").replace(/\s/g, " ")
+}
+
+/**
+ * The numbers of the first front page, made of the real ones (ADR 0024): masters, works in the gallery, services and goods (instead of
+ * "happy clients", which nobody measures) and the average rating. A count of nothing and a rating without feedback are left out.
+ */
+export function statItemsOf(stats: CatalogStats): StatItem[] {
+  const counts: [number, readonly [string, string, string]][] = [
+    [stats.creators, ["Мастер", "Мастера", "Мастеров"]],
+    [stats.works, ["Работа в галерее", "Работы в галерее", "Работ в галерее"]],
+    [stats.listings, ["Услуга или товар", "Услуги и товара", "Услуг и товаров"]],
+  ]
+  const items = counts.filter(([count]) => count > 0).map(([count, forms]) => ({ value: formatCount(count), label: pluralRu(count, forms) }))
+  if (stats.averageRating !== undefined && stats.feedbackCount > 0) {
+    items.push({ value: formatAverage(stats.averageRating), label: "Средний рейтинг" })
+  }
+  return items
+}
