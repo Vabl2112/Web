@@ -577,6 +577,100 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/creators/{id}/posts:
+    get:
+      tags: [catalog]
+      operationId: listCreatorPosts
+      summary: List the approved posts of a showcase, the newest first
+      description: A post is dated by its approval (ADR 0025). Attached listings that are not public are left out of a post.
+      x-egg-auth: public
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CreatorId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of posts.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PostPage'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/creators/{id}/subscription:
+    get:
+      tags: [catalog]
+      operationId: getCreatorSubscription
+      summary: Am I subscribed to this showcase
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/CreatorId'
+      responses:
+        '200':
+          description: Whether I am subscribed, and how many people are.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [catalog]
+      operationId: subscribeToCreator
+      summary: Subscribe to a showcase
+      description: |
+        Idempotent. Only a showcase the public sees (`404` otherwise); my own showcase answers `409 OWN_SHOWCASE` (ADR 0025).
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/CreatorId'
+      responses:
+        '200':
+          description: I am subscribed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The showcase is my own.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: You cannot subscribe to your own showcase
+                status: 409
+                code: OWN_SHOWCASE
+    delete:
+      tags: [catalog]
+      operationId: unsubscribeFromCreator
+      summary: Unsubscribe from a showcase
+      description: Idempotent; also works for a showcase the public does not see any more.
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/CreatorId'
+      responses:
+        '204':
+          description: I am not subscribed.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
   /v1/creators/{id}/feedback:
     get:
       tags: [catalog]
@@ -1533,6 +1627,170 @@ paths:
                 title: Published showcase must keep its minimum
                 status: 409
                 code: SHOWCASE_MINIMUM_VIOLATION
+  /v1/me/posts:
+    get:
+      tags: [catalog]
+      operationId: listMyPosts
+      summary: List my posts, the newest first
+      description: Every post of my showcase with its review state (ADR 0025).
+      x-egg-auth: creator
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of posts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPostPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [catalog]
+      operationId: createMyPost
+      summary: Write a post
+      description: |
+        1 to 10 photos (uploaded with `uploadMedia`, in the order given), a text of up to 2000 characters and up to 3 of my own listings
+        (ADR 0025). The post waits for approval and is not public until then; on a showcase that is not published yet it is approved
+        with the showcase. The photos never change afterwards. At most 10 posts a day per showcase (`429`). An unknown media id, or one
+        that belongs to somebody else, answers `404`; a listing that is not mine is `400` with `UNKNOWN_LISTING` on `listingIds`.
+      x-egg-auth: creator
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePostRequest'
+      responses:
+        '201':
+          description: The stored post.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPost'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/posts/{id}:
+    put:
+      tags: [catalog]
+      operationId: updateMyPost
+      summary: Replace the text and the listings of a post
+      description: |
+        The photos do not change. The change of an approved post is public at once and puts a published showcase into the "changed" queue.
+      x-egg-auth: creator
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/PostId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostInput'
+      responses:
+        '200':
+          description: The stored post.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyPost'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [catalog]
+      operationId: deleteMyPost
+      summary: Delete a post
+      description: Applied at once; the photos are detached.
+      x-egg-auth: creator
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/PostId'
+      responses:
+        '204':
+          description: The post is deleted.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/me/subscriptions:
+    get:
+      tags: [catalog]
+      operationId: listMySubscriptions
+      summary: List the showcases I am subscribed to
+      description: Only the showcases the public sees, the newest published first (ADR 0025).
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of showcases.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorSummaryPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /v1/feed:
+    get:
+      tags: [catalog]
+      operationId: getFeed
+      summary: The feed of a signed-in person
+      description: |
+        Posts of the showcases I follow, the newest approved first, mixed by the server with recommended posts of the other visible showcases (not my own; my city first, then the newest, the newest post of every showcase before the second one of any) and with rails of showcases and of listings (ADR 0025). `limit` counts items, posts and rails alike.
+
+        - With subscriptions: every 4th post is a recommendation; the rail of showcases follows the 2nd post and then every 15th post; the rail of listings follows every 6th post. When the posts of my subscriptions run out, one `CAUGHT_UP` item comes and only recommendations follow.
+        - Without subscriptions: the rail of showcases comes first and again after every 8th post; the rail of listings follows every 6th post.
+        - The rail of showcases holds up to 10 visible showcases I do not follow (not my own), my city first, then the best rated; the rail of listings holds up to 10 public listings of other showcases, those of my subscriptions first, then my city, then the newest. A later rail shows the next ones. An empty rail is left out, and two rails never stand side by side (the later one moves behind the next post).
+        - The cursor keeps the places of both streams and the rhythm, so pages neither repeat nor skip; posts approved after the first page show up when the feed is opened again.
+      x-egg-auth: user
+      parameters:
+        - name: cityId
+          in: query
+          required: false
+          description: The city of the header; recommendations and listings of this city come first. Send the same city with every page.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of the feed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
 
   # ---------------------------------------------------------- moderation
   /v1/me/creator-profile/submit:
@@ -2537,6 +2795,14 @@ components:
       in: path
       required: true
       description: Portfolio work id.
+      schema:
+        type: string
+        format: uuid
+    PostId:
+      name: id
+      in: path
+      required: true
+      description: Post id.
       schema:
         type: string
         format: uuid
@@ -3565,7 +3831,7 @@ components:
     CreatorProfile:
       type: object
       description: A published showcase. Optional values (`bio`, `city`, `avatar`) are omitted when absent and `tags` may be empty, so the page can hide empty sections.
-      required: [id, displayName, category, tags, publishedAt, verified, worksCount]
+      required: [id, displayName, category, tags, publishedAt, verified, worksCount, subscribersCount]
       properties:
         id:
           type: string
@@ -3599,6 +3865,11 @@ components:
           type: integer
           minimum: 0
           description: The number of approved works of the showcase.
+        subscribersCount:
+          type: integer
+          format: int32
+          minimum: 0
+          description: How many people are subscribed to the showcase (ADR 0025).
         experienceSinceYear:
           type: integer
           minimum: 1950
@@ -3620,6 +3891,7 @@ components:
           average: 4.8
           count: 12
         worksCount: 24
+        subscribersCount: 37
         experienceSinceYear: 2016
         publishedAt: '2026-10-25T09:30:00Z'
     ListingType:
@@ -4304,6 +4576,194 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MyPortfolioItem'
+    PostInput:
+      type: object
+      description: What may change in a post after it is written (ADR 0025).
+      properties:
+        text:
+          type: string
+          maxLength: 2000
+          description: Omitted or blank means no text.
+        listingIds:
+          type: array
+          maxItems: 3
+          uniqueItems: true
+          description: Up to 3 of my own listings, shown under the photos while they are public. Omitted means none.
+          items:
+            type: string
+            format: uuid
+      example:
+        text: A new series of mugs, glazed by hand.
+        listingIds: [0192f1c6-3333-7000-8000-000000000003]
+    CreatePostRequest:
+      description: The text and the listings of a post plus its photos, which never change afterwards.
+      allOf:
+        - $ref: '#/components/schemas/PostInput'
+        - type: object
+          required: [photoMediaIds]
+          properties:
+            photoMediaIds:
+              type: array
+              minItems: 1
+              maxItems: 10
+              uniqueItems: true
+              description: Media ids from `uploadMedia`, in the order of the carousel.
+              items:
+                type: string
+                format: uuid
+      example:
+        photoMediaIds: [0192f1c6-6666-7000-8000-000000000006]
+        text: A new series of mugs, glazed by hand.
+    PostListing:
+      type: object
+      description: A listing attached to a post, as a small card.
+      required: [id, type, title, currency]
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          $ref: '#/components/schemas/ListingType'
+        title:
+          type: string
+        priceFromMinor:
+          type: integer
+          format: int64
+          description: Omitted for "by agreement".
+        currency:
+          type: string
+        photo:
+          $ref: '#/components/schemas/ImageRef'
+    Post:
+      type: object
+      description: An approved post of a showcase, dated by its approval (ADR 0025).
+      required: [id, creatorId, author, photos, listings, publishedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        creatorId:
+          type: string
+          format: uuid
+        author:
+          $ref: '#/components/schemas/GalleryAuthor'
+        text:
+          type: string
+        photos:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/ImageRef'
+        listings:
+          type: array
+          description: The attached listings that are public now.
+          items:
+            $ref: '#/components/schemas/PostListing'
+        publishedAt:
+          type: string
+          format: date-time
+    PostPage:
+      allOf:
+        - $ref: '#/components/schemas/CursorPage'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Post'
+    MyPost:
+      type: object
+      description: A post as its creator and a moderator see it, with its review state.
+      required: [id, photos, listingIds, reviewStatus, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        text:
+          type: string
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImageRef'
+        listingIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        reviewStatus:
+          $ref: '#/components/schemas/ReviewStatus'
+        rejectionReason:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: string
+          format: date-time
+          description: When the post was approved; omitted while it waits or after a rejection.
+    MyPostPage:
+      allOf:
+        - $ref: '#/components/schemas/CursorPage'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/MyPost'
+    FeedItemKind:
+      type: string
+      description: "`POST` - a post; `LISTINGS` - a rail of listings; `CREATORS` - a rail of showcases to follow; `CAUGHT_UP` - the posts of my subscriptions end here."
+      enum: [POST, LISTINGS, CREATORS, CAUGHT_UP]
+    FeedItem:
+      type: object
+      description: One place of the feed (ADR 0025); which member is present depends on `kind`.
+      required: [kind]
+      properties:
+        kind:
+          $ref: '#/components/schemas/FeedItemKind'
+        post:
+          description: With `POST`.
+          allOf:
+            - $ref: '#/components/schemas/Post'
+        recommended:
+          type: boolean
+          description: With `POST`; `true` when the post comes from a showcase I do not follow.
+        listings:
+          type: array
+          description: With `LISTINGS`.
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/ListingSummary'
+        creators:
+          type: array
+          description: With `CREATORS`.
+          minItems: 1
+          maxItems: 10
+          items:
+            $ref: '#/components/schemas/CreatorSummary'
+    FeedPage:
+      allOf:
+        - $ref: '#/components/schemas/CursorPage'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/FeedItem'
+    SubscriptionState:
+      type: object
+      required: [subscribed, subscribersCount]
+      properties:
+        subscribed:
+          type: boolean
+        subscribersCount:
+          type: integer
+          format: int32
+          minimum: 0
     ReorderPortfolioItemsRequest:
       type: object
       required: [itemIds]
@@ -4493,7 +4953,7 @@ components:
     AdminCreatorView:
       type: object
       description: Everything a moderator needs to decide, including content that waits for approval.
-      required: [profile, owner, listings, portfolioItems]
+      required: [profile, owner, listings, portfolioItems, posts]
       properties:
         profile:
           $ref: '#/components/schemas/MyCreatorProfile'
@@ -4509,6 +4969,11 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MyPortfolioItem'
+        posts:
+          type: array
+          description: Every post of the showcase, the newest first (ADR 0025).
+          items:
+            $ref: '#/components/schemas/MyPost'
     ReasonRequest:
       type: object
       required: [reason]
@@ -4522,7 +4987,7 @@ components:
         reason: The photos do not show your own work.
     ContentKind:
       type: string
-      enum: [AVATAR, LISTING, LISTING_PHOTO, PORTFOLIO_ITEM]
+      enum: [AVATAR, LISTING, LISTING_PHOTO, PORTFOLIO_ITEM, POST]
     ContentRef:
       type: object
       required: [kind]
@@ -4532,7 +4997,7 @@ components:
         id:
           type: string
           format: uuid
-          description: Id of the listing, photo or work; omitted for `AVATAR`.
+          description: Id of the listing, photo, work or post; omitted for `AVATAR`.
       example:
         kind: PORTFOLIO_ITEM
         id: 0192f1c6-4444-7000-8000-000000000004

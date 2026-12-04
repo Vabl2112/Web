@@ -352,6 +352,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/creators/{id}/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the approved posts of a showcase, the newest first
+         * @description A post is dated by its approval (ADR 0025). Attached listings that are not public are left out of a post.
+         */
+        get: operations["listCreatorPosts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/creators/{id}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Am I subscribed to this showcase */
+        get: operations["getCreatorSubscription"];
+        /**
+         * Subscribe to a showcase
+         * @description Idempotent. Only a showcase the public sees (`404` otherwise); my own showcase answers `409 OWN_SHOWCASE` (ADR 0025).
+         */
+        put: operations["subscribeToCreator"];
+        post?: never;
+        /**
+         * Unsubscribe from a showcase
+         * @description Idempotent; also works for a showcase the public does not see any more.
+         */
+        delete: operations["unsubscribeFromCreator"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/creators/{id}/feedback": {
         parameters: {
             query?: never;
@@ -776,6 +821,102 @@ export interface paths {
          * @description Applied at once; the image is detached. Deleting the third approved work of a published showcase answers `409 SHOWCASE_MINIMUM_VIOLATION`: add a replacement first.
          */
         delete: operations["deleteMyPortfolioItem"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my posts, the newest first
+         * @description Every post of my showcase with its review state (ADR 0025).
+         */
+        get: operations["listMyPosts"];
+        put?: never;
+        /**
+         * Write a post
+         * @description 1 to 10 photos (uploaded with `uploadMedia`, in the order given), a text of up to 2000 characters and up to 3 of my own listings
+         *     (ADR 0025). The post waits for approval and is not public until then; on a showcase that is not published yet it is approved
+         *     with the showcase. The photos never change afterwards. At most 10 posts a day per showcase (`429`). An unknown media id, or one
+         *     that belongs to somebody else, answers `404`; a listing that is not mine is `400` with `UNKNOWN_LISTING` on `listingIds`.
+         */
+        post: operations["createMyPost"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/posts/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Replace the text and the listings of a post
+         * @description The photos do not change. The change of an approved post is public at once and puts a published showcase into the "changed" queue.
+         */
+        put: operations["updateMyPost"];
+        post?: never;
+        /**
+         * Delete a post
+         * @description Applied at once; the photos are detached.
+         */
+        delete: operations["deleteMyPost"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the showcases I am subscribed to
+         * @description Only the showcases the public sees, the newest published first (ADR 0025).
+         */
+        get: operations["listMySubscriptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/feed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The feed of a signed-in person
+         * @description Posts of the showcases I follow, the newest approved first, mixed by the server with recommended posts of the other visible showcases (not my own; my city first, then the newest, the newest post of every showcase before the second one of any) and with rails of showcases and of listings (ADR 0025). `limit` counts items, posts and rails alike.
+         *
+         *     - With subscriptions: every 4th post is a recommendation; the rail of showcases follows the 2nd post and then every 15th post; the rail of listings follows every 6th post. When the posts of my subscriptions run out, one `CAUGHT_UP` item comes and only recommendations follow.
+         *     - Without subscriptions: the rail of showcases comes first and again after every 8th post; the rail of listings follows every 6th post.
+         *     - The rail of showcases holds up to 10 visible showcases I do not follow (not my own), my city first, then the best rated; the rail of listings holds up to 10 public listings of other showcases, those of my subscriptions first, then my city, then the newest. A later rail shows the next ones. An empty rail is left out, and two rails never stand side by side (the later one moves behind the next post).
+         *     - The cursor keeps the places of both streams and the rhythm, so pages neither repeat nor skip; posts approved after the first page show up when the feed is opened again.
+         */
+        get: operations["getFeed"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1799,6 +1940,7 @@ export interface components {
          *         "count": 12
          *       },
          *       "worksCount": 24,
+         *       "subscribersCount": 37,
          *       "experienceSinceYear": 2016,
          *       "publishedAt": "2026-10-25T09:30:00Z"
          *     }
@@ -1818,6 +1960,11 @@ export interface components {
             rating?: components["schemas"]["Rating"];
             /** @description The number of approved works of the showcase. */
             worksCount: number;
+            /**
+             * Format: int32
+             * @description How many people are subscribed to the showcase (ADR 0025).
+             */
+            subscribersCount: number;
             /** @description The year the creator started; the web shows the years of experience. */
             experienceSinceYear?: number;
             /** Format: date-time */
@@ -2339,6 +2486,110 @@ export interface components {
             items: components["schemas"]["MyPortfolioItem"][];
         };
         /**
+         * @description What may change in a post after it is written (ADR 0025).
+         * @example {
+         *       "text": "A new series of mugs, glazed by hand.",
+         *       "listingIds": [
+         *         "0192f1c6-3333-7000-8000-000000000003"
+         *       ]
+         *     }
+         */
+        PostInput: {
+            /** @description Omitted or blank means no text. */
+            text?: string;
+            /** @description Up to 3 of my own listings, shown under the photos while they are public. Omitted means none. */
+            listingIds?: string[];
+        };
+        /**
+         * @description The text and the listings of a post plus its photos, which never change afterwards.
+         * @example {
+         *       "photoMediaIds": [
+         *         "0192f1c6-6666-7000-8000-000000000006"
+         *       ],
+         *       "text": "A new series of mugs, glazed by hand."
+         *     }
+         */
+        CreatePostRequest: components["schemas"]["PostInput"] & {
+            /** @description Media ids from `uploadMedia`, in the order of the carousel. */
+            photoMediaIds: string[];
+        };
+        /** @description A listing attached to a post, as a small card. */
+        PostListing: {
+            /** Format: uuid */
+            id: string;
+            type: components["schemas"]["ListingType"];
+            title: string;
+            /**
+             * Format: int64
+             * @description Omitted for "by agreement".
+             */
+            priceFromMinor?: number;
+            currency: string;
+            photo?: components["schemas"]["ImageRef"];
+        };
+        /** @description An approved post of a showcase, dated by its approval (ADR 0025). */
+        Post: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            creatorId: string;
+            author: components["schemas"]["GalleryAuthor"];
+            text?: string;
+            photos: components["schemas"]["ImageRef"][];
+            /** @description The attached listings that are public now. */
+            listings: components["schemas"]["PostListing"][];
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        PostPage: components["schemas"]["CursorPage"] & {
+            items: components["schemas"]["Post"][];
+        };
+        /** @description A post as its creator and a moderator see it, with its review state. */
+        MyPost: {
+            /** Format: uuid */
+            id: string;
+            text?: string;
+            photos: components["schemas"]["ImageRef"][];
+            listingIds: string[];
+            reviewStatus: components["schemas"]["ReviewStatus"];
+            rejectionReason?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the post was approved; omitted while it waits or after a rejection.
+             */
+            publishedAt?: string;
+        };
+        MyPostPage: components["schemas"]["CursorPage"] & {
+            items: components["schemas"]["MyPost"][];
+        };
+        /**
+         * @description `POST` - a post; `LISTINGS` - a rail of listings; `CREATORS` - a rail of showcases to follow; `CAUGHT_UP` - the posts of my subscriptions end here.
+         * @enum {string}
+         */
+        FeedItemKind: "POST" | "LISTINGS" | "CREATORS" | "CAUGHT_UP";
+        /** @description One place of the feed (ADR 0025); which member is present depends on `kind`. */
+        FeedItem: {
+            kind: components["schemas"]["FeedItemKind"];
+            /** @description With `POST`. */
+            post?: components["schemas"]["Post"];
+            /** @description With `POST`; `true` when the post comes from a showcase I do not follow. */
+            recommended?: boolean;
+            /** @description With `LISTINGS`. */
+            listings?: components["schemas"]["ListingSummary"][];
+            /** @description With `CREATORS`. */
+            creators?: components["schemas"]["CreatorSummary"][];
+        };
+        FeedPage: components["schemas"]["CursorPage"] & {
+            items: components["schemas"]["FeedItem"][];
+        };
+        SubscriptionState: {
+            subscribed: boolean;
+            /** Format: int32 */
+            subscribersCount: number;
+        };
+        /**
          * @example {
          *       "itemIds": [
          *         "0192f1c6-4444-7000-8000-000000000004",
@@ -2492,6 +2743,8 @@ export interface components {
             owner: components["schemas"]["AdminUserRef"];
             listings: components["schemas"]["MyListing"][];
             portfolioItems: components["schemas"]["MyPortfolioItem"][];
+            /** @description Every post of the showcase, the newest first (ADR 0025). */
+            posts: components["schemas"]["MyPost"][];
         };
         /**
          * @example {
@@ -2503,7 +2756,7 @@ export interface components {
             reason: string;
         };
         /** @enum {string} */
-        ContentKind: "AVATAR" | "LISTING" | "LISTING_PHOTO" | "PORTFOLIO_ITEM";
+        ContentKind: "AVATAR" | "LISTING" | "LISTING_PHOTO" | "PORTFOLIO_ITEM" | "POST";
         /**
          * @example {
          *       "kind": "PORTFOLIO_ITEM",
@@ -2514,7 +2767,7 @@ export interface components {
             kind: components["schemas"]["ContentKind"];
             /**
              * Format: uuid
-             * @description Id of the listing, photo or work; omitted for `AVATAR`.
+             * @description Id of the listing, photo, work or post; omitted for `AVATAR`.
              */
             id?: string;
         };
@@ -3044,6 +3297,8 @@ export interface components {
         ListingId: string;
         /** @description Portfolio work id. */
         PortfolioItemId: string;
+        /** @description Post id. */
+        PostId: string;
         /** @description Account id. */
         UserId: string;
         /** @description Conversation id. */
@@ -3651,6 +3906,133 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listCreatorPosts: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description Showcase id. */
+                id: components["parameters"]["CreatorId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of posts. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostPage"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getCreatorSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Showcase id. */
+                id: components["parameters"]["CreatorId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Whether I am subscribed, and how many people are. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    subscribeToCreator: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Showcase id. */
+                id: components["parameters"]["CreatorId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description I am subscribed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionState"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description The showcase is my own. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "You cannot subscribe to your own showcase",
+                     *       "status": 409,
+                     *       "code": "OWN_SHOWCASE"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    unsubscribeFromCreator: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Showcase id. */
+                id: components["parameters"]["CreatorId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description I am not subscribed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
         };
     };
     listCreatorFeedback: {
@@ -4666,6 +5048,183 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
+        };
+    };
+    listMyPosts: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of posts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPostPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createMyPost: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePostRequest"];
+            };
+        };
+        responses: {
+            /** @description The stored post. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPost"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    updateMyPost: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Post id. */
+                id: components["parameters"]["PostId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostInput"];
+            };
+        };
+        responses: {
+            /** @description The stored post. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPost"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteMyPost: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Post id. */
+                id: components["parameters"]["PostId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The post is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listMySubscriptions: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of showcases. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatorSummaryPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+        };
+    };
+    getFeed: {
+        parameters: {
+            query?: {
+                /** @description The city of the header; recommendations and listings of this city come first. Send the same city with every page. */
+                cityId?: string;
+                /** @description Opaque cursor from `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of the feed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
         };
     };
     submitMyCreatorProfile: {
