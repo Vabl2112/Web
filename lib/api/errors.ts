@@ -54,6 +54,7 @@ const MESSAGES: Record<string, string> = {
   LISTING_PHOTO_LIMIT: "У позиции уже максимум фотографий.",
   PORTFOLIO_ORDER_MISMATCH: "Порядок не совпал с вашими работами. Обновите страницу.",
   CANNOT_MESSAGE_SELF: "Нельзя написать самому себе.",
+  OWN_SHOWCASE: "Это ваша витрина.",
   COUNTERPART_DELETED: "Собеседник удалил аккаунт, писать ему больше нельзя.",
   CANNOT_SUSPEND_ADMIN: "Администратора нельзя приостановить.",
   IMAGE_TOO_LARGE: "Изображение слишком большое.",
@@ -108,6 +109,7 @@ const FIELD_MESSAGES: Record<string, string> = {
   OPTION_NOT_FOR_LISTING: "Эта характеристика не подходит для категории или типа позиции.",
   ONE_OPTION_ONLY: "Здесь можно выбрать только один вариант.",
   OPTION_ARCHIVED: "Этот вариант больше не предлагается. Выберите другой.",
+  UNKNOWN_LISTING: "Эта позиция больше не ваша или удалена. Обновите страницу.",
 }
 
 /** The text for the first problem of a field of a `VALIDATION_FAILED` answer, or the general text of the error. */

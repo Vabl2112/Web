@@ -1,0 +1,92 @@
+"use client"
+
+import { useState } from "react"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+import { Button } from "@/components/ui/button"
+import { expectOk, unwrap } from "@/lib/api/answers"
+import { api } from "@/lib/api/client"
+import { errorTextOf } from "@/lib/api/errors"
+import { useGet } from "@/lib/api/hooks"
+import { useSession } from "@/lib/auth/session"
+import { PROFILE_KEY } from "@/lib/cabinet-hooks"
+import { subscribersText } from "@/lib/posts"
+
+const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
+
+export const subscriptionKey = (creatorId: string) => `subscription-${creatorId}`
+
+interface SubscribeButtonProps {
+  creatorId: string
+  /** The number of the page as the server read it, shown until the person's own state is read. */
+  initialCount: number
+  /** Without the number of subscribers next to the button (the card of the feed). */
+  compact?: boolean
+}
+
+/**
+ * "Подписаться" on a showcase (ADR 0025). A guest goes to the login page and comes back here; a signed-in person follows or leaves
+ * the showcase at once. On one's own showcase only the number is shown.
+ */
+export function SubscribeButton({ creatorId, initialCount, compact = false }: SubscribeButtonProps) {
+  const { account, isLoading, isCreator } = useSession()
+  const pathname = usePathname()
+  const own = useGet(isCreator ? PROFILE_KEY : null, () => api.GET("/v1/me/creator-profile"), QUIET).data?.id === creatorId
+  const state = useGet(account && !own ? subscriptionKey(creatorId) : null, () =>
+    api.GET("/v1/creators/{id}/subscription", { params: { path: { id: creatorId } } }),
+  QUIET)
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+  const count = state.data?.subscribersCount ?? initialCount
+  const subscribed = state.data?.subscribed ?? false
+
+  const toggle = async () => {
+    setBusy(true)
+    setFailure(null)
+    try {
+      const path = { params: { path: { id: creatorId } } }
+      if (subscribed) {
+        await expectOk(api.DELETE("/v1/creators/{id}/subscription", path))
+        await state.mutate({ subscribed: false, subscribersCount: Math.max(0, count - 1) }, { revalidate: true })
+      } else {
+        await state.mutate(await unwrap(api.PUT("/v1/creators/{id}/subscription", path)), { revalidate: false })
+      }
+    } catch (error) {
+      setFailure(errorTextOf(error))
+    }
+    setBusy(false)
+  }
+
+  const number = compact ? null : <span className="text-sm text-muted-foreground">{subscribersText(count)}</span>
+  let button = null
+  if (!isLoading && !own) {
+    button =
+      account === null ? (
+        <Button asChild size={compact ? "sm" : "default"} variant="secondary">
+          <Link href={`/login?returnTo=${encodeURIComponent(pathname)}`}>Подписаться</Link>
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          size={compact ? "sm" : "default"}
+          variant={subscribed ? "outline" : "secondary"}
+          disabled={busy || state.data === undefined}
+          aria-pressed={subscribed}
+          onClick={() => void toggle()}
+        >
+          {subscribed ? "Вы подписаны" : "Подписаться"}
+        </Button>
+      )
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {button}
+      {number}
+      {failure ? (
+        <span role="alert" className="text-sm text-destructive">
+          {failure}
+        </span>
+      ) : null}
+    </div>
+  )
+}

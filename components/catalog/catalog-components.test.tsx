@@ -176,7 +176,7 @@ describe("ListingCard", () => {
   })
 })
 
-const profile: CreatorProfile = { ...creator, publishedAt: "2026-10-25T09:30:00Z" }
+const profile: CreatorProfile = { ...creator, publishedAt: "2026-10-25T09:30:00Z", subscribersCount: 0 }
 
 const RATED: CreatorProfile = { ...profile, verified: true, rating: { average: 5, count: 1 }, worksCount: 3, experienceSinceYear: 2020 }
 

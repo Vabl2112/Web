@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { MyCreatorProfile, MyListing, MyPortfolioItem } from "./cabinet"
+import type { MyPost } from "./posts"
 import {
   type AdminCreatorView,
   type ModerationQueueItem,
@@ -100,16 +101,18 @@ const view = (parts: Partial<AdminCreatorView>): AdminCreatorView => ({
   owner: { id: "u1", email: "a@example.org", name: "Анна", status: "ACTIVE" },
   listings: [],
   portfolioItems: [],
+  posts: [],
   ...parts,
 })
 
 describe("pendingRefsOf", () => {
-  it("lists exactly what waits: the new avatar, listings, their photos and works", () => {
+  it("lists exactly what waits: the new avatar, listings, their photos, works and posts", () => {
     const refs = pendingRefsOf(
       view({
         profile: profile({ pendingAvatar: { image, reviewStatus: "PENDING" } }),
         listings: [listing("l1", "PENDING", ["APPROVED", "PENDING"]), listing("l2", "APPROVED", ["PENDING"]), listing("l3", "APPROVED", ["REJECTED"])],
         portfolioItems: [work("w1", "PENDING"), work("w2", "APPROVED")],
+        posts: [{ id: "p1", reviewStatus: "PENDING" } as MyPost, { id: "p2", reviewStatus: "REJECTED" } as MyPost],
       }),
     )
 
@@ -119,6 +122,7 @@ describe("pendingRefsOf", () => {
       { kind: "LISTING_PHOTO", id: "l1-p1" },
       { kind: "LISTING_PHOTO", id: "l2-p0" },
       { kind: "PORTFOLIO_ITEM", id: "w1" },
+      { kind: "POST", id: "p1" },
     ])
   })
 

@@ -12,6 +12,7 @@ const ITEMS: SectionNavItem[] = [
   { href: "/cabinet/profile", label: "Профиль" },
   { href: "/cabinet/listings", label: "Позиции" },
   { href: "/cabinet/portfolio", label: "Портфолио" },
+  { href: "/cabinet/posts", label: "Посты" },
   { href: "/cabinet/calculator", label: "Калькулятор" },
   { href: "/cabinet/account", label: "Аккаунт" },
 ]
