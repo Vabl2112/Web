@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { Check } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 interface Point {
   title: string
@@ -17,17 +18,19 @@ interface AuthSplitShellProps {
   description?: string
   /** The line at the top right, such as "Уже есть аккаунт? Войти". */
   aside?: ReactNode
+  /** Where the dark side stands: on the left for the registration, on the right for the sign-in, as in the first web. */
+  panelSide?: "left" | "right"
   children: ReactNode
 }
 
 /**
- * The frame of the registration page of the first prototype: a dark side on the left with the brand, a line and three points (only on a
- * wide screen), and on the right the logo, the link to the other page, the form in the middle and the links to the documents at the bottom.
+ * The frame of the registration and sign-in pages of the first web: a dark side with the brand, a line and three points (only on a wide
+ * screen), and beside it the logo, the link to the other page, the form in the middle and the links to the documents at the bottom.
  */
-export function AuthSplitShell({ pitch, pitchText, points, title, description, aside, children }: AuthSplitShellProps) {
+export function AuthSplitShell({ pitch, pitchText, points, title, description, aside, panelSide = "left", children }: AuthSplitShellProps) {
   return (
     <div className="flex min-h-screen bg-background">
-      <div className="relative hidden w-1/2 bg-foreground lg:block">
+      <div className={cn("relative hidden w-1/2 bg-foreground lg:block", panelSide === "right" && "order-2")}>
         <div className="absolute inset-0 bg-gradient-to-br from-foreground to-foreground/80" />
         <div className="absolute inset-0 opacity-10">
           <svg aria-hidden className="size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
