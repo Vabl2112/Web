@@ -25,7 +25,7 @@ describe("proxy", () => {
     expect(proxy(request("/messages", "egg_session=")).headers.get("location")).not.toBeNull()
   })
 
-  it("covers the cabinet, the messages and the administration, and nothing else", () => {
-    expect(config.matcher).toEqual(["/cabinet/:path*", "/messages/:path*", "/admin/:path*"])
+  it("covers the cabinet, the messages, the administration and the feed, and nothing else", () => {
+    expect(config.matcher).toEqual(["/cabinet/:path*", "/messages/:path*", "/admin/:path*", "/feed"])
   })
 })

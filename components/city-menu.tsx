@@ -6,10 +6,11 @@ import { MapPin } from "lucide-react"
 import { CitySearch } from "@/components/catalog/city-search"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { useSession } from "@/lib/auth/session"
 import { type City, catalogHref, parseCatalogQuery } from "@/lib/catalog"
 
 /** The pages that filter by a city; the others send the person to the list of masters of the chosen city. */
-const CITY_PAGES = ["/creators", "/listings"]
+const CITY_PAGES = ["/creators", "/listings", "/feed"]
 
 const TRIGGER = "hidden gap-2 rounded-full sm:flex"
 
@@ -18,7 +19,9 @@ function CityButton() {
   const pathname = usePathname()
   const params = useSearchParams()
   const [open, setOpen] = useState(false)
-  const onCityPage = CITY_PAGES.includes(pathname)
+  const { account, isCreator } = useSession()
+  // The front page of a buyer is the feed, which is mixed for the city too; a guest and a master are sent on from it.
+  const onCityPage = CITY_PAGES.includes(pathname) || (pathname === "/" && account !== null && !isCreator)
   const query = onCityPage ? parseCatalogQuery(Object.fromEntries(params)) : {}
   const target = onCityPage ? pathname : "/creators"
 

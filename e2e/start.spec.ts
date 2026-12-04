@@ -42,8 +42,8 @@ test("a guest gets the landing of the first front page", async ({ page }) => {
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Условия использования" }).first()).toBeVisible()
 })
 
-// After the sign-in, as in the first web: a master goes to his or her own page, a buyer gets the place of the feed.
-test("a signed-in master goes to the own showcase, a buyer gets the place of the feed", async ({ page }) => {
+// After the sign-in, as in the first web: a master goes to his or her own page, a buyer gets the feed (ADR 0025).
+test("a signed-in master goes to the own showcase, a buyer gets the feed", async ({ page }) => {
   const creator = await prepareCreator("home-master", { publish: true })
   // Signed in on another page first: "/" sends a master on at once, and the helper waits for the address it was given.
   await signIn(page, creator.person, "/gallery")
@@ -54,8 +54,8 @@ test("a signed-in master goes to the own showcase, a buyer gets the place of the
   const buyer = newPerson("home-buyer")
   await registerConfirmed(buyer)
   await signIn(page, buyer, "/")
-  await expect(page.getByRole("heading", { name: "Здесь будет ваша лента", level: 1 })).toBeVisible()
-  await expect(page.getByRole("main").getByRole("link", { name: "Фотогалерея" })).toHaveAttribute("href", "/gallery")
+  await expect(page.getByRole("heading", { name: "Лента", level: 1 })).toBeAttached()
+  await expect(page.getByRole("region", { name: "Мастера для подписки" })).toBeVisible()
   await expect(page.getByRole("heading", { name: "Найди своего мастера" })).toHaveCount(0)
 })
 

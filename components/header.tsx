@@ -30,6 +30,9 @@ const navLinks = [
   { href: "/listings", label: "Услуги и товары" },
 ]
 
+/** Everybody who signed in also has the feed (ADR 0025), first among the sections. */
+const FEED_LINK = { href: "/feed", label: "Лента" }
+
 /** An item of the account menu; one without an address opens the chat window instead of a page. */
 interface AccountLink {
   href?: string
@@ -69,6 +72,7 @@ export function Header() {
   const { messaging } = useFeatures()
   const chat = useChat()
   const links = accountLinks(isAdmin, isCreator, messaging)
+  const sections = account !== null ? [FEED_LINK, ...navLinks] : navLinks
 
   const leave = async () => {
     await signOut()
@@ -88,7 +92,7 @@ export function Header() {
 
         {/* Desktop Navigation */}
         <nav className="hidden items-center gap-6 lg:flex">
-          {navLinks.map((link) => (
+          {sections.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -165,7 +169,7 @@ export function Header() {
 
                 {/* Mobile Navigation */}
                 <nav className="flex flex-col p-4">
-                  {[...navLinks, ...(account !== null ? links : [])].map((link: AccountLink) => (
+                  {[...sections, ...(account !== null ? links : [])].map((link: AccountLink) => (
                     <SheetClose key={link.label} asChild>
                       {link.href ? (
                         <Link
