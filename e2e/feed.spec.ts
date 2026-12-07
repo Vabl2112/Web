@@ -18,6 +18,11 @@ test.describe("the feed", () => {
 
     const buyer = newPerson("feedreader")
     await registerConfirmed(buyer)
+    // The feed offers only masters one does not follow, so its buttons do not ask the API about each of them.
+    const asked: string[] = []
+    page.on("request", (request) => {
+      if (request.method() === "GET" && new URL(request.url()).pathname.endsWith("/subscription")) asked.push(request.url())
+    })
     await signIn(page, buyer, "/")
 
     // Without subscriptions the masters to follow come first; on a computer they stand in the right column.
@@ -27,11 +32,15 @@ test.describe("the feed", () => {
     await expect(recommended.getByText("Рекомендация")).toBeVisible()
     await expect(page.getByRole("link", { name: "Лента" }).first()).toHaveAttribute("href", "/feed")
 
+    expect(asked).toEqual([])
+
     await recommended.getByRole("button", { name: "Подписаться" }).click()
     await expect(recommended.getByRole("button", { name: "Вы подписаны" })).toBeVisible()
 
-    // With a subscription its posts come first, without the mark, and the feed says where they end.
-    await page.goto("/feed")
+    // With a subscription its posts come first, without the mark, and the feed says where they end. The feed is read anew when it
+    // is opened again, also without reloading the page.
+    await page.getByRole("navigation").getByRole("link", { name: "Лента" }).click()
+    await expect(page).toHaveURL(/\/feed$/)
     const followed = page.getByRole("article", { name: `Пост ${creator.displayName}` })
     await expect(followed).toHaveCount(1)
     await expect(followed.getByText(text)).toBeVisible()

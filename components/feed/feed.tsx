@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useCallback, useEffect, useRef } from "react"
+import { Suspense, useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { MoreButton } from "@/components/catalog/more-button"
@@ -15,7 +15,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
-import { useGet } from "@/lib/api/hooks"
 import { FEED_PAGE_SIZE, type FeedItem, type FeedPage, feedItemKey, feedKey, isDrawable, sideCreatorsOf } from "@/lib/feed"
 import { useMore } from "@/lib/use-more"
 
@@ -44,7 +43,7 @@ function FeedPlace({ item, cityId }: { item: FeedItem; cityId?: string }) {
             item.recommended ? (
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className="text-xs text-muted-foreground">Рекомендация</span>
-                <SubscribeButton creatorId={item.post.creatorId} initialCount={0} compact />
+                <SubscribeButton creatorId={item.post.creatorId} initialCount={0} initialSubscribed={false} compact />
               </div>
             ) : null
           }
@@ -131,12 +130,22 @@ function FeedSkeleton() {
 /** The feed of a signed-in person for the city of the header (`cityId` of the address), mixed by the server (ADR 0025). */
 function FeedBody() {
   const cityId = useSearchParams().get("cityId") ?? undefined
-  const { data, error } = useGet(
-    feedKey(cityId),
-    () => api.GET("/v1/feed", { params: { query: { cityId, limit: FEED_PAGE_SIZE } } }),
-    { revalidateOnFocus: false, revalidateIfStale: false },
-  )
-  if (error) return <FormAlert message={errorTextOf(error)} />
+  const key = feedKey(cityId)
+  // The feed is read anew at every opening (ADR 0025), with no cache shared between openings: coming back after following a master
+  // shows the posts of that master at once.
+  const [first, setFirst] = useState<{ key: string; page?: FeedPage; failure?: string }>()
+  useEffect(() => {
+    let open = true
+    unwrap(api.GET("/v1/feed", { params: { query: { cityId, limit: FEED_PAGE_SIZE } } })).then(
+      (page) => open && setFirst({ key, page }),
+      (error: unknown) => open && setFirst({ key, failure: errorTextOf(error) }),
+    )
+    return () => {
+      open = false
+    }
+  }, [cityId, key])
+  const data = first?.key === key ? first.page : undefined
+  if (first?.key === key && first.failure) return <FormAlert message={first.failure} />
   if (!data) return <FeedSkeleton />
   // A new city is a new feed: the stream starts again from its first page.
   return <FeedStream key={feedKey(cityId)} initial={data} cityId={cityId} />
