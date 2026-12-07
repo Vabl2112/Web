@@ -64,3 +64,13 @@ test("an old address of the front page with a category opens the gallery", async
   await page.goto("/?categoryId=0192f1c6-2222-7000-8000-000000000001")
   await expect(page).toHaveURL(/\/gallery\?categoryId=0192f1c6-2222-7000-8000-000000000001$/)
 })
+
+// An address that leads nowhere: the status 404 and a page in the look of the site with the way on.
+test("an unknown address answers 404 with the page of the site and the sections", async ({ page }) => {
+  const response = await page.goto("/no-such-page")
+  expect(response?.status()).toBe(404)
+  await expect(page.getByRole("heading", { name: "Страница не найдена", level: 1 })).toBeVisible()
+  await expect(page.getByRole("main").getByRole("link", { name: "На главную" })).toHaveAttribute("href", "/")
+  await expect(page.getByRole("main").getByRole("link", { name: "Мастера" })).toHaveAttribute("href", "/creators")
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "Вход" })).toBeVisible()
+})

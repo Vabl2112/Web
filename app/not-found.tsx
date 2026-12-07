@@ -1,13 +1,9 @@
-import Link from "next/link"
-import { PageShell } from "@/components/catalog/page-shell"
-import { Button } from "@/components/ui/button"
+import { cookies } from "next/headers"
+import { NotFoundScreen } from "@/components/not-found-screen"
+import { SESSION_MARKER_COOKIE } from "@/proxy"
 
-export default function NotFound() {
-  return (
-    <PageShell title="Страница не найдена" description="Такой страницы нет или она больше не опубликована.">
-      <Button asChild className="w-fit">
-        <Link href="/">На главную</Link>
-      </Button>
-    </PageShell>
-  )
+/** An unknown address, or a showcase or listing that the public cannot see: the footer of a signed-in person has no sign-in links. */
+export default async function NotFound() {
+  const signedIn = Boolean((await cookies()).get(SESSION_MARKER_COOKIE)?.value)
+  return <NotFoundScreen signedIn={signedIn} />
 }
