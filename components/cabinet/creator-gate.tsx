@@ -40,7 +40,7 @@ export function BecomeCreator() {
 
   return (
     <div className="flex max-w-xl flex-col gap-4 rounded-xl border border-border p-6">
-      <h2 className="text-xl font-semibold">Станьте создателем</h2>
+      <h2 className="text-xl font-semibold">Станьте мастером</h2>
       <p className="text-muted-foreground">
         Создайте витрину: расскажите о себе, добавьте работы и позиции. После проверки её увидят все, а покупатели смогут вам написать.
       </p>
@@ -53,7 +53,7 @@ export function BecomeCreator() {
       {failure ? <FormAlert message={failure} /> : null}
       <div className="flex flex-wrap gap-2">
         <Button onClick={create} disabled={busy || unconfirmed}>
-          {busy ? "Создаём…" : "Стать создателем"}
+          {busy ? "Создаём…" : "Стать мастером"}
         </Button>
         {unconfirmed ? (
           <Button asChild variant="outline">

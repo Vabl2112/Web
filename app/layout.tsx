@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { ApiNotices } from '@/components/api-notices'
 import { ChatProvider } from '@/components/messaging/chat-provider'
+import { OPEN_GRAPH } from '@/lib/site'
 import './globals.css'
 
 const geist = Geist({ subsets: ["latin"] });
@@ -9,7 +10,8 @@ const geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: 'EGG — витрины творческих людей',
-  description: 'Находите создателей, смотрите их работы и пишите им напрямую.',
+  description: 'Находите мастеров, смотрите их работы и пишите им напрямую.',
+  openGraph: { ...OPEN_GRAPH, type: 'website' },
   icons: {
     icon: [
       {

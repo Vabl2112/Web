@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { Api, PASSWORD, messagingIsOn, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
-// The page "Аккаунт" of the cabinet: the settings of the letters and, in the part of the web client, AC-34 (the deletion of the account).
+// The page "Настройки" of the cabinet: the settings of the letters and, in the part of the web client, AC-34 (the deletion of the account).
 test.describe("the settings of the letters", () => {
   test("the letter about a new message can be switched off and on, and the choice stays", async ({ page }) => {
     test.skip(!(await messagingIsOn()), "there is no such letter while messaging is off in this backend")
@@ -30,7 +30,7 @@ test.describe("deleting the account", () => {
     const person = newPerson("leaving")
     await registerConfirmed(person)
     await signIn(page, person, "/cabinet/account")
-    await expect(page.getByRole("navigation", { name: "Разделы кабинета" }).getByRole("link", { name: "Аккаунт" })).toHaveAttribute("aria-current", "page")
+    await expect(page.getByRole("navigation", { name: "Разделы кабинета" }).getByRole("link", { name: "Настройки" })).toHaveAttribute("aria-current", "page")
     await expect(page.getByText(person.email)).toBeVisible()
 
     const open = page.getByRole("button", { name: "Удалить аккаунт" })
@@ -61,7 +61,7 @@ test.describe("deleting the account", () => {
     const creator = await prepareCreator("gone", { publish: true })
     await signIn(page, creator.person, "/")
     await page.getByRole("button", { name: "Меню аккаунта" }).click()
-    await page.getByRole("menuitem", { name: "Аккаунт" }).click()
+    await page.getByRole("menuitem", { name: "Настройки" }).click()
     await expect(page).toHaveURL(/\/cabinet\/account$/)
 
     await page.getByRole("button", { name: "Удалить аккаунт" }).click()

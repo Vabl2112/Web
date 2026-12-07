@@ -13,6 +13,7 @@ describe("LegalArticle", () => {
 
     expect(html).toContain("Черновик")
     expect(html).toContain(CONSENT_VERSION)
+    expect(html).toContain("<main")
     expect(html).toContain("<h1")
     expect(html).toContain("Текст")
   })

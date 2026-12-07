@@ -9,7 +9,7 @@ test.describe("the cabinet of a creator", () => {
     await registerConfirmed(person)
     await signIn(page, person, "/cabinet")
 
-    await page.getByRole("button", { name: "Стать создателем" }).click()
+    await page.getByRole("button", { name: "Стать мастером" }).click()
     await expect(page).toHaveURL(/\/cabinet\/profile$/)
     await page.getByLabel("Название витрины").fill(`Студия ${person.name}`)
     await page.getByLabel("Категория").selectOption({ index: 1 })
@@ -90,5 +90,35 @@ test.describe("the cabinet of a creator", () => {
 
     const stored = await creator.api.ok<{ items: { title?: string }[] }>(creator.api.get("/me/portfolio-items"))
     expect(stored.items.map((item) => item.title)).toContain("Серия «Синяя глазурь»")
+  })
+})
+
+test.describe("the cabinet of a buyer", () => {
+  test("has the subscriptions, the settings and the way to become a master, and none of the sections of a showcase", async ({ page }) => {
+    const creator = await prepareCreator("followed", { publish: true })
+    const buyer = newPerson("follower")
+    await registerConfirmed(buyer)
+    await signIn(page, buyer, "/cabinet/subscriptions")
+
+    const sections = page.getByRole("navigation", { name: "Разделы кабинета" })
+    await expect(sections.getByRole("link", { name: "Подписки" })).toHaveAttribute("aria-current", "page")
+    await expect(sections.getByRole("link", { name: "Настройки" })).toBeVisible()
+    await expect(sections.getByRole("link", { name: "Стать мастером" })).toBeVisible()
+    await expect(sections.getByRole("link", { name: "Профиль" })).toHaveCount(0)
+    await expect(page.getByText("Вы пока ни на кого не подписаны.", { exact: false })).toBeVisible()
+    // The cabinet has the footer of the site, as the other pages do.
+    await expect(page.getByRole("contentinfo")).toBeVisible()
+
+    await page.goto(`/creators/${creator.creatorId}`)
+    await page.getByRole("button", { name: "Подписаться" }).click()
+    await expect(page.getByRole("button", { name: "Вы подписаны" })).toBeVisible()
+
+    await page.goto("/cabinet/subscriptions")
+    await expect(page.getByRole("main").getByRole("link", { name: creator.displayName })).toBeVisible()
+    await expect(page.getByRole("button", { name: "Вы подписаны" })).toBeVisible()
+
+    await sections.getByRole("link", { name: "Стать мастером" }).click()
+    await expect(page.getByRole("heading", { name: "Станьте мастером" })).toBeVisible()
+    await creator.api.dispose()
   })
 })

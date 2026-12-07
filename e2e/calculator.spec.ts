@@ -14,11 +14,20 @@ test.describe("the price calculator", () => {
 
     const guest = await browser.newPage({ baseURL: BASE_URL })
     await guest.goto(`/creators/${creator.creatorId}`)
-    await guest.getByRole("tab", { name: "Калькулятор" }).click()
+    // The calculator is a tab further down; the button of the header opens it.
+    await guest.getByRole("link", { name: "Рассчитать стоимость" }).click()
+    await expect(guest.getByRole("tab", { name: "Калькулятор" })).toHaveAttribute("aria-selected", "true")
     await expect(guest.getByText(/≈/)).toContainText(/1[\s  ]000/)
 
     await guest.getByText("Сложная", { exact: true }).click()
     await expect(guest.getByText(/≈/)).toContainText(/2[\s  ]000/)
+
+    // A listing of the master leads to the calculator too.
+    const listings = (await (await creator.api.get(`/creators/${creator.creatorId}/listings`)).json()) as { items: { id: string }[] }
+    await guest.goto(`/listings/${listings.items[0]!.id}`)
+    await guest.getByRole("link", { name: "Рассчитать стоимость" }).click()
+    await expect(guest).toHaveURL(new RegExp(`/creators/${creator.creatorId}#calculator$`))
+    await expect(guest.getByRole("tab", { name: "Калькулятор" })).toHaveAttribute("aria-selected", "true")
     await guest.close()
   })
 
@@ -49,6 +58,7 @@ test.describe("the price calculator", () => {
 
     await page.goto(`/creators/${creator.creatorId}`)
     await expect(page.getByRole("tab", { name: "Калькулятор" })).toHaveCount(0)
+    await expect(page.getByRole("link", { name: "Рассчитать стоимость" })).toHaveCount(0)
     await expect(page.getByRole("tab", { name: "Портфолио" })).toBeVisible()
   })
 })

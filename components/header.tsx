@@ -39,12 +39,16 @@ interface AccountLink {
   label: string
 }
 
-/** The links of the account menu: the cabinet for everybody, the administration only for an administrator (the API checks it again). */
-function accountLinks(isAdmin: boolean, isCreator: boolean, messaging: boolean): AccountLink[] {
+/**
+ * The links of the account menu: a master opens the cabinet with the showcase, a buyer the subscriptions and the way to become a master;
+ * the administration only for an administrator (the API checks it again).
+ */
+export function accountLinks(isAdmin: boolean, isCreator: boolean, messaging: boolean): AccountLink[] {
   return [
-    { href: "/cabinet", label: isCreator ? "Кабинет" : "Стать создателем" },
+    isCreator ? { href: "/cabinet", label: "Кабинет" } : { href: "/cabinet/subscriptions", label: "Подписки" },
     ...(messaging ? [{ label: "Сообщения" }] : []),
-    { href: "/cabinet/account", label: "Аккаунт" },
+    { href: "/cabinet/account", label: "Настройки" },
+    ...(isCreator ? [] : [{ href: "/cabinet", label: "Стать мастером" }]),
     ...(isAdmin ? [{ href: "/admin/moderation", label: "Модерация" }, { href: "/admin/metrics", label: "Метрики" }] : []),
   ]
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
-import { Header } from "@/components/header"
 import { LegalArticle } from "@/components/legal-article"
+import { SiteFrame } from "@/components/site-frame"
 
 export const metadata: Metadata = { title: "Условия использования — EGG" }
 
@@ -9,8 +9,7 @@ const LIST = "list-disc pl-6 flex flex-col gap-1"
 
 export default function TermsPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <SiteFrame>
       <LegalArticle title="Условия использования">
         <p>
           Это правила, по которым работает EGG. Текст составлен по тому, как сервис работает сейчас; перед открытием регистрации его
@@ -64,6 +63,6 @@ export default function TermsPage() {
         <h2 className={H2}>Связь</h2>
         <p>Оператор сервиса: [название и контактные данные оператора будут указаны до открытия регистрации].</p>
       </LegalArticle>
-    </div>
+    </SiteFrame>
   )
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
-import { Header } from "@/components/header"
 import { LegalArticle } from "@/components/legal-article"
+import { SiteFrame } from "@/components/site-frame"
 
 export const metadata: Metadata = { title: "Политика обработки персональных данных — EGG" }
 
@@ -9,8 +9,7 @@ const LIST = "list-disc pl-6 flex flex-col gap-1"
 
 export default function PrivacyPage() {
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <SiteFrame>
       <LegalArticle title="Политика обработки персональных данных">
         <p>
           Здесь описано, какие данные о вас собирает EGG, зачем, как долго их хранит и как их удалить. Текст составлен по тому, как сервис
@@ -90,6 +89,6 @@ export default function PrivacyPage() {
           . Мы выбрали из него названия городов, регионов и численность населения.
         </p>
       </LegalArticle>
-    </div>
+    </SiteFrame>
   )
 }

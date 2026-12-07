@@ -5,7 +5,7 @@ import { CONSENT_VERSION } from "@/lib/consent"
 /** The body of the legal pages. Until P8.2 the texts are drafts, and the page says so at the top so nobody takes it for the final text. */
 export function LegalArticle({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <article className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-12">
+    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-12">
       <h1 className="text-3xl font-bold">{title}</h1>
       <Alert>
         <AlertTitle>Черновик</AlertTitle>
@@ -14,6 +14,6 @@ export function LegalArticle({ title, children }: { title: string; children: Rea
         </AlertDescription>
       </Alert>
       <div className="flex flex-col gap-4 leading-relaxed">{children}</div>
-    </article>
+    </main>
   )
 }

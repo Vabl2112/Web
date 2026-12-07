@@ -91,7 +91,7 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
       <Dialog open={open} onOpenChange={(next) => (next ? setOpened(true) : close())}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Написать создателю</DialogTitle>
+            <DialogTitle>Написать мастеру</DialogTitle>
             <DialogDescription>{listing ? `Вы спрашиваете о позиции «${listing.title}».` : "Расскажите, что вас интересует."}</DialogDescription>
           </DialogHeader>
           <MessageComposer onSend={send} submitLabel="Отправить" initialText={prefill} />

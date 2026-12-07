@@ -41,7 +41,7 @@ export function NotificationSettings() {
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
       <h2 id={headingId} className="text-lg font-semibold">
-        Письма
+        Уведомления на почту
       </h2>
       {error ? <FormAlert message={errorTextOf(error)} /> : null}
       {failure ? <FormAlert message={failure} /> : null}
