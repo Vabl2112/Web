@@ -42,7 +42,7 @@ export function CreatorsRail({ creators, cityId, className }: { creators: Creato
               <span className="line-clamp-2 text-xs font-medium">{creator.displayName}</span>
             </Link>
             <span className="line-clamp-1 text-[11px] text-muted-foreground">{creator.city?.name ?? creator.category.name}</span>
-            <SubscribeButton creatorId={creator.id} initialCount={0} compact />
+            <SubscribeButton creatorId={creator.id} initialCount={0} initialSubscribed={false} compact />
           </li>
         ))}
       </ul>
@@ -65,7 +65,7 @@ export function CreatorsColumn({ creators, cityId }: { creators: CreatorSummary[
                 <span className="truncate text-xs text-muted-foreground">{creator.city?.name ?? creator.category.name}</span>
               </span>
             </Link>
-            <SubscribeButton creatorId={creator.id} initialCount={0} compact />
+            <SubscribeButton creatorId={creator.id} initialCount={0} initialSubscribed={false} compact />
           </li>
         ))}
       </ul>

@@ -22,19 +22,28 @@ interface SubscribeButtonProps {
   initialCount: number
   /** Without the number of subscribers next to the button (the card of the feed). */
   compact?: boolean
+  /**
+   * Whether the person follows the showcase, when the page already knows it: the feed offers only showcases one does not follow,
+   * so it does not ask the API about each of them.
+   */
+  initialSubscribed?: boolean
 }
 
 /**
  * "Подписаться" on a showcase (ADR 0025). A guest goes to the login page and comes back here; a signed-in person follows or leaves
- * the showcase at once. On one's own showcase only the number is shown.
+ * the showcase at once. On one's own showcase only the number is shown. When the state cannot be read, the button still works:
+ * following is the same request whether one follows already or not.
  */
-export function SubscribeButton({ creatorId, initialCount, compact = false }: SubscribeButtonProps) {
+export function SubscribeButton({ creatorId, initialCount, compact = false, initialSubscribed }: SubscribeButtonProps) {
   const { account, isLoading, isCreator } = useSession()
   const pathname = usePathname()
   const own = useGet(isCreator ? PROFILE_KEY : null, () => api.GET("/v1/me/creator-profile"), QUIET).data?.id === creatorId
-  const state = useGet(account && !own ? subscriptionKey(creatorId) : null, () =>
-    api.GET("/v1/creators/{id}/subscription", { params: { path: { id: creatorId } } }),
-  QUIET)
+  const known = initialSubscribed === undefined ? undefined : { subscribed: initialSubscribed, subscribersCount: initialCount }
+  const state = useGet(
+    account && !own ? subscriptionKey(creatorId) : null,
+    () => api.GET("/v1/creators/{id}/subscription", { params: { path: { id: creatorId } } }),
+    { ...QUIET, fallbackData: known, revalidateOnMount: known === undefined },
+  )
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const count = state.data?.subscribersCount ?? initialCount
@@ -70,7 +79,7 @@ export function SubscribeButton({ creatorId, initialCount, compact = false }: Su
           type="button"
           size={compact ? "sm" : "default"}
           variant={subscribed ? "outline" : "secondary"}
-          disabled={busy || state.data === undefined}
+          disabled={busy || (state.data === undefined && state.error === undefined)}
           aria-pressed={subscribed}
           onClick={() => void toggle()}
         >
@@ -82,9 +91,9 @@ export function SubscribeButton({ creatorId, initialCount, compact = false }: Su
     <div className="flex flex-wrap items-center gap-3">
       {button}
       {number}
-      {failure ? (
+      {failure || state.error ? (
         <span role="alert" className="text-sm text-destructive">
-          {failure}
+          {failure ?? errorTextOf(state.error)}
         </span>
       ) : null}
     </div>

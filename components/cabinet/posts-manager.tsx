@@ -60,6 +60,8 @@ function ListingChoice({ listings, chosen, onChange }: { listings: MyListing[]; 
 /** A new post: photos (their order is the order of the carousel), a text and the listings; it waits for approval after sending. */
 function NewPost({ listings }: { listings: MyListing[] }) {
   const input = useRef<HTMLInputElement>(null)
+  // The photos uploaded already: a send that failed after the uploads does not upload them again.
+  const uploaded = useRef(new Map<File, string>())
   const [files, setFiles] = useState<File[]>([])
   const [text, setText] = useState("")
   const [chosen, setChosen] = useState<string[]>([])
@@ -67,8 +69,9 @@ function NewPost({ listings }: { listings: MyListing[] }) {
   const [busy, setBusy] = useState(false)
 
   const add = (picked: FileList | null) => {
-    const next = [...files, ...Array.from(picked ?? [])].slice(0, MAX_POST_PHOTOS)
-    setFailure(postPhotosProblem(next))
+    const all = [...files, ...Array.from(picked ?? [])]
+    const next = all.slice(0, MAX_POST_PHOTOS)
+    setFailure(all.length > MAX_POST_PHOTOS ? `В посте не больше ${MAX_POST_PHOTOS} фото: лишние не добавлены.` : postPhotosProblem(next))
     setFiles(next)
   }
 
@@ -79,9 +82,14 @@ function NewPost({ listings }: { listings: MyListing[] }) {
     setFailure(null)
     try {
       const photoMediaIds: string[] = []
-      for (const file of files) photoMediaIds.push((await uploadImage(file)).id)
+      for (const file of files) {
+        const id = uploaded.current.get(file) ?? (await uploadImage(file)).id
+        uploaded.current.set(file, id)
+        photoMediaIds.push(id)
+      }
       await unwrap(api.POST("/v1/me/posts", { body: { photoMediaIds, ...postInputOf(text, chosen) } }))
       await refreshCabinet()
+      uploaded.current.clear()
       setFiles([])
       setText("")
       setChosen([])
@@ -218,7 +226,8 @@ function PostRow({ post, listings, busy, onRemove }: { post: MyPost; listings: M
         {post.text ? <p className="line-clamp-3 text-sm whitespace-pre-line">{post.text}</p> : null}
         {titles.length > 0 ? <p className="text-sm text-muted-foreground">Позиции: {titles.join(", ")}</p> : null}
         <div className="mt-auto flex flex-wrap gap-1">
-          <EditPost post={post} listings={listings} disabled={busy} />
+          {/* A rejected post stays rejected and has no photos left: changing it would show nothing; it can only be deleted. */}
+          {post.reviewStatus === "REJECTED" ? null : <EditPost post={post} listings={listings} disabled={busy} />}
           <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onRemove}>
             Удалить
           </Button>
