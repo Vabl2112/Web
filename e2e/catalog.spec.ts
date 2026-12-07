@@ -74,7 +74,7 @@ test.describe("the public catalog", () => {
     // The page of one listing has the look of its card: the fact of the type, the maker as a link to the showcase, the way back.
     await expect(page.getByText("В наличии")).toBeVisible()
     await expect(page.getByRole("link", { name: new RegExp(`${creator.displayName}.*Открыть витрину`) })).toHaveAttribute("href", `/creators/${creator.creatorId}`)
-    await page.getByRole("link", { name: "Услуги и товары" }).last().click()
+    await page.getByRole("main").getByRole("link", { name: "Услуги и товары" }).click()
     await expect(page).toHaveURL(/\/listings$/)
   })
 

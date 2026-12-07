@@ -26,26 +26,30 @@ interface SectionNavProps {
   items: SectionNavItem[]
   /** Tabs that are not addresses (the button that opens the chat window), after the links. */
   children?: ReactNode
+  /** Links after those tabs (the settings, the way to become a master). */
+  tail?: SectionNavItem[]
 }
 
 /**
  * The tabs of a part of the site (the cabinet, the administration) as underlined links with the current one marked. Filters are pills
  * (`Chip`), sections are tabs. On a narrow screen the row scrolls sideways instead of breaking into lines.
  */
-export function SectionNav({ label, items, children }: SectionNavProps) {
+export function SectionNav({ label, items, children, tail = [] }: SectionNavProps) {
   const pathname = usePathname()
+  const link = (item: SectionNavItem) => {
+    const active = item.exact ? pathname === item.href : pathname.startsWith(item.href)
+    return (
+      <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={sectionTabClass(active)}>
+        {item.label}
+      </Link>
+    )
+  }
   return (
     <div className="border-b border-border">
       <nav aria-label={label} className="-mb-px flex gap-1 overflow-x-auto">
-        {items.map((item) => {
-          const active = item.exact ? pathname === item.href : pathname.startsWith(item.href)
-          return (
-            <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={sectionTabClass(active)}>
-              {item.label}
-            </Link>
-          )
-        })}
+        {items.map(link)}
         {children}
+        {tail.map(link)}
       </nav>
     </div>
   )

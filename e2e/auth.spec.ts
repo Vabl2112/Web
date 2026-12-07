@@ -20,7 +20,7 @@ test.describe("registration and sign-in", () => {
     await page.getByLabel("Пароль").fill(person.password)
     await page.getByRole("button", { name: "Войти" }).click()
     await expect(page).toHaveURL(/\/cabinet$/)
-    await expect(page.getByText("Станьте создателем")).toBeVisible()
+    await expect(page.getByText("Станьте мастером")).toBeVisible()
   })
 
   test("registration needs the consent and the age, refuses a common password and confirms the address by the link (AC-08, AC-10)", async ({ page }) => {

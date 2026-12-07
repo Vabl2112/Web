@@ -1,14 +1,17 @@
 import { cache } from "react"
 import Link from "next/link"
 import type { Metadata } from "next"
-import { ChevronLeft, Clock, MapPin, Package, Truck, type LucideIcon } from "lucide-react"
+import { Calculator, ChevronLeft, Clock, MapPin, Package, Truck, type LucideIcon } from "lucide-react"
 import { EggImage } from "@/components/egg-image"
-import { Header } from "@/components/header"
 import { WriteButton } from "@/components/messaging/write-button"
+import { SiteFrame } from "@/components/site-frame"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { initialsOf } from "@/lib/auth/initials"
 import { loadOrNotFound, serverApi } from "@/lib/api/server"
+import { largestSrcOf } from "@/lib/image-srcset"
+import { OPEN_GRAPH } from "@/lib/site"
 import { LISTING_TYPE_LABELS, type Listing } from "@/lib/catalog"
 import { formatPriceFrom } from "@/lib/format"
 
@@ -20,7 +23,14 @@ const loadListing = cache((id: string) => loadOrNotFound(serverApi.GET("/v1/list
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const listing = await loadListing((await params).id)
-  return { title: `${listing.title} — EGG`, description: listing.description.slice(0, MAX_DESCRIPTION) }
+  const description = listing.description.slice(0, MAX_DESCRIPTION)
+  const photo = listing.photos[0]
+  return {
+    title: `${listing.title} — EGG`,
+    description,
+    // The preview of a link in a search or a messenger: the title, the description and the first photo.
+    openGraph: { ...OPEN_GRAPH, type: "website", title: listing.title, description, images: photo ? [largestSrcOf(photo)] : undefined },
+  }
 }
 
 interface Fact {
@@ -52,6 +62,8 @@ function factsOf(listing: Listing): Fact[] {
  */
 export default async function ListingPage({ params }: Props) {
   const listing = await loadListing((await params).id)
+  // The calculator belongs to the showcase: one more read tells whether there is one, and a failure only leaves the button out.
+  const { data: creator } = await serverApi.GET("/v1/creators/{id}", { params: { path: { id: listing.creator.id } } })
   const facts = factsOf(listing)
   // The features of the list of the administrator first (ADR 0023), then the free notes of the creator: one block "Характеристики".
   const attributes: [string, string][] = [
@@ -60,8 +72,7 @@ export default async function ListingPage({ params }: Props) {
   ]
   const [firstPhoto, ...otherPhotos] = listing.photos
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <SiteFrame>
       <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:py-8">
         <Link href="/listings" className="flex w-fit items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
           <ChevronLeft aria-hidden className="size-4" />
@@ -104,7 +115,17 @@ export default async function ListingPage({ params }: Props) {
                 <span className="text-sm text-muted-foreground">Открыть витрину</span>
               </span>
             </Link>
-            <WriteButton creatorId={listing.creator.id} listing={{ id: listing.id, title: listing.title }} className="w-full sm:w-fit" />
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              <WriteButton creatorId={listing.creator.id} listing={{ id: listing.id, title: listing.title }} className="w-full sm:w-fit" />
+              {creator?.calculator ? (
+                <Button asChild variant="outline" className="w-full gap-2 sm:w-fit">
+                  <Link href={`/creators/${listing.creator.id}#calculator`}>
+                    <Calculator aria-hidden className="size-4" />
+                    Рассчитать стоимость
+                  </Link>
+                </Button>
+              ) : null}
+            </div>
             {facts.length > 0 ? (
               <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
                 {facts.map((fact) => (
@@ -137,6 +158,6 @@ export default async function ListingPage({ params }: Props) {
           </div>
         </div>
       </main>
-    </div>
+    </SiteFrame>
   )
 }

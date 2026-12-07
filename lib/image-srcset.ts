@@ -23,3 +23,8 @@ export function fallbackSrcOf(image: ImageRef): string {
   const variants = ascending(image)
   return (variants.find((variant) => variant.width >= PREFERRED_WIDTH) ?? variants[variants.length - 1])?.url ?? ""
 }
+
+/** The largest variant, for a preview of the page in a search or a messenger (`og:image`), which wants a large picture. */
+export function largestSrcOf(image: ImageRef): string {
+  return ascending(image).at(-1)?.url ?? ""
+}

@@ -1,0 +1,55 @@
+"use client"
+
+import Link from "next/link"
+import { FormAlert } from "@/components/auth/form-alert"
+import { CreatorCard } from "@/components/catalog/creator-card"
+import { MoreButton } from "@/components/catalog/more-button"
+import { SubscribeButton } from "@/components/catalog/subscribe-button"
+import { Button } from "@/components/ui/button"
+import { api } from "@/lib/api/client"
+import { errorTextOf } from "@/lib/api/errors"
+import { type Page, unwrap, useRead } from "@/lib/api/hooks"
+import type { CreatorSummary } from "@/lib/catalog"
+import { useMore } from "@/lib/use-more"
+
+export const SUBSCRIPTIONS_KEY = "my-subscriptions"
+
+const readPage = (cursor?: string) => unwrap(api.GET("/v1/me/subscriptions", { params: { query: { cursor } } }))
+
+function NoSubscriptions() {
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border p-8 text-center">
+      <p className="text-muted-foreground">Вы пока ни на кого не подписаны. Подпишитесь на мастера, и его посты будут первыми в ленте.</p>
+      <Button asChild variant="outline">
+        <Link href="/creators">Найти мастеров</Link>
+      </Button>
+    </div>
+  )
+}
+
+/** The showcases of the first page and the next ones; a showcase one has just left stays in the list, so it can be followed again. */
+function SubscriptionPages({ initial }: { initial: Page<CreatorSummary> }) {
+  const { items, hasMore, loading, failure, loadMore } = useMore(initial, readPage)
+  if (items.length === 0) return <NoSubscriptions />
+  return (
+    <div className="flex flex-col gap-6">
+      <ul className="flex flex-col gap-4">
+        {items.map((creator) => (
+          <li key={creator.id}>
+            <CreatorCard creator={creator} action={<SubscribeButton creatorId={creator.id} initialCount={0} initialSubscribed compact />} />
+          </li>
+        ))}
+      </ul>
+      <MoreButton hasMore={hasMore} loading={loading} failure={failure} onMore={loadMore} />
+    </div>
+  )
+}
+
+/** "Подписки" of the cabinet, for a buyer and a master alike: the showcases the person follows (ADR 0025), the newest published first. */
+export function SubscriptionsList() {
+  const { data, error } = useRead(SUBSCRIPTIONS_KEY, () => readPage())
+  if (error) return <FormAlert message={errorTextOf(error)} />
+  if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
+  // A first page read anew (the person followed somebody elsewhere) starts the list again.
+  return <SubscriptionPages key={data.items.map((creator) => creator.id).join(" ")} initial={data} />
+}

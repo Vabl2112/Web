@@ -1,5 +1,6 @@
 import { cache } from "react"
 import type { Metadata } from "next"
+import { Calculator } from "lucide-react"
 import { CalculatorView } from "@/components/catalog/calculator-card"
 import { CreatorProfileHeader } from "@/components/catalog/creator-profile-header"
 import { FeedbackTab } from "@/components/catalog/feedback-tab"
@@ -8,9 +9,12 @@ import { ListingList } from "@/components/catalog/listing-list"
 import { PostList } from "@/components/catalog/post-list"
 import { ShowcaseTabs, type ShowcaseTab } from "@/components/catalog/showcase-tabs"
 import { SubscribeButton } from "@/components/catalog/subscribe-button"
-import { Header } from "@/components/header"
 import { WriteButton } from "@/components/messaging/write-button"
+import { SiteFrame } from "@/components/site-frame"
+import { Button } from "@/components/ui/button"
 import { loadOrNotFound, serverApi } from "@/lib/api/server"
+import { largestSrcOf } from "@/lib/image-srcset"
+import { OPEN_GRAPH } from "@/lib/site"
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -21,7 +25,13 @@ const loadCreator = cache((id: string) => loadOrNotFound(serverApi.GET("/v1/crea
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const creator = await loadCreator((await params).id)
-  return { title: `${creator.displayName} — EGG`, description: creator.bio?.slice(0, MAX_DESCRIPTION) }
+  const description = creator.bio?.slice(0, MAX_DESCRIPTION)
+  return {
+    title: `${creator.displayName} — EGG`,
+    description,
+    // The preview of a link in a search or a messenger: the name, the words about the master and the avatar.
+    openGraph: { ...OPEN_GRAPH, type: "profile", title: creator.displayName, description, images: creator.avatar ? [largestSrcOf(creator.avatar)] : undefined },
+  }
 }
 
 export default async function CreatorPage({ params }: Props) {
@@ -41,14 +51,22 @@ export default async function CreatorPage({ params }: Props) {
   // The tab of feedback is always there: it holds the form for the people who may leave one (AC-47).
   tabs.push({ id: "feedback", label: creator.rating ? `Отзывы (${creator.rating.count})` : "Отзывы", content: <FeedbackTab creatorId={id} /> })
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
+    <SiteFrame>
       <main className="mx-auto max-w-6xl px-4 py-8">
         <section className="border-b border-border">
           <CreatorProfileHeader creator={creator}>
             <div className="flex flex-wrap items-center gap-4">
               <WriteButton creatorId={id} prominent />
               <SubscribeButton creatorId={id} initialCount={creator.subscribersCount} />
+              {creator.calculator ? (
+                // The calculator is a tab further down: the button opens it, so a buyer does not have to look for it.
+                <Button asChild variant="outline" className="gap-2">
+                  <a href="#calculator">
+                    <Calculator aria-hidden className="size-4" />
+                    Рассчитать стоимость
+                  </a>
+                </Button>
+              ) : null}
             </div>
           </CreatorProfileHeader>
         </section>
@@ -56,6 +74,6 @@ export default async function CreatorPage({ params }: Props) {
           <ShowcaseTabs tabs={tabs} />
         </section>
       </main>
-    </div>
+    </SiteFrame>
   )
 }

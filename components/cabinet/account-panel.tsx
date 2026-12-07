@@ -86,7 +86,7 @@ function DeleteAccountButton() {
   )
 }
 
-/** The page "Аккаунт" of the cabinet: who is signed in, and the deletion of the account. Everybody has it, a creator or not. */
+/** The page "Настройки" of the cabinet: who is signed in, the letters, and the deletion of the account. Everybody has it, a master or not. */
 export function AccountPanel() {
   const { account, isLoading } = useSession()
   const dangerId = useId()

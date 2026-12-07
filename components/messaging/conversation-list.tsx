@@ -44,7 +44,7 @@ export function ConversationList({ onOpen }: { onOpen(conversationId: string): v
         {isLoading ? <p className="p-4 text-sm text-muted-foreground">Загружаем…</p> : null}
         {data && items.length === 0 && !more.hasMore ? (
           <p className="p-8 text-center text-muted-foreground">
-            {isCreator ? "Диалогов пока нет. Здесь появятся сообщения тех, кто напишет вам." : "Диалогов пока нет. Напишите создателю со страницы его витрины."}
+            {isCreator ? "Диалогов пока нет. Здесь появятся сообщения тех, кто напишет вам." : "Диалогов пока нет. Напишите мастеру со страницы его витрины."}
           </p>
         ) : null}
         <ul className="divide-y divide-border">

@@ -15,7 +15,7 @@ const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
 
 const INQUIRY_CONFIG = {
   newConversations: { label: "Новые обращения", color: "var(--chart-1)" },
-  conversationsWithCreatorReply: { label: "С ответом создателя", color: "var(--chart-2)" },
+  conversationsWithCreatorReply: { label: "С ответом мастера", color: "var(--chart-2)" },
 } satisfies ChartConfig
 
 const SHOWCASE_CONFIG = {

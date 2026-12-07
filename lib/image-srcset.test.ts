@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { fallbackSrcOf, type ImageRef, srcSetOf } from "./image-srcset"
+import { fallbackSrcOf, type ImageRef, largestSrcOf, srcSetOf } from "./image-srcset"
 
 const image = (...widths: number[]): ImageRef => ({
   width: Math.max(...widths, 0),
@@ -38,5 +38,15 @@ describe("fallbackSrcOf", () => {
 
   it("is empty for an image without variants", () => {
     expect(fallbackSrcOf(image())).toBe("")
+  })
+})
+
+describe("largestSrcOf", () => {
+  it("takes the widest variant, whatever the order of the list", () => {
+    expect(largestSrcOf(image(640, 1280, 320))).toBe("https://media.example.org/m/1280.webp")
+  })
+
+  it("gives an empty address for an image without variants", () => {
+    expect(largestSrcOf(image())).toBe("")
   })
 })
