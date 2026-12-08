@@ -2,6 +2,7 @@ import { cache } from "react"
 import Link from "next/link"
 import type { Metadata } from "next"
 import { Calculator, ChevronLeft, Clock, MapPin, Package, Truck, type LucideIcon } from "lucide-react"
+import { ComplaintButton } from "@/components/complaint-button"
 import { EggImage } from "@/components/egg-image"
 import { WriteButton } from "@/components/messaging/write-button"
 import { SiteFrame } from "@/components/site-frame"
@@ -125,6 +126,7 @@ export default async function ListingPage({ params }: Props) {
                   </Link>
                 </Button>
               ) : null}
+              <ComplaintButton targetKind="LISTING" targetId={listing.id} className="self-center sm:ml-auto" />
             </div>
             {facts.length > 0 ? (
               <ul className="flex flex-col gap-2 text-sm text-muted-foreground">

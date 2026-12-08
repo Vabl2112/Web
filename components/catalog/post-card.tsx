@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react"
 import Link from "next/link"
 import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ComplaintButton } from "@/components/complaint-button"
 import { EggImage } from "@/components/egg-image"
 import { WriteButton } from "@/components/messaging/write-button"
 import { initialsOf } from "@/lib/auth/initials"
@@ -96,6 +97,7 @@ export function PostCard({ post, aside }: PostCardProps) {
           </span>
         </Link>
         {aside}
+        <ComplaintButton targetKind="POST" targetId={post.id} iconOnly />
       </header>
       <Carousel photos={post.photos} />
       <div className="flex flex-col gap-3 p-3">

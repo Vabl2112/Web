@@ -1913,6 +1913,129 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/complaints:
+    post:
+      tags: [moderation]
+      operationId: fileComplaint
+      summary: Complain about a showcase, a listing, a post or the other side of a conversation
+      description: |
+        A person with a confirmed address tells the administrators that something is wrong (ADR 0028). A showcase, a listing or a post must be public; a conversation must be one of the caller's. Complaining about one's own showcase or its content is `422 OWN_TARGET`; an open complaint of the caller about the same target is `409 COMPLAINT_EXISTS`. `OTHER` needs a text. At most 10 per day per person (`429`).
+      x-egg-auth: verified
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ComplaintInput'
+      responses:
+        '202':
+          description: The complaint waits for an administrator.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The caller has an open complaint about this target already.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Complaint exists
+                status: 409
+                code: COMPLAINT_EXISTS
+        '422':
+          description: The target is the caller's own showcase or its content.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Own target
+                status: 422
+                code: OWN_TARGET
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/admin/complaints:
+    get:
+      tags: [moderation]
+      operationId: listComplaints
+      summary: List complaints
+      description: |
+        `OPEN` - complaints that wait for a decision, the oldest first; `RESOLVED` - decided ones, the most recently decided first (ADR 0028). A target that is gone has no `targetTitle`; an account that is gone has no `accused`.
+      x-egg-auth: admin
+      parameters:
+        - name: state
+          in: query
+          required: false
+          description: Which complaints to list.
+          schema:
+            $ref: '#/components/schemas/ComplaintState'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of complaints.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminComplaintPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/complaints/{id}/resolve:
+    post:
+      tags: [moderation]
+      operationId: resolveComplaint
+      summary: Decide a complaint
+      description: |
+        `DISMISSED` - nothing was found; `ACTION_TAKEN` - the administrator acted (suspended the showcase or the account with their own operations). Written to the audit log. A decided complaint is `409 COMPLAINT_RESOLVED`.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - name: id
+          in: path
+          required: true
+          description: The complaint.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveComplaintRequest'
+      responses:
+        '204':
+          description: The complaint is decided.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The complaint is decided already.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Complaint resolved
+                status: 409
+                code: COMPLAINT_RESOLVED
   /v1/admin/creators/{id}:
     get:
       tags: [moderation]
@@ -4890,6 +5013,101 @@ components:
             format: uuid
       example:
         itemIds: [0192f1c6-4444-7000-8000-000000000004, 0192f1c6-4444-7000-8000-000000000005]
+    ComplaintTargetKind:
+      type: string
+      enum: [CREATOR, LISTING, POST, CONVERSATION]
+      description: A showcase, a listing, a post, or the other side of a conversation of the caller.
+    ComplaintReason:
+      type: string
+      enum: [SPAM, FRAUD, PROHIBITED, OFFENSIVE, STOLEN_WORK, OTHER]
+      description: Spam, fraud, prohibited goods or services, insults, works of somebody else, something else (needs a text).
+    ComplaintInput:
+      type: object
+      required: [targetKind, targetId, reason]
+      properties:
+        targetKind:
+          $ref: '#/components/schemas/ComplaintTargetKind'
+        targetId:
+          type: string
+          format: uuid
+        reason:
+          $ref: '#/components/schemas/ComplaintReason'
+        text:
+          type: string
+          maxLength: 1000
+          description: Details; required for `OTHER`.
+      example:
+        targetKind: LISTING
+        targetId: 0192f1a2-3b4c-7d5e-8f90-a1b2c3d4e5f6
+        reason: STOLEN_WORK
+        text: These photos are from the page of another master.
+    ComplaintState:
+      type: string
+      enum: [OPEN, RESOLVED]
+      default: OPEN
+    ComplaintStatus:
+      type: string
+      enum: [OPEN, DISMISSED, ACTION_TAKEN]
+    AdminComplaint:
+      type: object
+      required: [id, targetKind, targetId, reporter, reason, status, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        targetKind:
+          $ref: '#/components/schemas/ComplaintTargetKind'
+        targetId:
+          type: string
+          format: uuid
+        creatorId:
+          type: string
+          format: uuid
+          description: The showcase of a `CREATOR`, `LISTING` or `POST` target, for a link to its preview; omitted for a conversation and a target that is gone.
+        targetTitle:
+          type: string
+          description: The name of the showcase, the title of the listing or the beginning of the post; omitted for a conversation and a target that is gone.
+        accused:
+          $ref: '#/components/schemas/AdminUserRef'
+        reporter:
+          $ref: '#/components/schemas/AdminUserRef'
+        reason:
+          $ref: '#/components/schemas/ComplaintReason'
+        text:
+          type: string
+        status:
+          $ref: '#/components/schemas/ComplaintStatus'
+        createdAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+        resolutionNote:
+          type: string
+    AdminComplaintPage:
+      allOf:
+        - $ref: '#/components/schemas/CursorPage'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminComplaint'
+    ResolveComplaintRequest:
+      type: object
+      required: [decision]
+      properties:
+        decision:
+          type: string
+          enum: [DISMISSED, ACTION_TAKEN]
+        note:
+          type: string
+          maxLength: 500
+      example:
+        decision: ACTION_TAKEN
+        note: The showcase is suspended.
     ModerationQueueState:
       type: string
       enum: [PENDING_REVIEW, NEW_CONTENT, CHANGED]

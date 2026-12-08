@@ -983,6 +983,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complain about a showcase, a listing, a post or the other side of a conversation
+         * @description A person with a confirmed address tells the administrators that something is wrong (ADR 0028). A showcase, a listing or a post must be public; a conversation must be one of the caller's. Complaining about one's own showcase or its content is `422 OWN_TARGET`; an open complaint of the caller about the same target is `409 COMPLAINT_EXISTS`. `OTHER` needs a text. At most 10 per day per person (`429`).
+         */
+        post: operations["fileComplaint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/complaints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List complaints
+         * @description `OPEN` - complaints that wait for a decision, the oldest first; `RESOLVED` - decided ones, the most recently decided first (ADR 0028). A target that is gone has no `targetTitle`; an account that is gone has no `accused`.
+         */
+        get: operations["listComplaints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/complaints/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide a complaint
+         * @description `DISMISSED` - nothing was found; `ACTION_TAKEN` - the administrator acted (suspended the showcase or the account with their own operations). Written to the audit log. A decided complaint is `409 COMPLAINT_RESOLVED`.
+         */
+        post: operations["resolveComplaint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/creators/{id}": {
         parameters: {
             query?: never;
@@ -2670,6 +2730,77 @@ export interface components {
          */
         ReorderPortfolioItemsRequest: {
             itemIds: string[];
+        };
+        /**
+         * @description A showcase, a listing, a post, or the other side of a conversation of the caller.
+         * @enum {string}
+         */
+        ComplaintTargetKind: "CREATOR" | "LISTING" | "POST" | "CONVERSATION";
+        /**
+         * @description Spam, fraud, prohibited goods or services, insults, works of somebody else, something else (needs a text).
+         * @enum {string}
+         */
+        ComplaintReason: "SPAM" | "FRAUD" | "PROHIBITED" | "OFFENSIVE" | "STOLEN_WORK" | "OTHER";
+        /**
+         * @example {
+         *       "targetKind": "LISTING",
+         *       "targetId": "0192f1a2-3b4c-7d5e-8f90-a1b2c3d4e5f6",
+         *       "reason": "STOLEN_WORK",
+         *       "text": "These photos are from the page of another master."
+         *     }
+         */
+        ComplaintInput: {
+            targetKind: components["schemas"]["ComplaintTargetKind"];
+            /** Format: uuid */
+            targetId: string;
+            reason: components["schemas"]["ComplaintReason"];
+            /** @description Details; required for `OTHER`. */
+            text?: string;
+        };
+        /**
+         * @default OPEN
+         * @enum {string}
+         */
+        ComplaintState: "OPEN" | "RESOLVED";
+        /** @enum {string} */
+        ComplaintStatus: "OPEN" | "DISMISSED" | "ACTION_TAKEN";
+        AdminComplaint: {
+            /** Format: uuid */
+            id: string;
+            targetKind: components["schemas"]["ComplaintTargetKind"];
+            /** Format: uuid */
+            targetId: string;
+            /**
+             * Format: uuid
+             * @description The showcase of a `CREATOR`, `LISTING` or `POST` target, for a link to its preview; omitted for a conversation and a target that is gone.
+             */
+            creatorId?: string;
+            /** @description The name of the showcase, the title of the listing or the beginning of the post; omitted for a conversation and a target that is gone. */
+            targetTitle?: string;
+            accused?: components["schemas"]["AdminUserRef"];
+            reporter: components["schemas"]["AdminUserRef"];
+            reason: components["schemas"]["ComplaintReason"];
+            text?: string;
+            status: components["schemas"]["ComplaintStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            resolvedAt?: string;
+            resolutionNote?: string;
+        };
+        AdminComplaintPage: components["schemas"]["CursorPage"] & {
+            items: components["schemas"]["AdminComplaint"][];
+        };
+        /**
+         * @example {
+         *       "decision": "ACTION_TAKEN",
+         *       "note": "The showcase is suspended."
+         *     }
+         */
+        ResolveComplaintRequest: {
+            /** @enum {string} */
+            decision: "DISMISSED" | "ACTION_TAKEN";
+            note?: string;
         };
         /**
          * @default PENDING_REVIEW
@@ -5448,6 +5579,146 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    fileComplaint: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ComplaintInput"];
+            };
+        };
+        responses: {
+            /** @description The complaint waits for an administrator. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The caller has an open complaint about this target already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Complaint exists",
+                     *       "status": 409,
+                     *       "code": "COMPLAINT_EXISTS"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The target is the caller's own showcase or its content. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Own target",
+                     *       "status": 422,
+                     *       "code": "OWN_TARGET"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listComplaints: {
+        parameters: {
+            query?: {
+                /** @description Which complaints to list. */
+                state?: components["schemas"]["ComplaintState"];
+                /** @description Opaque cursor from `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of complaints. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminComplaintPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    resolveComplaint: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description The complaint. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveComplaintRequest"];
+            };
+        };
+        responses: {
+            /** @description The complaint is decided. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The complaint is decided already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Complaint resolved",
+                     *       "status": 409,
+                     *       "code": "COMPLAINT_RESOLVED"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     getAdminCreator: {
