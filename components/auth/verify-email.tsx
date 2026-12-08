@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { expectOk } from "@/lib/api/hooks"
@@ -12,10 +14,63 @@ import { useSession } from "@/lib/auth/session"
 type Phase = { kind: "idle" } | { kind: "working" } | { kind: "done" } | { kind: "failed"; message: string }
 type Resend = { kind: "idle" } | { kind: "working" } | { kind: "sent" } | { kind: "failed"; message: string }
 
+/** The 6 digits of the letter, whatever the person typed or pasted around them (spaces, a dash). */
+export function codeOf(typed: string): string {
+  return typed.replace(/\D/g, "").slice(0, 6)
+}
+
+/** The code of the confirmation letter (ADR 0027), typed where the person registered; the session then knows the address is confirmed. */
+function CodeForm({ onConfirmed }: { onConfirmed(): Promise<unknown> }) {
+  const [code, setCode] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+
+  const confirm = async () => {
+    if (code.length !== 6) return setFailure("В коде 6 цифр.")
+    setBusy(true)
+    setFailure(null)
+    try {
+      await expectOk(api.POST("/v1/auth/verify-email/code", { body: { code } }))
+      await onConfirmed()
+    } catch (error) {
+      setFailure(errorTextOf(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form
+      className="flex flex-col gap-2"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void confirm()
+      }}
+    >
+      {failure ? <FormAlert message={failure} /> : null}
+      <Label htmlFor="email-code">Код из письма</Label>
+      <div className="flex gap-2">
+        <Input
+          id="email-code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          placeholder="000000"
+          className="text-lg tracking-[0.3em]"
+          value={code}
+          onChange={(event) => setCode(codeOf(event.target.value))}
+        />
+        <Button type="submit" disabled={busy}>
+          {busy ? "Проверяем…" : "Подтвердить"}
+        </Button>
+      </div>
+    </form>
+  )
+}
+
 /**
  * The page of the link in the confirmation letter. With a token it confirms the address at once (the token is spent once, so the
  * call is made once even when React starts the effect twice). Without a token it is the page after registration: "look in your
- * mail", with a button for another letter.
+ * mail", with the field for the code of the letter (ADR 0027) and a button for another letter.
  */
 export function VerifyEmail({ token }: { token?: string }) {
   const { account, isGuest, refresh } = useSession()
@@ -68,9 +123,11 @@ export function VerifyEmail({ token }: { token?: string }) {
         <FormAlert message={phase.message} />
       ) : (
         <p className="text-sm text-muted-foreground">
-          Мы отправили письмо со ссылкой для подтверждения адреса. Ссылка действует 24 часа. Если письма нет, загляните в «Спам».
+          Мы отправили письмо с кодом и ссылкой для подтверждения адреса. Введите код или откройте ссылку: они действуют 24 часа. Если письма
+          нет, загляните в «Спам».
         </p>
       )}
+      {account && token === undefined ? <CodeForm onConfirmed={refresh} /> : null}
       {resend.kind === "sent" ? <FormAlert tone="info" message="Новое письмо отправлено." /> : null}
       {resend.kind === "failed" ? <FormAlert message={resend.message} /> : null}
       {account ? (

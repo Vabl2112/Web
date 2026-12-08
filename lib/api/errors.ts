@@ -38,6 +38,7 @@ const MESSAGES: Record<string, string> = {
   EMAIL_NOT_VERIFIED: "Подтвердите адрес почты.",
   EMAIL_ALREADY_VERIFIED: "Адрес уже подтверждён.",
   TOKEN_INVALID: "Ссылка недействительна или устарела.",
+  CODE_INVALID: "Код неверный или устарел. Проверьте последнее письмо или отправьте новое.",
   UNSUBSCRIBE_TOKEN_INVALID: "Ссылка для отписки недействительна.",
   OWNER_NOT_ACTIVE: "Аккаунт владельца витрины не активен.",
   CONTENT_NOT_PENDING: "Этот материал уже не ждёт проверки. Обновите страницу.",

@@ -53,6 +53,29 @@ test.describe("registration and sign-in", () => {
     await expect(page.getByText("Ссылка недействительна или устарела.")).toBeVisible()
   })
 
+  test("the code of the letter confirms the address where the person registered (ADR 0027)", async ({ page }) => {
+    const person = newPerson("code")
+    const anonymous = await Api.anonymous()
+    await anonymous.ok(
+      anonymous.post("/auth/register", { email: person.email, name: person.name, password: person.password, consentVersion: "e2e", adultConfirmed: true }),
+      201,
+    )
+    await anonymous.dispose()
+    await signIn(page, person, "/verify-email")
+
+    const mail = await waitForMail(person.email, /Подтвердите/)
+    const code = /код ([0-9]{6})/.exec(mail.subject)?.[1]
+    expect(code, mail.subject).toBeDefined()
+    const wrong = String((Number(code) + 1) % 1_000_000).padStart(6, "0")
+    await page.getByLabel("Код из письма").fill(wrong)
+    await page.getByRole("button", { name: "Подтвердить" }).click()
+    await expect(page.getByText("Код неверный или устарел.", { exact: false })).toBeVisible()
+
+    await page.getByLabel("Код из письма").fill(`${code!.slice(0, 3)} ${code!.slice(3)}`)
+    await page.getByRole("button", { name: "Подтвердить" }).click()
+    await expect(page.getByText("Адрес почты подтверждён.")).toBeVisible()
+  })
+
   test("an address that is already registered is told so (AC-08)", async ({ page }) => {
     const person = newPerson("taken")
     await registerConfirmed(person)
