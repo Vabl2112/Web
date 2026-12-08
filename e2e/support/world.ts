@@ -191,3 +191,11 @@ export async function messagingIsOn(): Promise<boolean> {
   await anonymous.dispose()
   return versions.features.messaging
 }
+
+/** Whether the backend that runs has the button of feedback about the beta switched on (`features.siteFeedback`, ADR 0026). */
+export async function siteFeedbackIsOn(): Promise<boolean> {
+  const anonymous = await Api.anonymous()
+  const versions = await anonymous.ok<{ features: { siteFeedback?: boolean } }>(anonymous.get("/meta/client-versions"))
+  await anonymous.dispose()
+  return versions.features.siteFeedback === true
+}

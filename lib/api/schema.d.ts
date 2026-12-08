@@ -1436,6 +1436,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/site-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send feedback about the site
+         * @description Anyone, the guest included, tells the team about a problem or an idea during the beta (ADR 0026). Nothing is stored: the text goes by e-mail to the address of the team, with the page, the contact for an answer, the account of a signed-in sender and the client headers.
+         *     While the feature flag `siteFeedback` is off the operation answers `404`. At most 10 per hour from one address (`429`).
+         */
+        post: operations["sendSiteFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1505,7 +1526,8 @@ export interface components {
          *         }
          *       },
          *       "features": {
-         *         "messaging": false
+         *         "messaging": false,
+         *         "siteFeedback": false
          *       }
          *     }
          */
@@ -1531,6 +1553,8 @@ export interface components {
         Features: {
             /** @description Whether the messaging operations are enabled; when false every `messaging` operation answers `404`. */
             messaging: boolean;
+            /** @description Whether `sendSiteFeedback` is enabled (the button of feedback about the beta, ADR 0026); when false it answers `404`. */
+            siteFeedback: boolean;
         };
         /** @enum {string} */
         Role: "BUYER" | "CREATOR" | "ADMIN";
@@ -1598,6 +1622,24 @@ export interface components {
          */
         TokenRequest: {
             token: string;
+        };
+        /**
+         * @example {
+         *       "text": "The button of the calculator does nothing on my phone.",
+         *       "page": "/creators/0192f1a2-3b4c-7d5e-8f90-a1b2c3d4e5f6",
+         *       "contact": "anna@example.org"
+         *     }
+         */
+        SiteFeedbackInput: {
+            /** @description What the sender has to say; blank text is `400`. */
+            text: string;
+            /** @description The path of the page the sender writes from, such as `/creators/123`. */
+            page?: string;
+            /**
+             * Format: email
+             * @description An address for an answer; a signed-in sender is known by the account and need not give one.
+             */
+            contact?: string;
         };
         /**
          * @example {
@@ -6221,6 +6263,35 @@ export interface operations {
             422: components["responses"]["UnprocessableEntity"];
             429: components["responses"]["TooManyRequests"];
             503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    sendSiteFeedback: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SiteFeedbackInput"];
+            };
+        };
+        responses: {
+            /** @description Accepted; the e-mail is queued. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
 }

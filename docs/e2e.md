@@ -9,7 +9,7 @@ night, and on demand with the branch of this repository to test (Actions, E2E, R
 1. PostgreSQL 16 and Mailpit: `docker compose up -d` in `egg-backend`. Without Docker, `node e2e/dev/mailpit-lite.mjs --media <EGG_MEDIA_DIR>`
    stands in for Mailpit (SMTP 1025, the two calls of its API on 8025) and for the `/media/` of nginx (8090), and the PostgreSQL of the
    backend tests can be started from their jars on port 5433.
-2. The backend: `SPRING_PROFILES_ACTIVE=local`, `EGG_BOOTSTRAP_ADMIN_EMAIL=admin@example.org`, `EGG_FEATURES_MESSAGING=true`,
+2. The backend: `SPRING_PROFILES_ACTIVE=local`, `EGG_BOOTSTRAP_ADMIN_EMAIL=admin@example.org`, `EGG_FEATURES_MESSAGING=true`, `EGG_FEATURES_SITE_FEEDBACK=true` (the button of feedback about the beta, ADR 0026; its mail goes to the bootstrap administrator),
    `EGG_MAIL_SEND_INTERVAL=PT1S` (the default sends one mail every 10 s and the specs wait for many), `EGG_MEDIA_BASE_URL`, `EGG_MEDIA_DIR`.
 3. The web client built with `EGG_API_ORIGIN=http://localhost:8080` and `EGG_MEDIA_ORIGIN` (the media address), started with
    `EGG_API_INTERNAL_URL=http://localhost:8080`.
