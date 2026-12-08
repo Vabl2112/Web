@@ -109,3 +109,15 @@ test("the address of a conversation from an e-mail opens the chat window on it (
   await page.keyboard.press("Escape")
   await expect(chat).toHaveCount(0)
 })
+
+// A buyer has no showcase: the old address of the cabinet's messages opens the window over "Подписки", not over "Стать мастером".
+test("the cabinet's address of the messages opens the window over the subscriptions of a buyer (ADR 0019)", async ({ page }) => {
+  test.skip(!(await messagingIsOn()), "messaging is off in this backend")
+  const buyer = newPerson("cab-buyer")
+  await registerConfirmed(buyer)
+
+  await signIn(page, buyer)
+  await page.goto("/cabinet/messages")
+  await expect(page.getByRole("dialog", { name: "Сообщения" })).toBeVisible()
+  await expect(page).toHaveURL(/\/cabinet\/subscriptions$/)
+})
