@@ -68,6 +68,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/verify-email/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the e-mail address of the signed-in user with the code of the mail
+         * @description The confirmation e-mail carries a 6-digit code besides the link (ADR 0027); both live 24 hours and either confirms the address. A wrong, used or expired code answers `422 CODE_INVALID`; at most 10 wrong codes per account in 24 hours, then `429`.
+         */
+        post: operations["verifyEmailCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/resend-verification": {
         parameters: {
             query?: never;
@@ -79,7 +99,7 @@ export interface paths {
         put?: never;
         /**
          * Resend the confirmation e-mail
-         * @description Queues a new confirmation e-mail for the signed-in user; earlier links stay valid until they expire.
+         * @description Queues a new confirmation e-mail for the signed-in user, with a new link and a new code; earlier links and codes stay valid until they expire.
          */
         post: operations["resendVerification"];
         delete?: never;
@@ -1614,6 +1634,15 @@ export interface components {
             email: string;
             /** Format: password */
             password: string;
+        };
+        /**
+         * @example {
+         *       "code": "042917"
+         *     }
+         */
+        EmailCodeRequest: {
+            /** @description The 6 digits of the confirmation e-mail. */
+            code: string;
         };
         /**
          * @example {
@@ -3455,6 +3484,67 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             403: components["responses"]["Forbidden"];
             410: components["responses"]["Gone"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    verifyEmailCode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description The e-mail is confirmed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description The e-mail is already confirmed. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "E-mail already confirmed",
+                     *       "status": 409,
+                     *       "code": "EMAIL_ALREADY_VERIFIED"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The code is wrong, used or expired. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Code is not valid",
+                     *       "status": 422,
+                     *       "code": "CODE_INVALID"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
             429: components["responses"]["TooManyRequests"];
         };
     };

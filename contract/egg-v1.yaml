@@ -130,12 +130,59 @@ paths:
           $ref: '#/components/responses/Gone'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/auth/verify-email/code:
+    post:
+      tags: [identity]
+      operationId: verifyEmailCode
+      summary: Confirm the e-mail address of the signed-in user with the code of the mail
+      description: |
+        The confirmation e-mail carries a 6-digit code besides the link (ADR 0027); both live 24 hours and either confirms the address. A wrong, used or expired code answers `422 CODE_INVALID`; at most 10 wrong codes per account in 24 hours, then `429`.
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailCodeRequest'
+      responses:
+        '204':
+          description: The e-mail is confirmed.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The e-mail is already confirmed.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: E-mail already confirmed
+                status: 409
+                code: EMAIL_ALREADY_VERIFIED
+        '422':
+          description: The code is wrong, used or expired.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Code is not valid
+                status: 422
+                code: CODE_INVALID
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/auth/resend-verification:
     post:
       tags: [identity]
       operationId: resendVerification
       summary: Resend the confirmation e-mail
-      description: Queues a new confirmation e-mail for the signed-in user; earlier links stay valid until they expire.
+      description: Queues a new confirmation e-mail for the signed-in user, with a new link and a new code; earlier links and codes stay valid until they expire.
       x-egg-auth: user
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -3351,6 +3398,16 @@ components:
       example:
         email: anna@example.org
         password: correct horse battery
+    EmailCodeRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          pattern: '^[0-9]{6}$'
+          description: The 6 digits of the confirmation e-mail.
+      example:
+        code: '042917'
     TokenRequest:
       type: object
       required: [token]
