@@ -3,6 +3,7 @@ import type { Metadata } from "next"
 import { Calculator } from "lucide-react"
 import { CalculatorView } from "@/components/catalog/calculator-card"
 import { CreatorProfileHeader } from "@/components/catalog/creator-profile-header"
+import { ComplaintButton } from "@/components/complaint-button"
 import { FeedbackTab } from "@/components/catalog/feedback-tab"
 import { PortfolioList } from "@/components/catalog/gallery-list"
 import { ListingList } from "@/components/catalog/listing-list"
@@ -68,6 +69,7 @@ export default async function CreatorPage({ params }: Props) {
                 </Button>
               ) : null}
             </div>
+            <ComplaintButton targetKind="CREATOR" targetId={id} />
           </CreatorProfileHeader>
         </section>
         <section className="pt-6">

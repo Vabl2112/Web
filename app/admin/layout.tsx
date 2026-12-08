@@ -8,6 +8,7 @@ export const metadata: Metadata = { title: "Администрирование �
 
 const ITEMS: SectionNavItem[] = [
   { href: "/admin/moderation", label: "Модерация" },
+  { href: "/admin/complaints", label: "Жалобы" },
   { href: "/admin/categories", label: "Характеристики" },
   { href: "/admin/metrics", label: "Метрики" },
 ]
