@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest"
+import {
+  type Order,
+  actionLabel,
+  dateOrNothing,
+  formatOrderDate,
+  historyOf,
+  orderTextProblem,
+  parseOrderListState,
+  parseOrderRole,
+  reasonBody,
+  reasonProblem,
+  requiredPrice,
+  stepFormOf,
+  waitingNotice,
+  waitingText,
+} from "@/lib/orders"
+
+const order: Order = {
+  id: "0192f1c6-9999-7000-8000-000000000009",
+  state: "REQUESTED",
+  initiator: "BUYER",
+  myRole: "CREATOR",
+  counterpart: { deleted: false, name: "Anna" },
+  creatorId: "0192f1c6-2a7e-7d3a-9d6c-5b1f3a0c4e11",
+  conversationId: "0192f1c6-8888-7000-8000-000000000008",
+  text: "Two mugs in blue, please.",
+  currency: "RUB",
+  createdAt: "2026-12-08T10:00:00Z",
+  actions: ["ACCEPT", "DECLINE"],
+}
+
+describe("orders", () => {
+  it("names the steps: the author withdraws a waiting order and cancels an accepted one", () => {
+    expect(actionLabel("ACCEPT", order)).toBe("Принять")
+    expect(actionLabel("CANCEL", order)).toBe("Отозвать")
+    expect(actionLabel("CANCEL", { state: "ACCEPTED" })).toBe("Отменить")
+    expect(actionLabel("MARK_READY", order)).toBe("Готово")
+    expect(actionLabel("COMPLETE", order)).toBe("Получил")
+  })
+
+  it("asks a price only of a master who accepts a request, and a reason to cancel an accepted order", () => {
+    expect(stepFormOf("ACCEPT", order)).toBe("price")
+    expect(stepFormOf("ACCEPT", { ...order, initiator: "CREATOR", myRole: "BUYER" })).toBe("none")
+    expect(stepFormOf("DECLINE", order)).toBe("reason")
+    expect(stepFormOf("CANCEL", order)).toBe("none")
+    expect(stepFormOf("CANCEL", { ...order, state: "READY" })).toBe("required-reason")
+    expect(stepFormOf("COMPLETE", { ...order, state: "READY" })).toBe("none")
+  })
+
+  it("reads the tabs from the address", () => {
+    expect(parseOrderRole(undefined, true)).toBe("CREATOR")
+    expect(parseOrderRole(undefined, false)).toBe("BUYER")
+    expect(parseOrderRole("BUYER", true)).toBe("BUYER")
+    expect(parseOrderRole("ADMIN", false)).toBe("BUYER")
+    expect(parseOrderListState("CLOSED")).toBe("CLOSED")
+    expect(parseOrderListState("anything")).toBe("ACTIVE")
+  })
+
+  it("checks the text, the price and the reason before sending", () => {
+    expect(orderTextProblem("  ")).toBe("Опишите, что нужно сделать.")
+    expect(orderTextProblem("x".repeat(2001))).toBe("Текст длиннее 2000 символов.")
+    expect(orderTextProblem("Mugs")).toBeNull()
+    expect(requiredPrice("")).toEqual({ problem: "Укажите цену." })
+    expect(requiredPrice("abc")).toEqual({ problem: "Цена — число рублей, например 1500 или 1500,50." })
+    expect(requiredPrice("1 500,50")).toEqual({ minor: 150050 })
+    expect(reasonProblem("", true)).toBe("Укажите причину.")
+    expect(reasonProblem("", false)).toBeNull()
+    expect(reasonBody("  Late.  ")).toEqual({ reason: "Late." })
+    expect(reasonBody("   ")).toEqual({})
+    expect(dateOrNothing("")).toBeUndefined()
+    expect(dateOrNothing("2026-12-20")).toBe("2026-12-20")
+  })
+
+  it("shows a calendar date as it is, whatever the time zone", () => {
+    expect(formatOrderDate("2026-12-20")).toBe("20 декабря 2026 г.")
+  })
+
+  it("tells the history and who closed the order", () => {
+    const cancelled: Order = {
+      ...order,
+      state: "CANCELLED",
+      acceptedAt: "2026-12-08T11:00:00Z",
+      closedAt: "2026-12-09T11:00:00Z",
+      closedBy: "BUYER",
+      closeReason: "Changed my mind.",
+      actions: [],
+    }
+    expect(historyOf(cancelled).map((event) => event.label)).toEqual(["Запрос покупателя", "Принят в работу", "Отменён покупателем"])
+    expect(historyOf(cancelled)[2]?.note).toBe("Changed my mind.")
+    expect(historyOf({ ...cancelled, state: "EXPIRED", closedBy: "SYSTEM" })[2]?.label).toBe("Без ответа автоматически")
+    expect(historyOf({ ...cancelled, closedBy: "CREATOR" })[2]?.label).toBe("Отменён вами")
+  })
+
+  it("says what the order waits for, from the caller's side", () => {
+    expect(waitingText(order)).toBe("Ждёт вашего ответа.")
+    expect(waitingText({ ...order, actions: ["CANCEL"] })).toBe("Ждёт ответа другой стороны.")
+    expect(waitingText({ ...order, state: "READY", myRole: "BUYER", actions: ["COMPLETE", "CANCEL"] })).toContain("Подтвердите получение")
+    expect(waitingText({ ...order, state: "COMPLETED", actions: [] })).toBeNull()
+    expect(waitingNotice(0)).toBeNull()
+    expect(waitingNotice(2)).toBe("Заказы ждут вашего ответа: 2")
+  })
+})

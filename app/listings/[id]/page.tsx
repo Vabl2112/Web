@@ -5,6 +5,7 @@ import { Calculator, ChevronLeft, Clock, MapPin, Package, Truck, type LucideIcon
 import { ComplaintButton } from "@/components/complaint-button"
 import { EggImage } from "@/components/egg-image"
 import { WriteButton } from "@/components/messaging/write-button"
+import { OrderButton } from "@/components/orders/order-form"
 import { SiteFrame } from "@/components/site-frame"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
@@ -118,6 +119,7 @@ export default async function ListingPage({ params }: Props) {
             </Link>
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               <WriteButton creatorId={listing.creator.id} listing={{ id: listing.id, title: listing.title }} className="w-full sm:w-fit" />
+              <OrderButton creatorId={listing.creator.id} listing={{ id: listing.id, title: listing.title }} variant="outline" className="w-full sm:w-fit" />
               {creator?.calculator ? (
                 <Button asChild variant="outline" className="w-full gap-2 sm:w-fit">
                   <Link href={`/creators/${listing.creator.id}#calculator`}>

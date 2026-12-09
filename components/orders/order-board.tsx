@@ -1,0 +1,91 @@
+"use client"
+
+import Link from "next/link"
+import { FormAlert } from "@/components/auth/form-alert"
+import { MoreButton } from "@/components/catalog/more-button"
+import { OrderHints } from "@/components/orders/order-hints"
+import { OrderSummary } from "@/components/orders/order-summary"
+import { Button } from "@/components/ui/button"
+import { sectionTabClass } from "@/components/section-nav"
+import { errorTextOf } from "@/lib/api/errors"
+import { useSession } from "@/lib/auth/session"
+import { useFeatures } from "@/lib/features"
+import { LIST_TABS, type OrderListState, type OrderRole, ROLE_TABS, parseOrderRole } from "@/lib/orders"
+import { useOrderList } from "@/lib/orders-hooks"
+
+const href = (role: OrderRole, state: OrderListState) => `/cabinet/orders?role=${role}&state=${state}`
+
+function Empty({ role, state }: { role: OrderRole; state: OrderListState }) {
+  if (state === "CLOSED") return <p className="text-sm text-muted-foreground">Завершённых заказов пока нет.</p>
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border p-8 text-center">
+      <p className="text-muted-foreground">
+        {role === "BUYER"
+          ? "Активных заказов нет. Выберите мастера или позицию и нажмите «Заказать»."
+          : "Активных заказов нет. Запросы покупателей появятся здесь, а предложить заказ можно в переписке."}
+      </p>
+      {role === "BUYER" ? (
+        <Button asChild variant="outline">
+          <Link href="/listings">Услуги и товары</Link>
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
+function OrderPages({ role, state }: { role: OrderRole; state: OrderListState }) {
+  const { items, error, isLoading, hasMore, loadingMore, loadMore } = useOrderList(role, state)
+  if (error) return <FormAlert message={errorTextOf(error)} />
+  if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
+  if (items.length === 0) return <Empty role={role} state={state} />
+  return (
+    <div className="flex flex-col gap-6">
+      <ul className="flex flex-col gap-4">
+        {items.map((order) => (
+          <li key={order.id}>
+            <OrderSummary order={order} href={`/cabinet/orders/${order.id}`} />
+          </li>
+        ))}
+      </ul>
+      <MoreButton hasMore={hasMore} loading={loadingMore} failure={null} onMore={() => void loadMore()} />
+    </div>
+  )
+}
+
+/**
+ * "Заказы" of the cabinet (ADR 0029): what the person ordered and, for a master, what was ordered from them; the active ones and the
+ * closed ones. A buyer has only the first: nobody orders from a person without a showcase.
+ */
+export function OrderBoard({ role: requested, state }: { role: string | undefined; state: OrderListState }) {
+  const { orders } = useFeatures()
+  const { account, isCreator } = useSession()
+  if (!orders) return <p className="text-sm text-muted-foreground">Заказы пока недоступны.</p>
+  if (account === null) return null
+  const role = isCreator ? parseOrderRole(requested, true) : "BUYER"
+
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-2xl font-semibold">Заказы</h2>
+      {isCreator ? (
+        <nav aria-label="Чьи заказы" className="flex gap-1 border-b border-border">
+          {(["CREATOR", "BUYER"] as const).map((option) => (
+            <Link key={option} href={href(option, state)} className={sectionTabClass(option === role)} aria-current={option === role ? "page" : undefined}>
+              {ROLE_TABS[option]}
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      <nav aria-label="Состояние заказов" className="flex gap-2">
+        {(["ACTIVE", "CLOSED"] as const).map((option) => (
+          <Button key={option} asChild size="sm" variant={option === state ? "default" : "outline"}>
+            <Link href={href(role, option)} aria-current={option === state ? "page" : undefined}>
+              {LIST_TABS[option]}
+            </Link>
+          </Button>
+        ))}
+      </nav>
+      <OrderPages key={`${role}-${state}`} role={role} state={state} />
+      <OrderHints />
+    </section>
+  )
+}

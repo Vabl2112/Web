@@ -41,11 +41,12 @@ interface AccountLink {
 
 /**
  * The links of the account menu: a master opens the cabinet with the showcase, a buyer the subscriptions and the way to become a master;
- * the administration only for an administrator (the API checks it again).
+ * the orders while they are on; the administration only for an administrator (the API checks it again).
  */
-export function accountLinks(isAdmin: boolean, isCreator: boolean, messaging: boolean): AccountLink[] {
+export function accountLinks(isAdmin: boolean, isCreator: boolean, messaging: boolean, orders = false): AccountLink[] {
   return [
     isCreator ? { href: "/cabinet", label: "Кабинет" } : { href: "/cabinet/subscriptions", label: "Подписки" },
+    ...(orders ? [{ href: "/cabinet/orders", label: "Заказы" }] : []),
     ...(messaging ? [{ label: "Сообщения" }] : []),
     { href: "/cabinet/account", label: "Настройки" },
     ...(isCreator ? [] : [{ href: "/cabinet", label: "Стать мастером" }]),
@@ -73,9 +74,9 @@ export function Header() {
   const [isOpen, setIsOpen] = useState(false)
   const router = useRouter()
   const { account, isLoading, isAdmin, isCreator, signOut } = useSession()
-  const { messaging } = useFeatures()
+  const { messaging, orders } = useFeatures()
   const chat = useChat()
-  const links = accountLinks(isAdmin, isCreator, messaging)
+  const links = accountLinks(isAdmin, isCreator, messaging, orders)
   const sections = account !== null ? [FEED_LINK, ...navLinks] : navLinks
 
   const leave = async () => {

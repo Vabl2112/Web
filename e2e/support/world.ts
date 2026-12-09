@@ -199,3 +199,11 @@ export async function siteFeedbackIsOn(): Promise<boolean> {
   await anonymous.dispose()
   return versions.features.siteFeedback === true
 }
+
+/** Whether the backend that runs has the orders switched on (`features.orders`, ADR 0029). */
+export async function ordersAreOn(): Promise<boolean> {
+  const anonymous = await Api.anonymous()
+  const versions = await anonymous.ok<{ features: { orders?: boolean } }>(anonymous.get("/meta/client-versions"))
+  await anonymous.dispose()
+  return versions.features.orders === true
+}
