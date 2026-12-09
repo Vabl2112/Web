@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { BuyerRating } from "@/components/orders/buyer-rating"
 import { OrderSteps } from "@/components/orders/order-steps"
 import { Badge } from "@/components/ui/badge"
 import { formatPrice } from "@/lib/format"
@@ -40,7 +41,10 @@ interface OrderSummaryProps {
   compact?: boolean
 }
 
-/** An order in a list, in the strip of a chat or at the top of its card: who, what, the terms, what it waits for, and the caller's steps. */
+/**
+ * An order in a list or in the strip of a chat: who, what, the terms, what it waits for, the rating of the buyer for the master, and the
+ * caller's steps.
+ */
 export function OrderSummary({ order, href, onNavigate, compact = false }: OrderSummaryProps) {
   const title = order.listing?.title ?? (order.initiator === "BUYER" ? "Запрос заказа" : "Предложение заказа")
   const waiting = waitingText(order)
@@ -65,6 +69,7 @@ export function OrderSummary({ order, href, onNavigate, compact = false }: Order
       </p>
       {compact ? null : <p className="line-clamp-3 text-sm break-words whitespace-pre-wrap">{order.text}</p>}
       {waiting ? <p className="text-sm">{waiting}</p> : null}
+      <BuyerRating order={order} />
       <OrderSteps order={order} />
     </article>
   )

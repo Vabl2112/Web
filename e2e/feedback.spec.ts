@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { expect, test } from "@playwright/test"
-import { ADMIN, Api, adminApi, messagingIsOn, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
+import { ADMIN, Api, adminApi, messagingIsOn, newPerson, ordersAreOn, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // AC-47, AC-48 and AC-49 in the part of the web client: the stars and the feedback, the mark "Проверен", the order by rating.
 test("a person leaves feedback after the creator has answered, the stars show on the page and the list, and an administrator sets the mark (AC-47, AC-48, AC-49)", async ({
@@ -13,18 +13,25 @@ test("a person leaves feedback after the creator has answered, the stars show on
   const buyer = newPerson("buyer")
   await registerConfirmed(buyer)
   const buyerApi = await Api.login(buyer.email, buyer.password)
+  const orders = await ordersAreOn()
 
-  // Without a conversation there is no form, only the way to get one.
+  // Without a conversation (with orders on, without an accepted order: ADR 0029) there is no form, only the way to get one.
   await signIn(page, buyer, `/creators/${creator.creatorId}`)
   await page.getByRole("tab", { name: "Отзывы" }).click()
   await expect(page.getByText("Пока нет отзывов.")).toBeVisible()
-  await expect(page.getByText(/Оставить отзыв можно после переписки с мастером/)).toBeVisible()
+  await expect(page.getByText(orders ? /Оставить отзыв можно после заказа/ : /Оставить отзыв можно после переписки с мастером/)).toBeVisible()
 
-  // The buyer writes and the creator answers (through the API); then the form is there.
-  const conversation = await buyerApi.ok<{ id: string }>(
-    buyerApi.post("/conversations", { creatorId: creator.creatorId, text: "Здравствуйте!", clientMessageId: randomUUID() }),
-  )
-  await creator.api.ok(creator.api.post(`/conversations/${conversation.id}/messages`, { text: "Добрый день!", clientMessageId: randomUUID() }))
+  if (orders) {
+    // The buyer orders and the master accepts (through the API); then the form is there.
+    const order = await buyerApi.ok<{ id: string }>(buyerApi.post("/orders", { creatorId: creator.creatorId, text: "Кружку, пожалуйста." }), 201)
+    await creator.api.ok(creator.api.post(`/orders/${order.id}/accept`, { priceMinor: 250000 }))
+  } else {
+    // The buyer writes and the creator answers (through the API); then the form is there.
+    const conversation = await buyerApi.ok<{ id: string }>(
+      buyerApi.post("/conversations", { creatorId: creator.creatorId, text: "Здравствуйте!", clientMessageId: randomUUID() }),
+    )
+    await creator.api.ok(creator.api.post(`/conversations/${conversation.id}/messages`, { text: "Добрый день!", clientMessageId: randomUUID() }))
+  }
   await page.reload()
   await page.getByRole("tab", { name: "Отзывы" }).click()
   await page.getByRole("button", { name: "Оценка 5 из 5" }).click()

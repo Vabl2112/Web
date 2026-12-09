@@ -1,5 +1,6 @@
 import type { components } from "@/lib/api/schema"
 import { minorOfRubles } from "@/lib/cabinet"
+import { formatAverage, pluralRu } from "@/lib/format"
 
 type Schemas = components["schemas"]
 export type Order = Schemas["Order"]
@@ -162,4 +163,11 @@ export function waitingText(order: Pick<Order, "state" | "actions" | "myRole" | 
 /** The words of the bell for the orders that wait for the person; `null` when none do. */
 export function waitingNotice(count: number): string | null {
   return count > 0 ? `Заказы ждут вашего ответа: ${count}` : null
+}
+
+/** The stars of the buyer from all masters, for a master: "4,5 · 2 оценки", or that there are none yet. */
+export function buyerRatingText(order: Pick<Order, "buyerRating">): string {
+  const rating = order.buyerRating
+  if (!rating) return "Оценок покупателя пока нет"
+  return `Оценка покупателя: ${formatAverage(rating.average)} · ${rating.count} ${pluralRu(rating.count, ["оценка", "оценки", "оценок"])}`
 }
