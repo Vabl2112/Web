@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { useChat } from "@/components/messaging/chat-provider"
+import { BuyerRating } from "@/components/orders/buyer-rating"
 import { OrderHints } from "@/components/orders/order-hints"
 import { OrderStateBadge, orderTermsOf } from "@/components/orders/order-summary"
 import { OrderSteps } from "@/components/orders/order-steps"
@@ -13,7 +14,7 @@ import { counterpartName } from "@/lib/messaging"
 import { formatOrderMoment, historyOf, waitingText } from "@/lib/orders"
 import { useOrder } from "@/lib/orders-hooks"
 
-/** The card of an order (ADR 0029): the state, the other side, the terms, the history of the steps and the caller's steps. */
+/** The card of an order (ADR 0029): the state, the other side, the terms, the history, the rating of the buyer and the caller's steps. */
 export function OrderCard({ id }: { id: string }) {
   const { orders, messaging } = useFeatures()
   const chat = useChat()
@@ -65,6 +66,7 @@ export function OrderCard({ id }: { id: string }) {
       </dl>
       <p className="break-words whitespace-pre-wrap">{order.text}</p>
       {waiting ? <p className="font-medium">{waiting}</p> : null}
+      <BuyerRating order={order} />
       <OrderSteps order={order} size="default" />
       {messaging ? (
         <Button type="button" variant="outline" className="w-fit" onClick={() => chat.open(order.conversationId)}>

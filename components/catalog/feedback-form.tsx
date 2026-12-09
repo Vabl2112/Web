@@ -15,6 +15,7 @@ import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
+import { useFeatures } from "@/lib/features"
 import { cn } from "@/lib/utils"
 
 const MAX_TEXT = 2000
@@ -39,11 +40,12 @@ interface FeedbackFormProps {
 }
 
 /**
- * Where a person leaves their feedback (AC-47). A guest is sent to sign in; a person who has not been answered by this creator is told
- * how to get there; the owner sees nothing; everybody else has the stars and the text, or their feedback with a button to delete it.
+ * Where a person leaves their feedback (AC-47). A guest is sent to sign in; a person who may not leave it yet is told how to get there
+ * (with orders on, an order the master accepted, ADR 0029; otherwise an answer of the master in a conversation); the owner sees nothing; everybody else has the stars and the text, or their feedback with a button to delete it.
  */
 export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
   const { account, isLoading } = useSession()
+  const { orders } = useFeatures()
   const pathname = usePathname()
   const [rating, setRating] = useState(0)
   const [text, setText] = useState("")
@@ -55,11 +57,11 @@ export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
   if (account === null) {
     return (
       <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-        Оставить отзыв можно после переписки с мастером.{" "}
+        {orders ? "Оставить отзыв можно после заказа у мастера." : "Оставить отзыв можно после переписки с мастером."}{" "}
         <Link href={`/login?returnTo=${encodeURIComponent(pathname)}`} className="underline underline-offset-4">
           Войдите
         </Link>
-        , чтобы написать ему.
+        {orders ? ", чтобы заказать." : ", чтобы написать ему."}
       </p>
     )
   }
@@ -86,7 +88,9 @@ export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
   if (!mine.canLeave) {
     return mine.reason === "NO_CONTACT" ? (
       <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-        Оставить отзыв можно после переписки с мастером: напишите ему, и когда он ответит, здесь появится форма.
+        {orders
+          ? "Оставить отзыв можно после заказа, который мастер принял в работу: нажмите «Заказать» на позиции или «Оформить заказ» в переписке."
+          : "Оставить отзыв можно после переписки с мастером: напишите ему, и когда он ответит, здесь появится форма."}
       </p>
     ) : null
   }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
   type Order,
   actionLabel,
+  buyerRatingText,
   dateOrNothing,
   formatOrderDate,
   historyOf,
@@ -99,5 +100,11 @@ describe("orders", () => {
     expect(waitingText({ ...order, state: "COMPLETED", actions: [] })).toBeNull()
     expect(waitingNotice(0)).toBeNull()
     expect(waitingNotice(2)).toBe("Заказы ждут вашего ответа: 2")
+  })
+
+  it("tells the master the stars of the buyer", () => {
+    expect(buyerRatingText({})).toBe("Оценок покупателя пока нет")
+    expect(buyerRatingText({ buyerRating: { average: 4.5, count: 2 } })).toBe("Оценка покупателя: 4,5 · 2 оценки")
+    expect(buyerRatingText({ buyerRating: { average: 5, count: 1 } })).toBe("Оценка покупателя: 5,0 · 1 оценка")
   })
 })

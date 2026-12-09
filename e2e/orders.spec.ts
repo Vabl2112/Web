@@ -3,7 +3,7 @@ import { newPerson, ordersAreOn, prepareCreator, registerConfirmed, signIn } fro
 
 // ADR 0029 in the part of the web client: a buyer orders a listing, the master accepts with a price and marks it ready, the buyer
 // confirms. Two browsers, as two people.
-test("a buyer orders a listing, the master accepts it with a price and marks it ready, the buyer confirms (ADR 0029)", async ({ browser }) => {
+test("a buyer orders a listing, the master accepts it with a price, rates the buyer and marks it ready, the buyer confirms (ADR 0029)", async ({ browser }) => {
   test.skip(!(await ordersAreOn()), "orders are off in this backend")
   const creator = await prepareCreator("seller", { publish: true })
   const buyer = newPerson("orderer")
@@ -38,6 +38,10 @@ test("a buyer orders a listing, the master accepts it with a price and marks it 
   await accept.getByRole("button", { name: "Принять" }).click()
   await expect(order).toContainText("В работе")
   await expect(order).toContainText(/3[\s  ]500/)
+  // Only the master rates the buyer, once the order is accepted (ADR 0029).
+  await expect(order).toContainText("Оценок покупателя пока нет")
+  await order.getByRole("button", { name: "Оценить покупателя на 4 из 5" }).click()
+  await expect(order).toContainText("Оценка покупателя: 4,0 · 1 оценка")
   await order.getByRole("button", { name: "Готово" }).click()
   await expect(order).toContainText("Готов")
 
@@ -49,6 +53,7 @@ test("a buyer orders a listing, the master accepts it with a price and marks it 
   await buyerPage.getByRole("button", { name: "Получил" }).click()
   await expect(buyerPage.getByText("Получен").first()).toBeVisible()
   await expect(buyerPage.getByRole("region", { name: "История заказа" })).toContainText("Принят в работу")
+  await expect(buyerPage.getByText(/Оценк[аи] покупател/)).toHaveCount(0)
   await buyerPage.goto("/cabinet/orders?state=CLOSED")
   await expect(buyerPage.getByRole("article").filter({ hasText: creator.displayName })).toContainText("Получен")
 })
