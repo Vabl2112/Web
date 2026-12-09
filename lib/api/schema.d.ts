@@ -79,7 +79,7 @@ export interface paths {
         put?: never;
         /**
          * Confirm the e-mail address of the signed-in user with the code of the mail
-         * @description The confirmation e-mail carries a 6-digit code besides the link (ADR 0027); both live 24 hours and either confirms the address. A wrong, used or expired code answers `422 CODE_INVALID`; at most 10 wrong codes per account in 24 hours, then `429`.
+         * @description The confirmation e-mail carries a 6-digit code besides the link (ADR 0027); both live 24 hours and either confirms the address. A newer mail replaces the code of the earlier ones, their links keep working. A wrong, used, replaced or expired code answers `422 CODE_INVALID`; at most 10 wrong codes per account in 24 hours, then `429`.
          */
         post: operations["verifyEmailCode"];
         delete?: never;
