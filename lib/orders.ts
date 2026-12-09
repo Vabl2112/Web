@@ -1,0 +1,165 @@
+import type { components } from "@/lib/api/schema"
+import { minorOfRubles } from "@/lib/cabinet"
+
+type Schemas = components["schemas"]
+export type Order = Schemas["Order"]
+export type OrderState = Schemas["OrderState"]
+export type OrderAction = Schemas["OrderAction"]
+export type OrderListState = Schemas["OrderListState"]
+export type OrderRole = Schemas["ConversationRole"]
+
+/** The wishes or terms of an order are up to 2000 characters, the reason of a refusal or a cancellation up to 500 (ADR 0029). */
+export const MAX_ORDER_TEXT = 2000
+export const MAX_ORDER_REASON = 500
+/** The cabinet reads the orders by pages of this size; the strip of a chat shows the newest of the pair. */
+export const ORDER_PAGE = 20
+
+export const STATE_LABELS: Record<OrderState, string> = {
+  REQUESTED: "Ждёт ответа",
+  ACCEPTED: "В работе",
+  READY: "Готов",
+  COMPLETED: "Получен",
+  DECLINED: "Отклонён",
+  CANCELLED: "Отменён",
+  EXPIRED: "Без ответа",
+}
+
+export const ROLE_TABS: Record<OrderRole, string> = { BUYER: "Я заказал", CREATOR: "Мне заказали" }
+export const LIST_TABS: Record<OrderListState, string> = { ACTIVE: "Активные", CLOSED: "Завершённые" }
+
+/**
+ * The short tips about buying and selling (ADR 0029): the platform only records the agreement. Shown on the form of an order and on its
+ * card.
+ */
+export const ORDER_HINTS: readonly string[] = [
+  "Оплату и доставку вы договариваетесь с мастером напрямую: платформа деньги не принимает.",
+  "Фиксируйте договорённость в заказе: цену, срок и что именно делается.",
+  "Если что-то пошло не так, пожалуйтесь на переписку: администраторы разберутся.",
+]
+
+/** The words on the button of a step. The author of a waiting order withdraws it; an accepted order is cancelled. */
+export function actionLabel(action: OrderAction, order: Pick<Order, "state">): string {
+  switch (action) {
+    case "ACCEPT":
+      return "Принять"
+    case "DECLINE":
+      return "Отклонить"
+    case "MARK_READY":
+      return "Готово"
+    case "COMPLETE":
+      return "Получил"
+    default:
+      return order.state === "REQUESTED" ? "Отозвать" : "Отменить"
+  }
+}
+
+/** What a step asks before it is sent: a price (and a date) to accept a request, a reason to refuse or to cancel. */
+export type StepForm = "none" | "price" | "reason" | "required-reason"
+
+export function stepFormOf(action: OrderAction, order: Pick<Order, "state" | "initiator" | "myRole">): StepForm {
+  if (action === "ACCEPT") return order.myRole === "CREATOR" && order.initiator === "BUYER" ? "price" : "none"
+  if (action === "DECLINE") return "reason"
+  if (action === "CANCEL") return order.state === "REQUESTED" ? "none" : "required-reason"
+  return "none"
+}
+
+/** The role of the list from the address of the page: a master lands on what was ordered from them, a buyer on what they ordered. */
+export function parseOrderRole(value: string | undefined, isCreator: boolean): OrderRole {
+  if (value === "BUYER" || value === "CREATOR") return value
+  return isCreator ? "CREATOR" : "BUYER"
+}
+
+export function parseOrderListState(value: string | undefined): OrderListState {
+  return value === "CLOSED" ? "CLOSED" : "ACTIVE"
+}
+
+/** What is wrong with the wishes or the terms before they are sent, or `null`. */
+export function orderTextProblem(text: string): string | null {
+  if (!text.trim()) return "Опишите, что нужно сделать."
+  if (text.length > MAX_ORDER_TEXT) return `Текст длиннее ${MAX_ORDER_TEXT} символов.`
+  return null
+}
+
+/** The price typed in rubles as kopecks, or the words of the problem: a price is required here (the master names it). */
+export function requiredPrice(text: string): { minor: number } | { problem: string } {
+  const minor = minorOfRubles(text)
+  if (minor === undefined) return { problem: "Укажите цену." }
+  if (minor === null) return { problem: "Цена — число рублей, например 1500 или 1500,50." }
+  return { minor }
+}
+
+/** A date of the form as the API takes it (`YYYY-MM-DD`), or nothing for an empty field. */
+export function dateOrNothing(value: string): string | undefined {
+  return value.trim() === "" ? undefined : value
+}
+
+/** What is wrong with the reason before it is sent, or `null`. */
+export function reasonProblem(reason: string, required: boolean): string | null {
+  if (required && !reason.trim()) return "Укажите причину."
+  if (reason.length > MAX_ORDER_REASON) return `Причина длиннее ${MAX_ORDER_REASON} символов.`
+  return null
+}
+
+/** The body of a refusal or a cancellation: the reason trimmed and only when there is one. */
+export function reasonBody(reason: string): { reason?: string } {
+  const trimmed = reason.trim()
+  return trimmed ? { reason: trimmed } : {}
+}
+
+const dayFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+const momentFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+
+/** A calendar date of the contract (`2026-12-20`) in words, read as a date and not as a moment, so no time zone moves it. */
+export function formatOrderDate(date: string): string {
+  return dayFormat.format(new Date(`${date}T00:00:00Z`))
+}
+
+export function formatOrderMoment(iso: string): string {
+  return momentFormat.format(new Date(iso))
+}
+
+function closedBy(order: Pick<Order, "closedBy" | "myRole">): string {
+  if (order.closedBy === "SYSTEM") return "автоматически"
+  if (order.closedBy === undefined) return ""
+  return order.closedBy === order.myRole ? "вами" : order.closedBy === "BUYER" ? "покупателем" : "мастером"
+}
+
+export interface OrderEvent {
+  label: string
+  at: string
+  note?: string
+}
+
+/** The history of an order from its moments: made, accepted, ready, and how it ended (by whom, and why). */
+export function historyOf(order: Order): OrderEvent[] {
+  const events: OrderEvent[] = [{ label: order.initiator === "BUYER" ? "Запрос покупателя" : "Предложение мастера", at: order.createdAt }]
+  if (order.acceptedAt) events.push({ label: "Принят в работу", at: order.acceptedAt })
+  if (order.readyAt) events.push({ label: "Мастер отметил «Готово»", at: order.readyAt })
+  if (order.closedAt) {
+    const who = closedBy(order)
+    events.push({ label: `${STATE_LABELS[order.state]}${who ? ` ${who}` : ""}`, at: order.closedAt, note: order.closeReason })
+  }
+  return events
+}
+
+/** One line about what the order waits for now, from the caller's side; `null` for a closed order. */
+export function waitingText(order: Pick<Order, "state" | "actions" | "myRole" | "autoCloseAt">): string | null {
+  const deadline = order.autoCloseAt ? ` до ${formatOrderMoment(order.autoCloseAt)}` : ""
+  switch (order.state) {
+    case "REQUESTED":
+      return order.actions.includes("ACCEPT") ? `Ждёт вашего ответа${deadline}.` : `Ждёт ответа другой стороны${deadline}.`
+    case "ACCEPTED":
+      return order.myRole === "CREATOR" ? "Отметьте «Готово», когда работа будет сделана." : "Мастер работает над заказом."
+    case "READY":
+      return order.myRole === "BUYER"
+        ? `Подтвердите получение. Без ответа заказ завершится сам${deadline}.`
+        : `Ждёт, когда покупатель подтвердит получение${deadline}.`
+    default:
+      return null
+  }
+}
+
+/** The words of the bell for the orders that wait for the person; `null` when none do. */
+export function waitingNotice(count: number): string | null {
+  return count > 0 ? `Заказы ждут вашего ответа: ${count}` : null
+}

@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EGG API
-  version: 0.1.0
+  version: 0.2.0
   description: |
     REST API of the EGG platform, a marketplace of creative people. This file is the source of truth for the backend and the web client.
 
@@ -31,6 +31,8 @@ tags:
     description: Publication review of creator showcases and content.
   - name: messaging
     description: Asynchronous buyer-creator conversations (behind a feature flag).
+  - name: orders
+    description: Orders between a buyer and a master, without payment (behind a feature flag, ADR 0029).
   - name: admin
     description: Account suspension and pilot metrics.
 security:
@@ -749,7 +751,7 @@ paths:
       summary: Leave feedback on a showcase
       description: |
         The stars (1 to 5) and an optional text. One feedback per person and showcase: a second one answers `409 FEEDBACK_EXISTS` (delete the first and write again).
-        Allowed only for a person who has written to this creator and got an answer, that is a conversation with this showcase in which the creator has replied; for the owner of the showcase and for a person without such a conversation the answer is `403 FEEDBACK_NOT_ALLOWED`.
+        Allowed only for a person who has an order with this showcase that the master accepted at some point (ADR 0029); while orders are off (`Features.orders`), for a person who has written to this creator and got an answer, that is a conversation with this showcase in which the creator has replied; for the owner of the showcase and for a person without such a conversation the answer is `403 FEEDBACK_NOT_ALLOWED`.
         An unknown or unpublished showcase answers `404`; an unconfirmed e-mail `403 EMAIL_NOT_VERIFIED`. The average and the count on the showcase change in the same transaction.
       x-egg-auth: verified
       parameters:
@@ -2877,6 +2879,367 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  # -------------------------------------------------------------- orders
+  /v1/orders:
+    post:
+      tags: [orders]
+      operationId: requestOrder
+      summary: Ask the master of a showcase for an order
+      description: |
+        The buyer asks the master of a public showcase to take an order (ADR 0029). The text also goes to the conversation of the pair as a message, and the conversation is created when there is none. The master names the price and the date when accepting; no money passes through the platform. An unknown or hidden showcase or listing is `404`; one's own showcase is `422 OWN_TARGET`; a request of the caller to the same showcase that still waits for an answer is `409 ORDER_PENDING`; an owner who has deleted the account is `409 COUNTERPART_DELETED`. At most 20 new orders a day per person, and the limits of messages apply (`429`).
+      x-egg-auth: verified
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderRequestInput'
+      responses:
+        '201':
+          description: The order waits for the master.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: A request of the caller to this showcase waits for an answer already, or the owner has deleted the account.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Order pending
+                status: 409
+                code: ORDER_PENDING
+        '422':
+          description: The showcase is the caller's own.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Own target
+                status: 422
+                code: OWN_TARGET
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    get:
+      tags: [orders]
+      operationId: listMyOrders
+      summary: List the orders of the caller
+      description: |
+        `role=BUYER` (the default) lists what the caller has ordered, `CREATOR` what the caller's showcase was asked for (ADR 0029). `state=ACTIVE` (the default) is `REQUESTED`, `ACCEPTED` and `READY`; `CLOSED` is the rest. With `conversationId` the list is the orders of that conversation of the caller in every state, and `role` and `state` are not used; a conversation that is not the caller's is `404`. The newest first.
+      x-egg-auth: user
+      parameters:
+        - name: role
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/ConversationRole'
+        - name: state
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/OrderListState'
+        - name: conversationId
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orders/offers:
+    post:
+      tags: [orders]
+      operationId: offerOrder
+      summary: Offer an order to the other side of a conversation
+      description: |
+        The master offers an order with a price to the buyer of a conversation of the master's showcase (ADR 0029); the buyer accepts or declines it. A conversation that is not the caller's as the master, a showcase that is not public, or a listing that is not a public one of the showcase is `404`; an offer of the caller to this buyer that still waits is `409 ORDER_PENDING`; a buyer who has deleted the account is `409 COUNTERPART_DELETED`. At most 20 new orders a day per person (`429`).
+      x-egg-auth: creator
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderOfferInput'
+      responses:
+        '201':
+          description: The order waits for the buyer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: An offer of the caller to this buyer waits for an answer already, or the buyer has deleted the account.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Order pending
+                status: 409
+                code: ORDER_PENDING
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/orders/counters:
+    get:
+      tags: [orders]
+      operationId: getOrderCounters
+      summary: Count the orders that wait for the caller
+      description: |
+        For the bell (ADR 0029): orders in which it is the caller's turn - to answer a request or an offer of the other side, or, as the buyer, to confirm that a ready order was received.
+      x-egg-auth: user
+      responses:
+        '200':
+          description: The counters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderCounters'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orders/{id}:
+    get:
+      tags: [orders]
+      operationId: getOrder
+      summary: Read an order of the caller
+      description: |
+        Only the two sides of an order read it; for anybody else it does not exist (`404`).
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/orders/{id}/accept:
+    post:
+      tags: [orders]
+      operationId: acceptOrder
+      summary: Accept an order
+      description: |
+        The side that did not start the order accepts it (ADR 0029). The master accepting a request of the buyer gives the price (`priceMinor`, required) and may give the date (`dueDate`); the buyer accepts an offer as it is and the body is not read. A step that is not the caller's to take now is `409 ORDER_STATE`.
+      x-egg-auth: verified
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptOrderInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderChanged'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OrderState'
+  /v1/orders/{id}/decline:
+    post:
+      tags: [orders]
+      operationId: declineOrder
+      summary: Decline an order
+      description: |
+        The side that did not start the order declines it, with a reason if it likes (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
+      x-egg-auth: verified
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderReasonInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderChanged'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OrderState'
+  /v1/orders/{id}/cancel:
+    post:
+      tags: [orders]
+      operationId: cancelOrder
+      summary: Cancel an order
+      description: |
+        The side that started a request or an offer withdraws it while it waits; after it was accepted either side cancels it, and then the reason is required (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
+      x-egg-auth: verified
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderReasonInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderChanged'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OrderState'
+  /v1/orders/{id}/ready:
+    post:
+      tags: [orders]
+      operationId: markOrderReady
+      summary: Mark an accepted order as ready
+      description: |
+        The master says the work is done or the goods are handed over (ADR 0029); the buyer then confirms, or the order completes itself after 14 days. A step that is not the caller's to take now is `409 ORDER_STATE`.
+      x-egg-auth: verified
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderChanged'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OrderState'
+  /v1/orders/{id}/buyer-rating:
+    put:
+      tags: [orders]
+      operationId: rateBuyer
+      summary: Rate the buyer of an order
+      description: |
+        The master of an order that was accepted at some point gives its buyer 1 to 5 stars (ADR 0029). One rating per showcase and buyer: a new one replaces it, whichever order of the pair it was given on. Only masters see the ratings of buyers (`Order.buyerRating`, `Order.myBuyerRating`). The buyer, or an order that was never accepted, is `409 ORDER_STATE`.
+      x-egg-auth: verified
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/OrderId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuyerRatingInput'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderChanged'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OrderState'
+    delete:
+      tags: [orders]
+      operationId: removeBuyerRating
+      summary: Take back the rating of the buyer of an order
+      description: |
+        The master takes back the stars the showcase gave this buyer (ADR 0029); repeating it changes nothing. The buyer is `409 ORDER_STATE`. An administrator may take back any rating (audit `DELETE_BUYER_RATING`) and gets the order as its master sees it; to anybody else the order does not exist (`404`).
+      x-egg-auth: verified
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderChanged'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OrderState'
+  /v1/orders/{id}/complete:
+    post:
+      tags: [orders]
+      operationId: completeOrder
+      summary: Confirm that a ready order was received
+      description: |
+        The buyer confirms a ready order, and it is completed (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
+      x-egg-auth: verified
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/OrderId'
+      responses:
+        '200':
+          $ref: '#/components/responses/OrderChanged'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/OrderState'
 components:
   securitySchemes:
     cookieAuth:
@@ -3020,6 +3383,14 @@ components:
       in: path
       required: true
       description: Conversation id.
+      schema:
+        type: string
+        format: uuid
+    OrderId:
+      name: id
+      in: path
+      required: true
+      description: Order id.
       schema:
         type: string
         format: uuid
@@ -3199,6 +3570,22 @@ components:
             code: SERVICE_BUSY
     NotModified:
       description: The representation has not changed since the `If-None-Match` validator.
+    OrderChanged:
+      description: The order after the step.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Order'
+    OrderState:
+      description: The step is not the caller's to take in the present state of the order (or the other side has just taken one).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+          example:
+            title: Order state
+            status: 409
+            code: ORDER_STATE
   examples:
     CreatorSummaryPage:
       summary: A page with one showcase
@@ -3415,6 +3802,7 @@ components:
         features:
           messaging: false
           siteFeedback: false
+          orders: false
     ClientVersionsByPlatform:
       type: object
       required: [web, android]
@@ -3435,7 +3823,7 @@ components:
           description: Newest known build in the same notation.
     Features:
       type: object
-      required: [messaging, siteFeedback]
+      required: [messaging, siteFeedback, orders]
       properties:
         messaging:
           type: boolean
@@ -3443,6 +3831,9 @@ components:
         siteFeedback:
           type: boolean
           description: Whether `sendSiteFeedback` is enabled (the button of feedback about the beta, ADR 0026); when false it answers `404`.
+        orders:
+          type: boolean
+          description: Whether orders are enabled (ADR 0029); when false every `orders` operation answers `404`.
     Role:
       type: string
       enum: [BUYER, CREATOR, ADMIN]
@@ -3590,7 +3981,7 @@ components:
     EmailCategory:
       type: string
       description: Category of an e-mail the user can switch off.
-      enum: [NEW_MESSAGE]
+      enum: [NEW_MESSAGE, ORDER_UPDATE]
     NotificationSettings:
       type: object
       required: [newMessage]
@@ -3598,8 +3989,12 @@ components:
         newMessage:
           type: boolean
           description: E-mail about a new unread message (at most one per conversation per 15 minutes, without the message text).
+        orderUpdates:
+          type: boolean
+          description: E-mail about the steps of one's orders (ADR 0029). Always in a response; omitted in a request keeps the present value.
       example:
         newMessage: true
+        orderUpdates: true
     UnsubscribeForm:
       type: object
       required: [List-Unsubscribe]
@@ -4010,7 +4405,7 @@ components:
     MyFeedbackReason:
       type: string
       enum: [OWN_SHOWCASE, NO_CONTACT]
-      description: Why a person may not leave feedback, when there is none of theirs yet (`NO_CONTACT` means no conversation with this creator in which the creator has replied).
+      description: Why a person may not leave feedback, when there is none of theirs yet. `NO_CONTACT` means no order with this showcase that the master accepted (ADR 0029); while orders are off (`Features.orders`), no conversation with this creator in which the creator has replied.
     MyFeedback:
       type: object
       required: [canLeave]
@@ -5654,3 +6049,248 @@ components:
       example:
         unreadConversations: 1
         unreadMessages: 2
+    OrderState:
+      type: string
+      description: |
+        `REQUESTED` waits for the side that did not start it; `ACCEPTED` is in work; `READY` is done by the master and waits for the buyer; `COMPLETED`, `DECLINED`, `CANCELLED` and `EXPIRED` (no answer in 7 days) are closed.
+      enum: [REQUESTED, ACCEPTED, READY, COMPLETED, DECLINED, CANCELLED, EXPIRED]
+    OrderListState:
+      type: string
+      description: '`ACTIVE` - `REQUESTED`, `ACCEPTED`, `READY`; `CLOSED` - the rest.'
+      enum: [ACTIVE, CLOSED]
+    OrderAction:
+      type: string
+      description: A step the caller may take now.
+      enum: [ACCEPT, DECLINE, CANCEL, MARK_READY, COMPLETE]
+    OrderActor:
+      type: string
+      description: Who closed the order; `SYSTEM` for the 7 days of a request and the 14 days of a ready order.
+      enum: [BUYER, CREATOR, SYSTEM]
+    OrderListing:
+      type: object
+      description: The listing as it was when the order was made; the listing itself may have changed or gone since.
+      required: [id, title, type]
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        type:
+          $ref: '#/components/schemas/ListingType'
+    Order:
+      type: object
+      description: |
+        An order between a buyer and a master (ADR 0029). The platform records it and its steps; payment and delivery are agreed between the two sides.
+      required: [id, state, initiator, myRole, counterpart, creatorId, conversationId, text, currency, createdAt, actions]
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          $ref: '#/components/schemas/OrderState'
+        initiator:
+          $ref: '#/components/schemas/ConversationRole'
+        myRole:
+          $ref: '#/components/schemas/ConversationRole'
+        counterpart:
+          $ref: '#/components/schemas/Participant'
+        creatorId:
+          type: string
+          format: uuid
+          description: The showcase of the order.
+        conversationId:
+          type: string
+          format: uuid
+        listing:
+          $ref: '#/components/schemas/OrderListing'
+        text:
+          type: string
+          description: The wishes of the buyer or the terms of the master's offer.
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The agreed price in minor units (kopecks); omitted while a request of the buyer waits for the master.
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: RUB
+        wantedBy:
+          type: string
+          format: date
+          description: The date the buyer would like it by.
+        dueDate:
+          type: string
+          format: date
+          description: The date the master has promised.
+        createdAt:
+          type: string
+          format: date-time
+        acceptedAt:
+          type: string
+          format: date-time
+        readyAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+        closedBy:
+          $ref: '#/components/schemas/OrderActor'
+        closeReason:
+          type: string
+        autoCloseAt:
+          type: string
+          format: date-time
+          description: When a waiting request expires or a ready order completes itself; omitted in the other states.
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderAction'
+        buyerRating:
+          $ref: '#/components/schemas/BuyerRating'
+        myBuyerRating:
+          type: integer
+          minimum: 1
+          maximum: 5
+          description: The stars the caller's showcase gave this buyer. Like `buyerRating`, only for the master (`myRole = CREATOR`), and omitted while there are none.
+      example:
+        id: 0192f1c6-9999-7000-8000-000000000009
+        state: ACCEPTED
+        initiator: BUYER
+        myRole: BUYER
+        counterpart:
+          name: Anna Ceramics
+          creatorId: 0192f1c6-2a7e-7d3a-9d6c-5b1f3a0c4e11
+          deleted: false
+        creatorId: 0192f1c6-2a7e-7d3a-9d6c-5b1f3a0c4e11
+        conversationId: 0192f1c6-8888-7000-8000-000000000008
+        listing:
+          id: 0192f1c6-3333-7000-8000-000000000003
+          title: Handmade mug
+          type: MADE_TO_ORDER
+        text: Two mugs in blue, please.
+        priceMinor: 500000
+        currency: RUB
+        dueDate: '2026-12-20'
+        createdAt: '2026-12-08T10:00:00Z'
+        acceptedAt: '2026-12-08T12:00:00Z'
+        actions: [CANCEL]
+    OrderPage:
+      allOf:
+        - $ref: '#/components/schemas/CursorPage'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/Order'
+    BuyerRating:
+      type: object
+      description: The stars masters gave a buyer after their orders (ADR 0029). Only masters see it.
+      required: [average, count]
+      properties:
+        average:
+          type: number
+          format: double
+          minimum: 1
+          maximum: 5
+          description: The average of the stars, rounded to one decimal place.
+        count:
+          type: integer
+          minimum: 1
+          description: The number of showcases that rated the buyer.
+    BuyerRatingInput:
+      type: object
+      required: [stars]
+      properties:
+        stars:
+          type: integer
+          minimum: 1
+          maximum: 5
+      example:
+        stars: 5
+    OrderRequestInput:
+      type: object
+      required: [creatorId, text]
+      properties:
+        creatorId:
+          type: string
+          format: uuid
+        listingId:
+          type: string
+          format: uuid
+          description: A public listing of the showcase.
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        wantedBy:
+          type: string
+          format: date
+      example:
+        creatorId: 0192f1c6-2a7e-7d3a-9d6c-5b1f3a0c4e11
+        listingId: 0192f1c6-3333-7000-8000-000000000003
+        text: Two mugs in blue, please.
+    OrderOfferInput:
+      type: object
+      required: [conversationId, text, priceMinor]
+      properties:
+        conversationId:
+          type: string
+          format: uuid
+        listingId:
+          type: string
+          format: uuid
+          description: A public listing of the master's showcase.
+        text:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 100000000000
+        dueDate:
+          type: string
+          format: date
+      example:
+        conversationId: 0192f1c6-8888-7000-8000-000000000008
+        text: Two blue mugs, 0.3 l each, delivery by post.
+        priceMinor: 500000
+        dueDate: '2026-12-20'
+    AcceptOrderInput:
+      type: object
+      properties:
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 100000000000
+        dueDate:
+          type: string
+          format: date
+      example:
+        priceMinor: 500000
+        dueDate: '2026-12-20'
+    OrderReasonInput:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 500
+      example:
+        reason: The clay I need is out of stock.
+    OrderCounters:
+      type: object
+      required: [waitingForMe]
+      properties:
+        waitingForMe:
+          type: integer
+          format: int32
+          minimum: 0
+      example:
+        waitingForMe: 1

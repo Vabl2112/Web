@@ -433,7 +433,7 @@ export interface paths {
         /**
          * Leave feedback on a showcase
          * @description The stars (1 to 5) and an optional text. One feedback per person and showcase: a second one answers `409 FEEDBACK_EXISTS` (delete the first and write again).
-         *     Allowed only for a person who has written to this creator and got an answer, that is a conversation with this showcase in which the creator has replied; for the owner of the showcase and for a person without such a conversation the answer is `403 FEEDBACK_NOT_ALLOWED`.
+         *     Allowed only for a person who has an order with this showcase that the master accepted at some point (ADR 0029); while orders are off (`Features.orders`), for a person who has written to this creator and got an answer, that is a conversation with this showcase in which the creator has replied; for the owner of the showcase and for a person without such a conversation the answer is `403 FEEDBACK_NOT_ALLOWED`.
          *     An unknown or unpublished showcase answers `404`; an unconfirmed e-mail `403 EMAIL_NOT_VERIFIED`. The average and the count on the showcase change in the same transaction.
          */
         post: operations["leaveCreatorFeedback"];
@@ -1537,6 +1537,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the orders of the caller
+         * @description `role=BUYER` (the default) lists what the caller has ordered, `CREATOR` what the caller's showcase was asked for (ADR 0029). `state=ACTIVE` (the default) is `REQUESTED`, `ACCEPTED` and `READY`; `CLOSED` is the rest. With `conversationId` the list is the orders of that conversation of the caller in every state, and `role` and `state` are not used; a conversation that is not the caller's is `404`. The newest first.
+         */
+        get: operations["listMyOrders"];
+        put?: never;
+        /**
+         * Ask the master of a showcase for an order
+         * @description The buyer asks the master of a public showcase to take an order (ADR 0029). The text also goes to the conversation of the pair as a message, and the conversation is created when there is none. The master names the price and the date when accepting; no money passes through the platform. An unknown or hidden showcase or listing is `404`; one's own showcase is `422 OWN_TARGET`; a request of the caller to the same showcase that still waits for an answer is `409 ORDER_PENDING`; an owner who has deleted the account is `409 COUNTERPART_DELETED`. At most 20 new orders a day per person, and the limits of messages apply (`429`).
+         */
+        post: operations["requestOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Offer an order to the other side of a conversation
+         * @description The master offers an order with a price to the buyer of a conversation of the master's showcase (ADR 0029); the buyer accepts or declines it. A conversation that is not the caller's as the master, a showcase that is not public, or a listing that is not a public one of the showcase is `404`; an offer of the caller to this buyer that still waits is `409 ORDER_PENDING`; a buyer who has deleted the account is `409 COUNTERPART_DELETED`. At most 20 new orders a day per person (`429`).
+         */
+        post: operations["offerOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/counters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count the orders that wait for the caller
+         * @description For the bell (ADR 0029): orders in which it is the caller's turn - to answer a request or an offer of the other side, or, as the buyer, to confirm that a ready order was received.
+         */
+        get: operations["getOrderCounters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an order of the caller
+         * @description Only the two sides of an order read it; for anybody else it does not exist (`404`).
+         */
+        get: operations["getOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an order
+         * @description The side that did not start the order accepts it (ADR 0029). The master accepting a request of the buyer gives the price (`priceMinor`, required) and may give the date (`dueDate`); the buyer accepts an offer as it is and the body is not read. A step that is not the caller's to take now is `409 ORDER_STATE`.
+         */
+        post: operations["acceptOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decline an order
+         * @description The side that did not start the order declines it, with a reason if it likes (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
+         */
+        post: operations["declineOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel an order
+         * @description The side that started a request or an offer withdraws it while it waits; after it was accepted either side cancels it, and then the reason is required (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
+         */
+        post: operations["cancelOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark an accepted order as ready
+         * @description The master says the work is done or the goods are handed over (ADR 0029); the buyer then confirms, or the order completes itself after 14 days. A step that is not the caller's to take now is `409 ORDER_STATE`.
+         */
+        post: operations["markOrderReady"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/buyer-rating": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rate the buyer of an order
+         * @description The master of an order that was accepted at some point gives its buyer 1 to 5 stars (ADR 0029). One rating per showcase and buyer: a new one replaces it, whichever order of the pair it was given on. Only masters see the ratings of buyers (`Order.buyerRating`, `Order.myBuyerRating`). The buyer, or an order that was never accepted, is `409 ORDER_STATE`.
+         */
+        put: operations["rateBuyer"];
+        post?: never;
+        /**
+         * Take back the rating of the buyer of an order
+         * @description The master takes back the stars the showcase gave this buyer (ADR 0029); repeating it changes nothing. The buyer is `409 ORDER_STATE`. An administrator may take back any rating (audit `DELETE_BUYER_RATING`) and gets the order as its master sees it; to anybody else the order does not exist (`404`).
+         */
+        delete: operations["removeBuyerRating"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/orders/{id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm that a ready order was received
+         * @description The buyer confirms a ready order, and it is completed (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
+         */
+        post: operations["completeOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1607,7 +1815,8 @@ export interface components {
          *       },
          *       "features": {
          *         "messaging": false,
-         *         "siteFeedback": false
+         *         "siteFeedback": false,
+         *         "orders": false
          *       }
          *     }
          */
@@ -1635,6 +1844,8 @@ export interface components {
             messaging: boolean;
             /** @description Whether `sendSiteFeedback` is enabled (the button of feedback about the beta, ADR 0026); when false it answers `404`. */
             siteFeedback: boolean;
+            /** @description Whether orders are enabled (ADR 0029); when false every `orders` operation answers `404`. */
+            orders: boolean;
         };
         /** @enum {string} */
         Role: "BUYER" | "CREATOR" | "ADMIN";
@@ -1754,15 +1965,18 @@ export interface components {
          * @description Category of an e-mail the user can switch off.
          * @enum {string}
          */
-        EmailCategory: "NEW_MESSAGE";
+        EmailCategory: "NEW_MESSAGE" | "ORDER_UPDATE";
         /**
          * @example {
-         *       "newMessage": true
+         *       "newMessage": true,
+         *       "orderUpdates": true
          *     }
          */
         NotificationSettings: {
             /** @description E-mail about a new unread message (at most one per conversation per 15 minutes, without the message text). */
             newMessage: boolean;
+            /** @description E-mail about the steps of one's orders (ADR 0029). Always in a response; omitted in a request keeps the present value. */
+            orderUpdates?: boolean;
         };
         UnsubscribeForm: {
             /** @enum {string} */
@@ -2020,7 +2234,7 @@ export interface components {
             items: components["schemas"]["Feedback"][];
         };
         /**
-         * @description Why a person may not leave feedback, when there is none of theirs yet (`NO_CONTACT` means no conversation with this creator in which the creator has replied).
+         * @description Why a person may not leave feedback, when there is none of theirs yet. `NO_CONTACT` means no order with this showcase that the master accepted (ADR 0029); while orders are off (`Features.orders`), no conversation with this creator in which the creator has replied.
          * @enum {string}
          */
         MyFeedbackReason: "OWN_SHOWCASE" | "NO_CONTACT";
@@ -3239,6 +3453,208 @@ export interface components {
             /** Format: int32 */
             unreadMessages: number;
         };
+        /**
+         * @description `REQUESTED` waits for the side that did not start it; `ACCEPTED` is in work; `READY` is done by the master and waits for the buyer; `COMPLETED`, `DECLINED`, `CANCELLED` and `EXPIRED` (no answer in 7 days) are closed.
+         * @enum {string}
+         */
+        OrderState: "REQUESTED" | "ACCEPTED" | "READY" | "COMPLETED" | "DECLINED" | "CANCELLED" | "EXPIRED";
+        /**
+         * @description `ACTIVE` - `REQUESTED`, `ACCEPTED`, `READY`; `CLOSED` - the rest.
+         * @enum {string}
+         */
+        OrderListState: "ACTIVE" | "CLOSED";
+        /**
+         * @description A step the caller may take now.
+         * @enum {string}
+         */
+        OrderAction: "ACCEPT" | "DECLINE" | "CANCEL" | "MARK_READY" | "COMPLETE";
+        /**
+         * @description Who closed the order; `SYSTEM` for the 7 days of a request and the 14 days of a ready order.
+         * @enum {string}
+         */
+        OrderActor: "BUYER" | "CREATOR" | "SYSTEM";
+        /** @description The listing as it was when the order was made; the listing itself may have changed or gone since. */
+        OrderListing: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            type: components["schemas"]["ListingType"];
+        };
+        /**
+         * @description An order between a buyer and a master (ADR 0029). The platform records it and its steps; payment and delivery are agreed between the two sides.
+         * @example {
+         *       "id": "0192f1c6-9999-7000-8000-000000000009",
+         *       "state": "ACCEPTED",
+         *       "initiator": "BUYER",
+         *       "myRole": "BUYER",
+         *       "counterpart": {
+         *         "name": "Anna Ceramics",
+         *         "creatorId": "0192f1c6-2a7e-7d3a-9d6c-5b1f3a0c4e11",
+         *         "deleted": false
+         *       },
+         *       "creatorId": "0192f1c6-2a7e-7d3a-9d6c-5b1f3a0c4e11",
+         *       "conversationId": "0192f1c6-8888-7000-8000-000000000008",
+         *       "listing": {
+         *         "id": "0192f1c6-3333-7000-8000-000000000003",
+         *         "title": "Handmade mug",
+         *         "type": "MADE_TO_ORDER"
+         *       },
+         *       "text": "Two mugs in blue, please.",
+         *       "priceMinor": 500000,
+         *       "currency": "RUB",
+         *       "dueDate": "2026-12-20",
+         *       "createdAt": "2026-12-08T10:00:00Z",
+         *       "acceptedAt": "2026-12-08T12:00:00Z",
+         *       "actions": [
+         *         "CANCEL"
+         *       ]
+         *     }
+         */
+        Order: {
+            /** Format: uuid */
+            id: string;
+            state: components["schemas"]["OrderState"];
+            initiator: components["schemas"]["ConversationRole"];
+            myRole: components["schemas"]["ConversationRole"];
+            counterpart: components["schemas"]["Participant"];
+            /**
+             * Format: uuid
+             * @description The showcase of the order.
+             */
+            creatorId: string;
+            /** Format: uuid */
+            conversationId: string;
+            listing?: components["schemas"]["OrderListing"];
+            /** @description The wishes of the buyer or the terms of the master's offer. */
+            text: string;
+            /**
+             * Format: int64
+             * @description The agreed price in minor units (kopecks); omitted while a request of the buyer waits for the master.
+             */
+            priceMinor?: number;
+            /** @example RUB */
+            currency: string;
+            /**
+             * Format: date
+             * @description The date the buyer would like it by.
+             */
+            wantedBy?: string;
+            /**
+             * Format: date
+             * @description The date the master has promised.
+             */
+            dueDate?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            acceptedAt?: string;
+            /** Format: date-time */
+            readyAt?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            closedBy?: components["schemas"]["OrderActor"];
+            closeReason?: string;
+            /**
+             * Format: date-time
+             * @description When a waiting request expires or a ready order completes itself; omitted in the other states.
+             */
+            autoCloseAt?: string;
+            actions: components["schemas"]["OrderAction"][];
+            buyerRating?: components["schemas"]["BuyerRating"];
+            /** @description The stars the caller's showcase gave this buyer. Like `buyerRating`, only for the master (`myRole = CREATOR`), and omitted while there are none. */
+            myBuyerRating?: number;
+        };
+        OrderPage: components["schemas"]["CursorPage"] & {
+            items: components["schemas"]["Order"][];
+        };
+        /** @description The stars masters gave a buyer after their orders (ADR 0029). Only masters see it. */
+        BuyerRating: {
+            /**
+             * Format: double
+             * @description The average of the stars, rounded to one decimal place.
+             */
+            average: number;
+            /** @description The number of showcases that rated the buyer. */
+            count: number;
+        };
+        /**
+         * @example {
+         *       "stars": 5
+         *     }
+         */
+        BuyerRatingInput: {
+            stars: number;
+        };
+        /**
+         * @example {
+         *       "creatorId": "0192f1c6-2a7e-7d3a-9d6c-5b1f3a0c4e11",
+         *       "listingId": "0192f1c6-3333-7000-8000-000000000003",
+         *       "text": "Two mugs in blue, please."
+         *     }
+         */
+        OrderRequestInput: {
+            /** Format: uuid */
+            creatorId: string;
+            /**
+             * Format: uuid
+             * @description A public listing of the showcase.
+             */
+            listingId?: string;
+            text: string;
+            /** Format: date */
+            wantedBy?: string;
+        };
+        /**
+         * @example {
+         *       "conversationId": "0192f1c6-8888-7000-8000-000000000008",
+         *       "text": "Two blue mugs, 0.3 l each, delivery by post.",
+         *       "priceMinor": 500000,
+         *       "dueDate": "2026-12-20"
+         *     }
+         */
+        OrderOfferInput: {
+            /** Format: uuid */
+            conversationId: string;
+            /**
+             * Format: uuid
+             * @description A public listing of the master's showcase.
+             */
+            listingId?: string;
+            text: string;
+            /** Format: int64 */
+            priceMinor: number;
+            /** Format: date */
+            dueDate?: string;
+        };
+        /**
+         * @example {
+         *       "priceMinor": 500000,
+         *       "dueDate": "2026-12-20"
+         *     }
+         */
+        AcceptOrderInput: {
+            /** Format: int64 */
+            priceMinor?: number;
+            /** Format: date */
+            dueDate?: string;
+        };
+        /**
+         * @example {
+         *       "reason": "The clay I need is out of stock."
+         *     }
+         */
+        OrderReasonInput: {
+            reason?: string;
+        };
+        /**
+         * @example {
+         *       "waitingForMe": 1
+         *     }
+         */
+        OrderCounters: {
+            /** Format: int32 */
+            waitingForMe: number;
+        };
     };
     responses: {
         /** @description The request is malformed or failed validation. */
@@ -3467,6 +3883,31 @@ export interface components {
             };
             content?: never;
         };
+        /** @description The order after the step. */
+        OrderChanged: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Order"];
+            };
+        };
+        /** @description The step is not the caller's to take in the present state of the order (or the other side has just taken one). */
+        OrderState: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                /**
+                 * @example {
+                 *       "title": "Order state",
+                 *       "status": 409,
+                 *       "code": "ORDER_STATE"
+                 *     }
+                 */
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
     };
     parameters: {
         /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
@@ -3505,6 +3946,8 @@ export interface components {
         UserId: string;
         /** @description Conversation id. */
         ConversationId: string;
+        /** @description Order id. */
+        OrderId: string;
         /** @description First day of the period (inclusive); defaults to the first day of the month three months before `to`. */
         MetricsFrom: string;
         /** @description Last day of the period (inclusive); defaults to today. */
@@ -6653,6 +7096,370 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyOrders: {
+        parameters: {
+            query?: {
+                role?: components["schemas"]["ConversationRole"];
+                state?: components["schemas"]["OrderListState"];
+                conversationId?: string;
+                /** @description Opaque cursor from `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of orders. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    requestOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderRequestInput"];
+            };
+        };
+        responses: {
+            /** @description The order waits for the master. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description A request of the caller to this showcase waits for an answer already, or the owner has deleted the account. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Order pending",
+                     *       "status": 409,
+                     *       "code": "ORDER_PENDING"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The showcase is the caller's own. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Own target",
+                     *       "status": 422,
+                     *       "code": "OWN_TARGET"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    offerOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderOfferInput"];
+            };
+        };
+        responses: {
+            /** @description The order waits for the buyer. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description An offer of the caller to this buyer waits for an answer already, or the buyer has deleted the account. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Order pending",
+                     *       "status": 409,
+                     *       "code": "ORDER_PENDING"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getOrderCounters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counters. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderCounters"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Order id. */
+                id: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The order. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Order"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    acceptOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Order id. */
+                id: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AcceptOrderInput"];
+            };
+        };
+        responses: {
+            200: components["responses"]["OrderChanged"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["OrderState"];
+        };
+    };
+    declineOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Order id. */
+                id: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OrderReasonInput"];
+            };
+        };
+        responses: {
+            200: components["responses"]["OrderChanged"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["OrderState"];
+        };
+    };
+    cancelOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Order id. */
+                id: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OrderReasonInput"];
+            };
+        };
+        responses: {
+            200: components["responses"]["OrderChanged"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["OrderState"];
+        };
+    };
+    markOrderReady: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Order id. */
+                id: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["OrderChanged"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["OrderState"];
+        };
+    };
+    rateBuyer: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Order id. */
+                id: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BuyerRatingInput"];
+            };
+        };
+        responses: {
+            200: components["responses"]["OrderChanged"];
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["OrderState"];
+        };
+    };
+    removeBuyerRating: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Order id. */
+                id: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["OrderChanged"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["OrderState"];
+        };
+    };
+    completeOrder: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Order id. */
+                id: components["parameters"]["OrderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: components["responses"]["OrderChanged"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["OrderState"];
         };
     };
 }

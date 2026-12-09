@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { ComplaintButton } from "@/components/complaint-button"
 import { MessageComposer } from "@/components/messaging/message-composer"
+import { ChatOrders } from "@/components/orders/chat-orders"
 import { Button } from "@/components/ui/button"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
@@ -124,6 +125,7 @@ function ThreadBody({ conversationId, onBack, onNavigate }: ThreadProps) {
         ) : null}
         {conversation ? <ComplaintButton targetKind="CONVERSATION" targetId={conversationId} iconOnly className="ml-auto shrink-0" /> : null}
       </header>
+      {conversation && !missing && !error ? <ChatOrders conversation={conversation} onNavigate={onNavigate} /> : null}
       <div ref={box} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
         {missing ? <FormAlert message="Диалог не найден, или сообщения сейчас недоступны." /> : null}
         {!missing && error ? <FormAlert message={errorTextOf(error)} /> : null}

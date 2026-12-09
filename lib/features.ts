@@ -7,7 +7,7 @@ import type { components } from "@/lib/api/schema"
 export type Features = components["schemas"]["Features"]
 
 /** While the answer has not come (or failed) every feature counts as off, so no page shows a part that the backend may refuse with `404`. */
-const OFF: Features = { messaging: false, siteFeedback: false }
+const OFF: Features = { messaging: false, siteFeedback: false, orders: false }
 
 /** The feature flags of the deployed backend (`GET /v1/meta/client-versions`), read once and shared by every component. */
 export function useFeatures(): Features {

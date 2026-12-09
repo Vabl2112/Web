@@ -1,0 +1,54 @@
+import { expect, test } from "@playwright/test"
+import { newPerson, ordersAreOn, prepareCreator, registerConfirmed, signIn } from "./support/world"
+
+// ADR 0029 in the part of the web client: a buyer orders a listing, the master accepts with a price and marks it ready, the buyer
+// confirms. Two browsers, as two people.
+test("a buyer orders a listing, the master accepts it with a price and marks it ready, the buyer confirms (ADR 0029)", async ({ browser }) => {
+  test.skip(!(await ordersAreOn()), "orders are off in this backend")
+  const creator = await prepareCreator("seller", { publish: true })
+  const buyer = newPerson("orderer")
+  await registerConfirmed(buyer)
+  const listings = (await (await creator.api.get(`/creators/${creator.creatorId}/listings`)).json()) as { items: { id: string }[] }
+  const listingId = listings.items[0]!.id
+
+  // The buyer orders from the page of the listing; the hints of the deal are on the form; the conversation opens with the order in it.
+  const buyerPage = await (await browser.newContext()).newPage()
+  await signIn(buyerPage, buyer, `/listings/${listingId}`)
+  await buyerPage.getByRole("button", { name: "Заказать" }).click()
+  const form = buyerPage.getByRole("dialog", { name: "Заказать у мастера" })
+  await expect(form.getByText("платформа деньги не принимает", { exact: false })).toBeVisible()
+  await form.getByRole("button", { name: "Отправить запрос" }).click()
+  await expect(form.getByText("Опишите, что нужно сделать.")).toBeVisible()
+  await form.getByLabel("Что нужно сделать").fill("Две кружки в синей глазури.")
+  await form.getByRole("button", { name: "Отправить запрос" }).click()
+  const chat = buyerPage.getByRole("dialog", { name: "Сообщения" })
+  await expect(chat.getByRole("region", { name: "Заказы" })).toContainText("Ждёт ответа другой стороны")
+  await expect(chat.getByText("Две кружки в синей глазури.", { exact: false })).toBeVisible()
+
+  // The master finds it in the cabinet, accepts it with a price and later marks it ready.
+  const creatorPage = await (await browser.newContext()).newPage()
+  await signIn(creatorPage, creator.person, "/cabinet/orders")
+  const order = creatorPage.getByRole("article").filter({ hasText: buyer.name })
+  await expect(order).toContainText("Ждёт вашего ответа")
+  await order.getByRole("button", { name: "Принять" }).click()
+  const accept = creatorPage.getByRole("dialog", { name: "Принять заказ" })
+  await accept.getByRole("button", { name: "Принять" }).click()
+  await expect(accept.getByText("Укажите цену.")).toBeVisible()
+  await accept.getByLabel("Цена, ₽").fill("3500")
+  await accept.getByRole("button", { name: "Принять" }).click()
+  await expect(order).toContainText("В работе")
+  await expect(order).toContainText(/3[\s  ]500/)
+  await order.getByRole("button", { name: "Готово" }).click()
+  await expect(order).toContainText("Готов")
+
+  // The buyer confirms on the card of the order; it moves to the closed ones with its history.
+  await buyerPage.goto("/cabinet/orders")
+  const mine = buyerPage.getByRole("article").filter({ hasText: creator.displayName })
+  await mine.getByRole("link").first().click()
+  await expect(buyerPage).toHaveURL(/\/cabinet\/orders\/[0-9a-f-]+$/)
+  await buyerPage.getByRole("button", { name: "Получил" }).click()
+  await expect(buyerPage.getByText("Получен").first()).toBeVisible()
+  await expect(buyerPage.getByRole("region", { name: "История заказа" })).toContainText("Принят в работу")
+  await buyerPage.goto("/cabinet/orders?state=CLOSED")
+  await expect(buyerPage.getByRole("article").filter({ hasText: creator.displayName })).toContainText("Получен")
+})

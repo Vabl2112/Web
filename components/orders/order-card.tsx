@@ -1,0 +1,93 @@
+"use client"
+
+import Link from "next/link"
+import { FormAlert } from "@/components/auth/form-alert"
+import { useChat } from "@/components/messaging/chat-provider"
+import { OrderHints } from "@/components/orders/order-hints"
+import { OrderStateBadge, orderTermsOf } from "@/components/orders/order-summary"
+import { OrderSteps } from "@/components/orders/order-steps"
+import { Button } from "@/components/ui/button"
+import { errorTextOf } from "@/lib/api/errors"
+import { useFeatures } from "@/lib/features"
+import { counterpartName } from "@/lib/messaging"
+import { formatOrderMoment, historyOf, waitingText } from "@/lib/orders"
+import { useOrder } from "@/lib/orders-hooks"
+
+/** The card of an order (ADR 0029): the state, the other side, the terms, the history of the steps and the caller's steps. */
+export function OrderCard({ id }: { id: string }) {
+  const { orders, messaging } = useFeatures()
+  const chat = useChat()
+  const { data: order, error } = useOrder(orders ? id : null)
+  if (!orders) return <p className="text-sm text-muted-foreground">Заказы пока недоступны.</p>
+  if (error?.status === 404 || error?.status === 400) return <FormAlert message="Заказ не найден." />
+  if (error) return <FormAlert message={errorTextOf(error)} />
+  if (!order) return <p className="text-sm text-muted-foreground">Загружаем…</p>
+
+  const waiting = waitingText(order)
+  const terms = orderTermsOf(order)
+  const other = order.counterpart
+  return (
+    <section className="flex flex-col gap-5">
+      <Link href="/cabinet/orders" className="w-fit text-sm text-muted-foreground underline-offset-4 hover:underline">
+        ← Все заказы
+      </Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 className="text-2xl font-semibold">{order.initiator === "BUYER" ? "Запрос заказа" : "Предложение заказа"}</h2>
+        <OrderStateBadge state={order.state} />
+      </div>
+      <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
+        <dt className="text-muted-foreground">{order.myRole === "BUYER" ? "Мастер" : "Покупатель"}</dt>
+        <dd>
+          {other.creatorId ? (
+            <Link href={`/creators/${other.creatorId}`} className="underline underline-offset-4">
+              {counterpartName(other)}
+            </Link>
+          ) : (
+            counterpartName(other)
+          )}
+        </dd>
+        {order.listing ? (
+          <>
+            <dt className="text-muted-foreground">Позиция</dt>
+            <dd>
+              <Link href={`/listings/${order.listing.id}`} className="underline underline-offset-4">
+                {order.listing.title}
+              </Link>
+            </dd>
+          </>
+        ) : null}
+        {terms.length > 0 ? (
+          <>
+            <dt className="text-muted-foreground">Условия</dt>
+            <dd>{terms.join(" · ")}</dd>
+          </>
+        ) : null}
+      </dl>
+      <p className="break-words whitespace-pre-wrap">{order.text}</p>
+      {waiting ? <p className="font-medium">{waiting}</p> : null}
+      <OrderSteps order={order} size="default" />
+      {messaging ? (
+        <Button type="button" variant="outline" className="w-fit" onClick={() => chat.open(order.conversationId)}>
+          Открыть переписку
+        </Button>
+      ) : null}
+      <section aria-label="История заказа" className="flex flex-col gap-2">
+        <h3 className="font-semibold">История</h3>
+        <ol className="flex flex-col gap-2 text-sm">
+          {historyOf(order).map((event) => (
+            <li key={`${event.label}-${event.at}`} className="flex flex-col">
+              <span>
+                <time dateTime={event.at} className="text-muted-foreground">
+                  {formatOrderMoment(event.at)}
+                </time>{" "}
+                — {event.label}
+              </span>
+              {event.note ? <span className="text-muted-foreground">Причина: {event.note}</span> : null}
+            </li>
+          ))}
+        </ol>
+      </section>
+      <OrderHints />
+    </section>
+  )
+}

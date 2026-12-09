@@ -20,6 +20,11 @@ describe("cabinetSectionsOf", () => {
     expect(labels(tail)).toEqual(["Настройки"])
   })
 
+  it("puts the orders first while they are on", () => {
+    expect(labels(cabinetSectionsOf(true, false, true).items)).toEqual(["Заказы", "Подписки"])
+    expect(labels(cabinetSectionsOf(true, true, true).items)[0]).toBe("Заказы")
+  })
+
   it("shows no sections until the account is read", () => {
     expect(cabinetSectionsOf(false, false)).toEqual({ items: [], tail: [] })
   })
@@ -33,6 +38,10 @@ describe("accountLinks", () => {
       { href: "/cabinet/account", label: "Настройки" },
       { href: "/cabinet", label: "Стать мастером" },
     ])
+  })
+
+  it("adds the orders while they are on", () => {
+    expect(labels(accountLinks(false, true, false, true))).toEqual(["Кабинет", "Заказы", "Настройки"])
   })
 
   it("leads a master to the cabinet and an administrator also to the administration", () => {

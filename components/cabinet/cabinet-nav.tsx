@@ -9,6 +9,7 @@ import { useInboxSummary } from "@/lib/messaging-hooks"
 
 const SUBSCRIPTIONS: SectionNavItem = { href: "/cabinet/subscriptions", label: "Подписки" }
 const SETTINGS: SectionNavItem = { href: "/cabinet/account", label: "Настройки" }
+const ORDERS: SectionNavItem = { href: "/cabinet/orders", label: "Заказы" }
 
 /** A master has the sections of the showcase and also what a buyer has. */
 const MASTER_ITEMS: SectionNavItem[] = [
@@ -25,19 +26,27 @@ const MASTER_ITEMS: SectionNavItem[] = [
 const BUYER_ITEMS: SectionNavItem[] = [SUBSCRIPTIONS]
 const BUYER_TAIL: SectionNavItem[] = [SETTINGS, { href: "/cabinet", label: "Стать мастером", exact: true }]
 
-/** The tabs before the messages and after them; until the account is read it is not known which sections are there. */
-export function cabinetSectionsOf(known: boolean, isCreator: boolean): { items: SectionNavItem[]; tail: SectionNavItem[] } {
+/**
+ * The tabs before the messages and after them; until the account is read it is not known which sections are there. The orders (ADR 0029)
+ * come first while they are on.
+ */
+export function cabinetSectionsOf(
+  known: boolean,
+  isCreator: boolean,
+  orders = false,
+): { items: SectionNavItem[]; tail: SectionNavItem[] } {
   if (!known) return { items: [], tail: [] }
-  return isCreator ? { items: MASTER_ITEMS, tail: [SETTINGS] } : { items: BUYER_ITEMS, tail: BUYER_TAIL }
+  const items = isCreator ? MASTER_ITEMS : BUYER_ITEMS
+  return { items: orders ? [ORDERS, ...items] : items, tail: isCreator ? [SETTINGS] : BUYER_TAIL }
 }
 
 export function CabinetNav() {
   const chat = useChat()
-  const { messaging } = useFeatures()
+  const { messaging, orders } = useFeatures()
   const { account, isCreator } = useSession()
   const { data } = useInboxSummary(messaging && account !== null)
   const unread = data?.unreadConversations ?? 0
-  const { items, tail } = cabinetSectionsOf(account !== null, isCreator)
+  const { items, tail } = cabinetSectionsOf(account !== null, isCreator, orders)
   return (
     <SectionNav label="Разделы кабинета" items={items} tail={tail}>
       {messaging ? (
