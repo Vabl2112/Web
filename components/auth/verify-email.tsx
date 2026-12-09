@@ -128,7 +128,9 @@ export function VerifyEmail({ token }: { token?: string }) {
         </p>
       )}
       {account && token === undefined ? <CodeForm onConfirmed={refresh} /> : null}
-      {resend.kind === "sent" ? <FormAlert tone="info" message="Новое письмо отправлено." /> : null}
+      {resend.kind === "sent" ? (
+        <FormAlert tone="info" message="Новое письмо отправлено. Код из прежних писем больше не действует, введите код из нового." />
+      ) : null}
       {resend.kind === "failed" ? <FormAlert message={resend.message} /> : null}
       {account ? (
         <Button variant="outline" onClick={sendAgain} disabled={resend.kind === "working"}>
