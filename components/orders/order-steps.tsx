@@ -84,6 +84,8 @@ function StepDialog({ order, action, form, onClose }: { order: Order; action: Or
       onClose()
     } catch (error) {
       setFailure(errorTextOf(error))
+      // The order may have moved on meanwhile (the other side answered): the buttons behind the dialog show what is possible now.
+      void refreshOrders()
     } finally {
       setBusy(false)
     }
@@ -139,6 +141,8 @@ export function OrderSteps({ order, size = "sm" }: { order: Order; size?: "sm" |
       await Promise.all([refreshOrders(), refreshInbox()])
     } catch (error) {
       setFailure(errorTextOf(error))
+      // The order may have moved on meanwhile (the other side answered): read it again, so the buttons show what is possible now.
+      void refreshOrders()
     } finally {
       setBusy(false)
     }

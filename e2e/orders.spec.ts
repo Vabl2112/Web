@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { newPerson, ordersAreOn, prepareCreator, registerConfirmed, signIn } from "./support/world"
+import { Api, newPerson, ordersAreOn, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // ADR 0029 in the part of the web client: a buyer orders a listing, the master accepts with a price and marks it ready, the buyer
 // confirms. Two browsers, as two people.
@@ -56,4 +56,26 @@ test("a buyer orders a listing, the master accepts it with a price, rates the bu
   await expect(buyerPage.getByText(/Оценк[аи] покупател/)).toHaveCount(0)
   await buyerPage.goto("/cabinet/orders?state=CLOSED")
   await expect(buyerPage.getByRole("article").filter({ hasText: creator.displayName })).toContainText("Получен")
+})
+
+// A card that is behind the server: the master accepted while the buyer looked at the waiting request. The withdrawal fails, and the
+// card reads the order again, so its buttons show what is possible now (review of 2026-12-09).
+test("a step that fails because the order moved on reads the order again (ADR 0029)", async ({ browser }) => {
+  test.skip(!(await ordersAreOn()), "orders are off in this backend")
+  const creator = await prepareCreator("behind", { publish: true })
+  const buyer = newPerson("behind-buyer")
+  await registerConfirmed(buyer)
+  const buyerApi = await Api.login(buyer.email, buyer.password)
+  const order = await buyerApi.ok<{ id: string }>(buyerApi.post("/orders", { creatorId: creator.creatorId, text: "Одна чашка." }), 201)
+  await buyerApi.dispose()
+
+  const buyerPage = await (await browser.newContext()).newPage()
+  await signIn(buyerPage, buyer, "/cabinet/orders")
+  const card = buyerPage.getByRole("article").filter({ hasText: creator.displayName })
+  await expect(card.getByRole("button", { name: "Отозвать" })).toBeVisible()
+
+  await creator.api.ok(creator.api.post(`/orders/${order.id}/accept`, { priceMinor: 120000 }), 200)
+  await card.getByRole("button", { name: "Отозвать" }).click()
+  await expect(card.getByRole("button", { name: "Отменить" })).toBeVisible()
+  await expect(card).toContainText("В работе")
 })
