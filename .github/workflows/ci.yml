@@ -41,3 +41,24 @@ jobs:
       - run: pnpm build
       # fails on any trace of the old mock or of an out-of-scope feature (AC-26, AC-30, AC-31, AC-40; see AGENTS.md)
       - run: pnpm check:no-mocks
+
+  image:
+    name: Web image
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The image that deploy-staging.yml publishes builds and starts; nothing is pushed here.
+      - name: Build and start
+        run: |
+          docker build --build-arg EGG_WEB_VERSION="$(git log -1 --format=%ct)" -t egg-web:ci .
+          test -n "$(docker image inspect --format '{{index .Config.Labels "egg.web-version"}}' egg-web:ci)"
+          docker run -d --name web -p 3000:3000 -e EGG_API_INTERNAL_URL=http://127.0.0.1:9 egg-web:ci
+          for i in $(seq 1 30); do
+            if curl -fs -o /dev/null http://localhost:3000/robots.txt; then echo "the server answers after $((i * 2)) s"; exit 0; fi
+            sleep 2
+          done
+          docker logs web | tail -n 40
+          exit 1
