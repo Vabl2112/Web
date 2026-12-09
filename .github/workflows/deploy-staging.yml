@@ -1,0 +1,107 @@
+name: Deploy staging
+
+# Builds the image of the web client on every push to main and deploys the pair "this commit + the backend of contract/BACKEND_REF"
+# to the staging VM (egg-backend docs/adr/0030-staging.md, AC-41). The deploy job runs only when the repository variable
+# STAGING_HOST is set; until the VM exists this workflow just publishes the image.
+# The GitHub environment "staging" holds the secret STAGING_SSH_KEY (private key of the user deploy on the VM). Repository
+# variables (a job condition cannot read environment variables): STAGING_HOST (address of the VM), STAGING_KNOWN_HOSTS (the line
+# of `ssh-keyscan -t ed25519 <host>`) and STAGING_ORIGIN (https://<domain>).
+# Pulling the backend image needs read access of this repository to the package egg-backend (package settings, Actions access).
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      action:
+        description: deploy (the pair of main) or rollback (to the pair before the current one)
+        type: choice
+        options: [deploy, rollback]
+        default: deploy
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+env:
+  WEB_IMAGE: ghcr.io/vabl2112/web
+  BACKEND_IMAGE: ghcr.io/vabl2112/egg-backend
+
+jobs:
+  image:
+    name: Web image
+    if: inputs.action != 'rollback'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and push
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          version="$(git log -1 --format=%ct)"
+          docker build --build-arg EGG_WEB_VERSION="$version" -t "$WEB_IMAGE:$GITHUB_SHA" -t "$WEB_IMAGE:main" .
+          echo "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker push "$WEB_IMAGE:$GITHUB_SHA"
+          docker push "$WEB_IMAGE:main"
+          docker logout ghcr.io
+          echo "web build $version, image $WEB_IMAGE:$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy to staging
+    needs: image
+    if: always() && (needs.image.result == 'success' || inputs.action == 'rollback') && vars.STAGING_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: staging
+      url: ${{ vars.STAGING_ORIGIN }}
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: SSH access
+        env:
+          KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ vars.STAGING_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/staging
+          chmod 600 ~/.ssh/staging
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Deploy or roll back
+        env:
+          HOST: ${{ vars.STAGING_HOST }}
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          ACTION: ${{ inputs.action || 'deploy' }}
+        run: |
+          backend="$BACKEND_IMAGE:$(tr -d '[:space:]' < contract/BACKEND_REF)"
+          web="$WEB_IMAGE:$GITHUB_SHA"
+          ssh_vm() { ssh -i ~/.ssh/staging -o BatchMode=yes "deploy@$HOST" "$@"; }
+          echo "$TOKEN" | ssh_vm docker login ghcr.io -u "$ACTOR" --password-stdin
+          status=0
+          if [ "$ACTION" = rollback ]; then
+            ssh_vm bash /opt/egg/deploy/rollback.sh || status=$?
+          else
+            ssh_vm "docker pull -q '$backend' > /dev/null && docker run --rm --entrypoint cat '$backend' /app/deploy/deploy.sh | bash -s -- '$web' '$backend'" || status=$?
+          fi
+          ssh_vm docker logout ghcr.io || true
+          exit "$status"
+      - name: Smoke from outside (AC-41)
+        env:
+          ORIGIN: ${{ vars.STAGING_ORIGIN }}
+          HOST: ${{ vars.STAGING_HOST }}
+        run: ssh -i ~/.ssh/staging -o BatchMode=yes "deploy@$HOST" cat /opt/egg/deploy/smoke.sh | bash -s -- "$ORIGIN"
