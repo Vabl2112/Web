@@ -104,4 +104,7 @@ jobs:
         env:
           ORIGIN: ${{ vars.STAGING_ORIGIN }}
           HOST: ${{ vars.STAGING_HOST }}
-        run: ssh -i ~/.ssh/staging -o BatchMode=yes "deploy@$HOST" cat /opt/egg/deploy/smoke.sh | bash -s -- "$ORIGIN"
+        # The script of the deployed backend, saved first and then run: from GitHub, the way a visitor reaches the site.
+        run: |
+          ssh -i ~/.ssh/staging -o BatchMode=yes "deploy@$HOST" cat /opt/egg/deploy/smoke.sh > "$RUNNER_TEMP/smoke.sh"
+          bash "$RUNNER_TEMP/smoke.sh" "$ORIGIN"
