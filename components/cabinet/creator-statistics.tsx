@@ -9,7 +9,17 @@ import { type ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, Char
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
-import { DEFAULT_WEEKS, WEEK_CHOICES, totalsOf, weekLabel, weeksOf } from "@/lib/statistics"
+import {
+  DEFAULT_WEEKS,
+  WEEK_CHOICES,
+  comparisonOf,
+  objectNameOf,
+  replyTimeOf,
+  shareOf,
+  totalsOf,
+  weekLabel,
+  weeksOf,
+} from "@/lib/statistics"
 import { SOURCE_LABELS } from "@/lib/views"
 
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
@@ -19,20 +29,51 @@ const CHART_CONFIG = {
   writes: { label: "«Написать»", color: "var(--chart-2)" },
 } satisfies ChartConfig
 
+/** The notes of a tile in one line; the empty ones are left out. */
+function notes(...parts: (string | null | false)[]): string {
+  return parts.filter(Boolean).join(" · ")
+}
+
 function Numbers({ weeks }: { weeks: number }) {
   // The key starts with `my-` as every read of the cabinet does (see `lib/cabinet-hooks.ts`).
   const { data, error } = useGet(`my-statistics-${weeks}`, () => api.GET("/v1/me/statistics", { params: { query: { weeks } } }), QUIET)
   if (error) return <FormAlert message={errorTextOf(error)} />
   if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   const totals = totalsOf(data.weeks)
+  const before = data.previous
+  const replies = data.replies
   const rows = data.weeks.map((week) => ({ ...week, week: weekLabel(week.weekStart) }))
+  const writeShare = shareOf(totals.writes, totals.views)
+  const orderShare = shareOf(totals.orders, totals.conversations)
   return (
     <div className="flex flex-col gap-8">
-      <section aria-label="Итого за период" className="grid gap-3 sm:grid-cols-4">
-        <Tile title="Просмотры" value={String(totals.views)} />
-        <Tile title="Нажали «Написать»" value={String(totals.writes)} />
-        <Tile title="Новые диалоги" value={String(totals.conversations)} />
-        <Tile title="Заказы" value={String(totals.orders)} />
+      <section aria-label="Итого за период" className="grid gap-3 sm:grid-cols-3">
+        <Tile title="Просмотры" value={String(totals.views)} note={comparisonOf(totals.views, before.views)} />
+        <Tile
+          title="Нажали «Написать»"
+          value={String(totals.writes)}
+          note={notes(writeShare && `${writeShare} от просмотров`, comparisonOf(totals.writes, before.writes))}
+        />
+        <Tile title="Новые диалоги" value={String(totals.conversations)} note={comparisonOf(totals.conversations, before.conversations)} />
+        <Tile
+          title="Заказы"
+          value={String(totals.orders)}
+          note={notes(orderShare && `${orderShare} от диалогов`, comparisonOf(totals.orders, before.orders))}
+        />
+        <Tile
+          title="Новые подписчики"
+          value={String(totals.subscribers)}
+          note={notes(`всего ${data.subscribers}`, comparisonOf(totals.subscribers, before.subscribers))}
+        />
+        <Tile
+          title="Ответы на диалоги"
+          value={replies.conversations > 0 ? `${replies.answered} из ${replies.conversations}` : "—"}
+          note={
+            replies.medianReplyMinutes === undefined
+              ? "за период нет диалогов с ответом"
+              : `обычно отвечаете за ${replyTimeOf(replies.medianReplyMinutes)}`
+          }
+        />
       </section>
       <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold">По неделям</h2>
@@ -48,9 +89,28 @@ function Numbers({ weeks }: { weeks: number }) {
           </BarChart>
         </ChartContainer>
         <Table
-          head={["Неделя", "Просмотры", "«Написать»", "Новые диалоги", "Заказы"]}
-          rows={rows.map((week) => [week.week, String(week.views), String(week.writes), String(week.conversations), String(week.orders)])}
+          head={["Неделя", "Просмотры", "«Написать»", "Новые диалоги", "Заказы", "Подписчики"]}
+          rows={rows.map((week) => [
+            week.week,
+            String(week.views),
+            String(week.writes),
+            String(week.conversations),
+            String(week.orders),
+            String(week.subscribers),
+          ])}
         />
+      </section>
+      <section className="flex flex-col gap-4">
+        <h2 className="text-xl font-semibold">Позиции и посты</h2>
+        {data.objects.length > 0 ? (
+          <Table
+            head={["Что", "Просмотры", "«Написать»"]}
+            rows={data.objects.map((part) => [objectNameOf(part), String(part.views), String(part.writes)])}
+            keys={data.objects.map((part) => part.id)}
+          />
+        ) : (
+          <p className="text-sm text-muted-foreground">За этот период ни позиции, ни посты не смотрели.</p>
+        )}
       </section>
       <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold">Откуда приходят</h2>

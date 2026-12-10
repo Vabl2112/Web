@@ -1,15 +1,16 @@
-/** A number with its title, as the tiles on top of a page of numbers. */
-export function Tile({ title, value }: { title: string; value: string }) {
+/** A number with its title, as the tiles on top of a page of numbers; [note] is a line under it, such as a comparison. */
+export function Tile({ title, value, note }: { title: string; value: string; note?: string }) {
   return (
     <div className="flex flex-col gap-1 rounded-xl border border-border p-4">
       <span className="text-sm text-muted-foreground">{title}</span>
       <span className="text-3xl font-semibold">{value}</span>
+      {note ? <span className="text-xs text-muted-foreground">{note}</span> : null}
     </div>
   )
 }
 
-/** A plain table of numbers; a row is told apart by all of its cells. */
-export function Table({ head, rows }: { head: string[]; rows: string[][] }) {
+/** A plain table of numbers; a row is told apart by all of its cells, or by its key in [keys] when rows may repeat. */
+export function Table({ head, rows, keys }: { head: string[]; rows: string[][]; keys?: string[] }) {
   return (
     <table className="w-full text-sm">
       <thead>
@@ -22,8 +23,8 @@ export function Table({ head, rows }: { head: string[]; rows: string[][] }) {
         </tr>
       </thead>
       <tbody>
-        {rows.map((row) => (
-          <tr key={row.join("\u0000")} className="border-b border-border/50">
+        {rows.map((row, at) => (
+          <tr key={keys?.[at] ?? row.join("\u0000")} className="border-b border-border/50">
             {row.map((cell, index) => (
               <td key={head[index]} className="py-2 pr-4">
                 {cell}

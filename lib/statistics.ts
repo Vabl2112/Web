@@ -2,6 +2,8 @@ import type { components } from "@/lib/api/schema"
 
 export type CreatorStatistics = components["schemas"]["CreatorStatistics"]
 export type CreatorStatisticsWeek = components["schemas"]["CreatorStatisticsWeek"]
+export type CreatorStatisticsTotals = components["schemas"]["CreatorStatisticsTotals"]
+export type ObjectViewCount = components["schemas"]["ObjectViewCount"]
 export type SearchArea = components["schemas"]["SearchArea"]
 export type SearchQueryCount = components["schemas"]["SearchQueryCount"]
 
@@ -28,16 +30,55 @@ export function weekLabel(weekStart: string): string {
 }
 
 /** The sums of the whole period. */
-export function totalsOf(weeks: CreatorStatisticsWeek[]) {
+export function totalsOf(weeks: CreatorStatisticsWeek[]): CreatorStatisticsTotals {
   return weeks.reduce(
     (sum, week) => ({
       views: sum.views + week.views,
       writes: sum.writes + week.writes,
       conversations: sum.conversations + week.conversations,
       orders: sum.orders + week.orders,
+      subscribers: sum.subscribers + week.subscribers,
     }),
-    { views: 0, writes: 0, conversations: 0, orders: 0 },
+    { views: 0, writes: 0, conversations: 0, orders: 0, subscribers: 0 },
   )
+}
+
+/** How a sum compares with the period before: "прошлый период: 30, +40%". */
+export function comparisonOf(now: number, before: number): string {
+  if (before === 0) return now === 0 ? "в прошлом периоде тоже 0" : "в прошлом периоде 0"
+  const change = Math.round(((now - before) / before) * 100)
+  if (change === 0) return `прошлый период: ${before}, без изменений`
+  return `прошлый период: ${before}, ${change > 0 ? "+" : "−"}${Math.abs(change)}%`
+}
+
+/** [part] as a share of [whole] in whole percent, such as "4%"; `null` when there is no whole to share. */
+export function shareOf(part: number, whole: number): string | null {
+  if (whole <= 0) return null
+  return `${Math.round((part / whole) * 100)}%`
+}
+
+/** The name of a part of the showcase in the table of the statistics. */
+export function objectNameOf(part: ObjectViewCount): string {
+  if (part.subject === "CREATOR") return "Витрина"
+  if (part.subject === "LISTING") return part.removed ? "Удалённая позиция" : `Позиция: ${part.title ?? "без названия"}`
+  if (part.removed) return "Удалённый пост"
+  return part.title ? `Пост: ${part.title}` : "Пост с фото"
+}
+
+const MINUTES_IN_HOUR = 60
+const MINUTES_IN_DAY = 24 * MINUTES_IN_HOUR
+
+/** A time to answer in words: "меньше минуты", "35 мин", "2 ч 5 мин", "1 д 3 ч". */
+export function replyTimeOf(minutes: number): string {
+  if (minutes < 1) return "меньше минуты"
+  if (minutes < MINUTES_IN_HOUR) return `${minutes} мин`
+  if (minutes < MINUTES_IN_DAY) {
+    const rest = minutes % MINUTES_IN_HOUR
+    return rest > 0 ? `${Math.floor(minutes / MINUTES_IN_HOUR)} ч ${rest} мин` : `${minutes / MINUTES_IN_HOUR} ч`
+  }
+  const hours = Math.floor((minutes % MINUTES_IN_DAY) / MINUTES_IN_HOUR)
+  const days = Math.floor(minutes / MINUTES_IN_DAY)
+  return hours > 0 ? `${days} д ${hours} ч` : `${days} д`
 }
 
 /** The weeks a master may ask for: one of [WEEK_CHOICES], else the default. */
