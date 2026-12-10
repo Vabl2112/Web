@@ -16,7 +16,7 @@ describe("cabinetSectionsOf", () => {
   it("gives a master the sections of the showcase and also the subscriptions and the settings", () => {
     const { items, tail } = cabinetSectionsOf(true, true)
 
-    expect(labels(items)).toEqual(["Витрина", "Профиль", "Позиции", "Портфолио", "Посты", "Калькулятор", "Подписки"])
+    expect(labels(items)).toEqual(["Витрина", "Профиль", "Позиции", "Портфолио", "Посты", "Калькулятор", "Статистика", "Подписки"])
     expect(labels(tail)).toEqual(["Настройки"])
   })
 

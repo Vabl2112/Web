@@ -19,6 +19,7 @@ const MASTER_ITEMS: SectionNavItem[] = [
   { href: "/cabinet/portfolio", label: "Портфолио" },
   { href: "/cabinet/posts", label: "Посты" },
   { href: "/cabinet/calculator", label: "Калькулятор" },
+  { href: "/cabinet/statistics", label: "Статистика" },
   SUBSCRIPTIONS,
 ]
 

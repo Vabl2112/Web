@@ -8,6 +8,7 @@ import { EggImage } from "@/components/egg-image"
 import { WriteButton } from "@/components/messaging/write-button"
 import { OrderButton } from "@/components/orders/order-form"
 import { SiteFrame } from "@/components/site-frame"
+import { ViewBeacon } from "@/components/views/view-tracker"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -86,6 +87,7 @@ export default async function ListingPage({ params }: Props) {
   return (
     <SiteFrame>
       <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:py-8">
+        <ViewBeacon subject="LISTING" id={listing.id} />
         <Link href="/listings" className="flex w-fit items-center gap-1 text-sm text-muted-foreground transition-colors hover:text-foreground">
           <ChevronLeft aria-hidden className="size-4" />
           Услуги и товары
@@ -180,7 +182,7 @@ export default async function ListingPage({ params }: Props) {
         {similar && similar.items.length > 0 ? (
           <ListingsRail
             listings={similar.items}
-            head={{ title: "Похожие", href: catalogHref("/listings", { categoryId: listing.category.id }), more: "Смотреть все" }}
+            head={{ title: "Похожие", href: catalogHref("/listings", { categoryId: listing.category.id }), more: "Смотреть все", source: "SIMILAR" }}
           />
         ) : null}
       </main>

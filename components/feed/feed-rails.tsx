@@ -6,6 +6,7 @@ import { initialsOf } from "@/lib/auth/initials"
 import { type CreatorSummary, type ListingSummary, catalogHref } from "@/lib/catalog"
 import { formatPriceFrom } from "@/lib/format"
 import { cn } from "@/lib/utils"
+import type { ViewSource } from "@/lib/views"
 
 function CreatorAvatar({ creator, size }: { creator: CreatorSummary; size: "sm" | "lg" }) {
   const box = size === "lg" ? "size-16" : "size-10"
@@ -34,6 +35,8 @@ export interface RailHead {
   title: string
   href: string
   more: string
+  /** Where a card of the rail leads from, for the counters (ADR 0032): a suggestion says `SIMILAR`; the page decides when not given. */
+  source?: ViewSource
 }
 
 interface CreatorsRailProps {
@@ -53,8 +56,12 @@ interface CreatorsRailProps {
 export function CreatorsRail({ creators, cityId, className, head, subscribe = true }: CreatorsRailProps) {
   const top = head ?? { title: "Подпишитесь на мастеров", href: catalogHref("/creators", { cityId }), more: "Все мастера" }
   return (
-    <section aria-label={head?.title ?? "Мастера для подписки"} className={cn("flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4", className)}>
-      <RailHeader {...top} />
+    <section
+      aria-label={head?.title ?? "Мастера для подписки"}
+      data-view-source={head?.source}
+      className={cn("flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4", className)}
+    >
+      <RailHeader title={top.title} href={top.href} more={top.more} />
       <ul className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
         {creators.map((creator) => (
           <li key={creator.id} className="flex w-32 shrink-0 snap-start flex-col items-center gap-2 rounded-lg bg-card p-3 text-center ring-1 ring-border">
@@ -101,8 +108,8 @@ export function CreatorsColumn({ creators, cityId }: { creators: CreatorSummary[
 export function ListingsRail({ listings, cityId, head }: { listings: ListingSummary[]; cityId?: string; head?: RailHead }) {
   const top = head ?? { title: "Услуги и товары", href: catalogHref("/listings", { cityId }), more: "Смотреть все" }
   return (
-    <section aria-label={top.title} className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4">
-      <RailHeader {...top} />
+    <section aria-label={top.title} data-view-source={head?.source} className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4">
+      <RailHeader title={top.title} href={top.href} more={top.more} />
       <ul className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
         {listings.map((listing) => (
           <li key={listing.id} className="w-40 shrink-0 snap-start">
