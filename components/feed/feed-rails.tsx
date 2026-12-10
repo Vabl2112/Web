@@ -29,11 +29,32 @@ function RailHeader({ title, href, more }: { title: string; href: string; more: 
   )
 }
 
+/** What a rail outside the feed says on top: its title (also its name for a screen reader) and the link to all of its kind. */
+export interface RailHead {
+  title: string
+  href: string
+  more: string
+}
+
+interface CreatorsRailProps {
+  creators: CreatorSummary[]
+  cityId?: string
+  className?: string
+  /** The top of a rail outside the feed, such as «Похожие мастера»; the feed's own when not given. */
+  head?: RailHead
+  /**
+   * The buttons to follow. The feed offers only masters one does not follow, so its buttons need not ask; elsewhere a master may be
+   * followed already, and a question per card is too much for a rail, so it shows none.
+   */
+  subscribe?: boolean
+}
+
 /** The rail of masters in the stream: a row of showcases to follow, swiped sideways, as the recommended masters of the first web. */
-export function CreatorsRail({ creators, cityId, className }: { creators: CreatorSummary[]; cityId?: string; className?: string }) {
+export function CreatorsRail({ creators, cityId, className, head, subscribe = true }: CreatorsRailProps) {
+  const top = head ?? { title: "Подпишитесь на мастеров", href: catalogHref("/creators", { cityId }), more: "Все мастера" }
   return (
-    <section aria-label="Мастера для подписки" className={cn("flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4", className)}>
-      <RailHeader title="Подпишитесь на мастеров" href={catalogHref("/creators", { cityId })} more="Все мастера" />
+    <section aria-label={head?.title ?? "Мастера для подписки"} className={cn("flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4", className)}>
+      <RailHeader {...top} />
       <ul className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
         {creators.map((creator) => (
           <li key={creator.id} className="flex w-32 shrink-0 snap-start flex-col items-center gap-2 rounded-lg bg-card p-3 text-center ring-1 ring-border">
@@ -42,7 +63,7 @@ export function CreatorsRail({ creators, cityId, className }: { creators: Creato
               <span className="line-clamp-2 text-xs font-medium">{creator.displayName}</span>
             </Link>
             <span className="line-clamp-1 text-[11px] text-muted-foreground">{creator.city?.name ?? creator.category.name}</span>
-            <SubscribeButton creatorId={creator.id} initialCount={0} initialSubscribed={false} compact />
+            {subscribe ? <SubscribeButton creatorId={creator.id} initialCount={0} initialSubscribed={false} compact /> : null}
           </li>
         ))}
       </ul>
@@ -73,11 +94,15 @@ export function CreatorsColumn({ creators, cityId }: { creators: CreatorSummary[
   )
 }
 
-/** The rail of services and goods: cards with the photo, the title, the price and the master, swiped sideways. */
-export function ListingsRail({ listings, cityId }: { listings: ListingSummary[]; cityId?: string }) {
+/**
+ * The rail of services and goods: cards with the photo, the title, the price and the master, swiped sideways. Outside the feed [head]
+ * names it, such as «Ещё у мастера» or «Похожие».
+ */
+export function ListingsRail({ listings, cityId, head }: { listings: ListingSummary[]; cityId?: string; head?: RailHead }) {
+  const top = head ?? { title: "Услуги и товары", href: catalogHref("/listings", { cityId }), more: "Смотреть все" }
   return (
-    <section aria-label="Услуги и товары" className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4">
-      <RailHeader title="Услуги и товары" href={catalogHref("/listings", { cityId })} more="Смотреть все" />
+    <section aria-label={top.title} className="flex flex-col gap-3 rounded-xl border border-border bg-muted/30 p-4">
+      <RailHeader {...top} />
       <ul className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-1">
         {listings.map((listing) => (
           <li key={listing.id} className="w-40 shrink-0 snap-start">

@@ -8,7 +8,7 @@ import { ListingSortSelect } from "@/components/catalog/sort-select"
 import { ViewToggle } from "@/components/catalog/view-toggle"
 import { unwrap } from "@/lib/api/answers"
 import { serverApi } from "@/lib/api/server"
-import { catalogHref, facetsApiQuery, listingsApiQuery, parseCatalogQuery } from "@/lib/catalog"
+import { catalogHref, closestApiQuery, droppedText, facetsApiQuery, listingsApiQuery, parseCatalogQuery } from "@/lib/catalog"
 import { listingCountText } from "@/lib/format"
 import type { SearchParams } from "@/lib/search-params"
 
@@ -27,6 +27,13 @@ export default async function ListingsPage({ searchParams }: { searchParams: Sea
     unwrap(serverApi.GET("/v1/listings", { params: { query: listingsApiQuery(query) } })),
     query.categoryId ? unwrap(serverApi.GET("/v1/listings/facets", { params: { query: facetsApiQuery(query) } })) : undefined,
   ])
+  // Nothing found with the filters: the closest listings, with some filters dropped, so the search does not end empty (ADR 0032). It is
+  // a suggestion, so a failure only leaves it out; without filters there is nothing to drop.
+  const closest =
+    page.total === 0 && listingFilterCount(query) > 0
+      ? (await serverApi.GET("/v1/listings/closest", { params: { query: closestApiQuery(query) } })).data
+      : undefined
+  const nearby = closest && closest.items.length > 0 ? closest : undefined
   return (
     <PageShell title="Услуги и товары" description="Услуги, готовые вещи и работы на заказ: выберите и напишите мастеру.">
       <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
@@ -60,7 +67,18 @@ export default async function ListingsPage({ searchParams }: { searchParams: Sea
               Найдено {listingCountText(page.total)}
             </p>
           </div>
-          <ListingList key={catalogHref("/listings", query)} initial={page} query={query} withSidebar />
+          {nearby ? (
+            <section aria-label="Близкие результаты" className="flex flex-col gap-3">
+              <h2 className="text-lg font-semibold text-foreground">Похожее на ваш запрос</h2>
+              <p className="text-sm text-muted-foreground">
+                Точных совпадений нет, вот близкое{nearby.dropped.length > 0 ? `: без учёта ${droppedText(nearby.dropped)}` : ""}.
+              </p>
+              {/* All of the closest come at once: the list has no further pages. */}
+              <ListingList key={`closest-${catalogHref("/listings", query)}`} initial={{ items: nearby.items }} query={query} withSidebar />
+            </section>
+          ) : (
+            <ListingList key={catalogHref("/listings", query)} initial={page} query={query} withSidebar />
+          )}
         </div>
       </div>
     </PageShell>

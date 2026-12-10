@@ -594,6 +594,38 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/creators/{id}/similar:
+    get:
+      tags: [catalog]
+      operationId: getSimilarCreators
+      summary: Suggest showcases like this one
+      description: |
+        Visible showcases of the same category, this one left out (ADR 0032): the city first, then the best rated (as `sort=RATING`), then the newest.
+        An unknown, unpublished or suspended showcase answers `404`.
+      x-egg-auth: public
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CreatorId'
+        - $ref: '#/components/parameters/PreferredCityId'
+        - $ref: '#/components/parameters/SuggestionLimit'
+      responses:
+        '200':
+          description: The suggested showcases, possibly none.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorSummaryList'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/creators/{id}/portfolio-items:
     get:
       tags: [catalog]
@@ -1023,6 +1055,98 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/listings/closest:
+    get:
+      tags: [catalog]
+      operationId: getClosestListings
+      summary: Find the closest listings when the filters find none
+      description: |
+        Takes the filters of `listListings` and drops them step by step until something is found (ADR 0032); a step whose filters were not asked is skipped:
+        1. the options of features (`option`);
+        2. the price bounds, `inStock` and `verified`;
+        3. the city (`cityId`, so the whole country);
+        4. the subcategory;
+        5. the text `q`, only when `categoryId` is asked.
+        The category and the types are never dropped. The answer is the first step that finds something, newest first, and says which asked filters it dropped.
+        When the filters as asked find something, nothing is dropped; when even the last step finds nothing, the answer is empty.
+      x-egg-auth: public
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/CategoryId'
+        - name: subcategoryId
+          in: query
+          required: false
+          description: Subcategory filter.
+          schema:
+            type: string
+            format: uuid
+        - name: priceMin
+          in: query
+          required: false
+          description: The lowest starting price, in minor units (kopecks).
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: priceMax
+          in: query
+          required: false
+          description: 'The highest starting price, in minor units (kopecks); not below `priceMin`.'
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+        - name: inStock
+          in: query
+          required: false
+          description: '`true`: only ready products that are in stock.'
+          schema:
+            type: boolean
+            default: false
+        - name: verified
+          in: query
+          required: false
+          description: '`true`: only listings of showcases with the mark "verified".'
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/FeatureOptions'
+        - name: type
+          in: query
+          required: false
+          description: Listing types to include; repeat the parameter for several.
+          style: form
+          explode: true
+          schema:
+            type: array
+            items:
+              $ref: '#/components/schemas/ListingType'
+        - $ref: '#/components/parameters/CityId'
+        - name: includeDelivery
+          in: query
+          required: false
+          description: Together with `cityId`, also return listings that can be delivered.
+          schema:
+            type: boolean
+            default: true
+        - $ref: '#/components/parameters/SearchQuery'
+        - $ref: '#/components/parameters/SuggestionLimit'
+      responses:
+        '200':
+          description: The closest listings and the filters dropped to find them.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClosestListings'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/listings/{id}:
     get:
       tags: [catalog]
@@ -1044,6 +1168,38 @@ paths:
                 $ref: '#/components/schemas/Listing'
         '304':
           $ref: '#/components/responses/NotModified'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/listings/{id}/similar:
+    get:
+      tags: [catalog]
+      operationId: getSimilarListings
+      summary: Suggest listings like this one
+      description: |
+        Public listings of other showcases in the same top-level category (ADR 0032): the same subcategory first (when the listing has one), then the city,
+        then the best rated makers (as `sort=RATING`), then the newest; at most two listings of one showcase. A listing the public does not see answers `404`.
+      x-egg-auth: public
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/ListingId'
+        - $ref: '#/components/parameters/PreferredCityId'
+        - $ref: '#/components/parameters/SuggestionLimit'
+      responses:
+        '200':
+          description: The suggested listings, possibly none.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingSummaryList'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
         '429':
@@ -1812,11 +1968,12 @@ paths:
       operationId: getFeed
       summary: The feed of a signed-in person
       description: |
-        Posts of the showcases I follow, the newest approved first, mixed by the server with recommended posts of the other visible showcases (not my own; my city first, then the newest, the newest post of every showcase before the second one of any) and with rails of showcases and of listings (ADR 0025). `limit` counts items, posts and rails alike.
+        Posts of the showcases I follow, the newest approved first, mixed by the server with recommended posts of the other visible showcases (not my own; my city first, then the newest post of every showcase before the second one of any, within each round the showcases of my interests first, then the newest) and with rails of showcases and of listings (ADR 0025, ADR 0032). `limit` counts items, posts and rails alike.
 
         - With subscriptions: every 4th post is a recommendation; the rail of showcases follows the 2nd post and then every 15th post; the rail of listings follows every 6th post. When the posts of my subscriptions run out, one `CAUGHT_UP` item comes and only recommendations follow.
         - Without subscriptions: the rail of showcases comes first and again after every 8th post; the rail of listings follows every 6th post.
-        - The rail of showcases holds up to 10 visible showcases I do not follow (not my own), my city first, then the best rated; the rail of listings holds up to 10 public listings of other showcases, those of my subscriptions first, then my city, then the newest. A later rail shows the next ones. An empty rail is left out, and two rails never stand side by side (the later one moves behind the next post).
+        - My interests (ADR 0032) are up to three categories of the showcases I follow, wrote to as a buyer or ordered from, those with the most showcases first; they are taken when the feed is opened and kept by the cursor. A recommended post says why in `reason`.
+        - The rail of showcases holds up to 10 visible showcases I do not follow (not my own), my city first, then my interests, then the best rated; the rail of listings holds up to 10 public listings of other showcases, those of my subscriptions first, then my city, then my interests, then the newest. A later rail shows the next ones. An empty rail is left out, and two rails never stand side by side (the later one moves behind the next post).
         - The cursor keeps the places of both streams and the rhythm, so pages neither repeat nor skip; posts approved after the first page show up when the feed is opened again.
       x-egg-auth: user
       parameters:
@@ -3297,6 +3454,25 @@ components:
       schema:
         type: string
         format: uuid
+    PreferredCityId:
+      name: cityId
+      in: query
+      required: false
+      description: The city to put first, the one of the header; without it, the city of the listing or showcase the suggestions are for (ADR 0032).
+      schema:
+        type: string
+        format: uuid
+    SuggestionLimit:
+      name: limit
+      in: query
+      required: false
+      description: How many items to suggest at most.
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 20
+        default: 8
     SearchQuery:
       name: q
       in: query
@@ -4460,6 +4636,16 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/CreatorSummary'
+    CreatorSummaryList:
+      type: object
+      description: Suggested showcases (ADR 0032), at most as many as asked; there are no further pages.
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/CreatorSummary'
     CreatorProfile:
       type: object
       description: A published showcase. Optional values (`bio`, `city`, `avatar`) are omitted when absent and `tags` may be empty, so the page can hide empty sections.
@@ -4592,6 +4778,43 @@ components:
               format: int32
               minimum: 0
               description: How many listings match the filters, on every page.
+    ListingSummaryList:
+      type: object
+      description: Suggested listings (ADR 0032), at most as many as asked; there are no further pages.
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ListingSummary'
+    RelaxedFilter:
+      type: string
+      description: |
+        A group of filters `getClosestListings` dropped (ADR 0032): `OPTIONS` the options of features, `PRICE` the price bounds, `IN_STOCK` and `VERIFIED`
+        their flags, `CITY` the city, `SUBCATEGORY` the subcategory, `QUERY` the text.
+      enum: [OPTIONS, PRICE, IN_STOCK, VERIFIED, CITY, SUBCATEGORY, QUERY]
+    ClosestListings:
+      type: object
+      description: The closest listings when the filters as asked find none (ADR 0032).
+      required: [dropped, items, total]
+      properties:
+        dropped:
+          type: array
+          description: The asked filters that were dropped, in the order they were dropped; empty when nothing had to be dropped or nothing was found.
+          items:
+            $ref: '#/components/schemas/RelaxedFilter'
+        items:
+          type: array
+          maxItems: 20
+          description: The first listings the filters without `dropped` find, newest first.
+          items:
+            $ref: '#/components/schemas/ListingSummary'
+        total:
+          type: integer
+          format: int32
+          minimum: 0
+          description: How many listings the filters without `dropped` find.
     Listing:
       type: object
       description: |
@@ -5362,6 +5585,10 @@ components:
         recommended:
           type: boolean
           description: With `POST`; `true` when the post comes from a showcase I do not follow.
+        reason:
+          description: With a recommended `POST`, when there is a reason to say (ADR 0032).
+          allOf:
+            - $ref: '#/components/schemas/RecommendationReason'
         listings:
           type: array
           description: With `LISTINGS`.
@@ -5376,6 +5603,12 @@ components:
           maxItems: 10
           items:
             $ref: '#/components/schemas/CreatorSummary'
+    RecommendationReason:
+      type: string
+      description: |
+        Why a post is recommended (ADR 0032): `INTERESTS` its showcase is of one of my interests (the categories of the showcases I follow, wrote to or ordered from);
+        `CITY` it is of the city of the header. When both hold, `INTERESTS`.
+      enum: [INTERESTS, CITY]
     FeedPage:
       allOf:
         - $ref: '#/components/schemas/CursorPage'

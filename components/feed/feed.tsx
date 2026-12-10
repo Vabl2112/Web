@@ -15,7 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
-import { FEED_PAGE_SIZE, type FeedItem, type FeedPage, feedItemKey, feedKey, isDrawable, sideCreatorsOf } from "@/lib/feed"
+import { FEED_PAGE_SIZE, type FeedItem, type FeedPage, REASON_LABELS, feedItemKey, feedKey, isDrawable, sideCreatorsOf } from "@/lib/feed"
 import { useMore } from "@/lib/use-more"
 
 /** Reads the next page when the end of the feed comes near, as a feed does; the button stays for a keyboard and for a failure. */
@@ -43,6 +43,8 @@ function FeedPlace({ item, cityId }: { item: FeedItem; cityId?: string }) {
             item.recommended ? (
               <div className="flex shrink-0 flex-col items-end gap-1">
                 <span className="text-xs text-muted-foreground">Рекомендация</span>
+                {/* Why it is recommended (ADR 0032): the categories one follows, writes to or orders from, else the city. */}
+                {item.reason ? <span className="text-[11px] text-muted-foreground">{REASON_LABELS[item.reason]}</span> : null}
                 <SubscribeButton creatorId={item.post.creatorId} initialCount={0} initialSubscribed={false} compact />
               </div>
             ) : null

@@ -10,10 +10,12 @@ import { ListingList } from "@/components/catalog/listing-list"
 import { PostList } from "@/components/catalog/post-list"
 import { ShowcaseTabs, type ShowcaseTab } from "@/components/catalog/showcase-tabs"
 import { SubscribeButton } from "@/components/catalog/subscribe-button"
+import { CreatorsRail } from "@/components/feed/feed-rails"
 import { WriteButton } from "@/components/messaging/write-button"
 import { SiteFrame } from "@/components/site-frame"
 import { Button } from "@/components/ui/button"
 import { loadOrNotFound, serverApi } from "@/lib/api/server"
+import { catalogHref } from "@/lib/catalog"
 import { largestSrcOf } from "@/lib/image-srcset"
 import { OPEN_GRAPH } from "@/lib/site"
 
@@ -37,11 +39,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CreatorPage({ params }: Props) {
   const { id } = await params
-  const [creator, listings, portfolio, posts] = await Promise.all([
+  // The similar masters are a suggestion (ADR 0032): a failure of that read only leaves the rail out.
+  const [creator, listings, portfolio, posts, { data: similar }] = await Promise.all([
     loadCreator(id),
     loadOrNotFound(serverApi.GET("/v1/creators/{id}/listings", { params: { path: { id } } })),
     loadOrNotFound(serverApi.GET("/v1/creators/{id}/portfolio-items", { params: { path: { id } } })),
     loadOrNotFound(serverApi.GET("/v1/creators/{id}/posts", { params: { path: { id } } })),
+    serverApi.GET("/v1/creators/{id}/similar", { params: { path: { id } } }),
   ])
   // A section with nothing to show is not a tab at all (AC-05).
   const tabs: ShowcaseTab[] = []
@@ -75,6 +79,14 @@ export default async function CreatorPage({ params }: Props) {
         <section className="pt-6">
           <ShowcaseTabs tabs={tabs} />
         </section>
+        {similar && similar.items.length > 0 ? (
+          <CreatorsRail
+            creators={similar.items}
+            head={{ title: "Похожие мастера", href: catalogHref("/creators", { categoryId: creator.category.id }), more: "Все мастера" }}
+            subscribe={false}
+            className="mt-8"
+          />
+        ) : null}
       </main>
     </SiteFrame>
   )

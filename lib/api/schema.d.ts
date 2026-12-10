@@ -355,6 +355,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/creators/{id}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest showcases like this one
+         * @description Visible showcases of the same category, this one left out (ADR 0032): the city first, then the best rated (as `sort=RATING`), then the newest.
+         *     An unknown, unpublished or suspended showcase answers `404`.
+         */
+        get: operations["getSimilarCreators"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/creators/{id}/portfolio-items": {
         parameters: {
             query?: never;
@@ -528,6 +549,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/listings/closest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find the closest listings when the filters find none
+         * @description Takes the filters of `listListings` and drops them step by step until something is found (ADR 0032); a step whose filters were not asked is skipped:
+         *     1. the options of features (`option`);
+         *     2. the price bounds, `inStock` and `verified`;
+         *     3. the city (`cityId`, so the whole country);
+         *     4. the subcategory;
+         *     5. the text `q`, only when `categoryId` is asked.
+         *     The category and the types are never dropped. The answer is the first step that finds something, newest first, and says which asked filters it dropped.
+         *     When the filters as asked find something, nothing is dropped; when even the last step finds nothing, the answer is empty.
+         */
+        get: operations["getClosestListings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/listings/{id}": {
         parameters: {
             query?: never;
@@ -537,6 +585,27 @@ export interface paths {
         };
         /** Get an approved active listing */
         get: operations["getListing"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/{id}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest listings like this one
+         * @description Public listings of other showcases in the same top-level category (ADR 0032): the same subcategory first (when the listing has one), then the city,
+         *     then the best rated makers (as `sort=RATING`), then the newest; at most two listings of one showcase. A listing the public does not see answers `404`.
+         */
+        get: operations["getSimilarListings"];
         put?: never;
         post?: never;
         delete?: never;
@@ -926,11 +995,12 @@ export interface paths {
         };
         /**
          * The feed of a signed-in person
-         * @description Posts of the showcases I follow, the newest approved first, mixed by the server with recommended posts of the other visible showcases (not my own; my city first, then the newest, the newest post of every showcase before the second one of any) and with rails of showcases and of listings (ADR 0025). `limit` counts items, posts and rails alike.
+         * @description Posts of the showcases I follow, the newest approved first, mixed by the server with recommended posts of the other visible showcases (not my own; my city first, then the newest post of every showcase before the second one of any, within each round the showcases of my interests first, then the newest) and with rails of showcases and of listings (ADR 0025, ADR 0032). `limit` counts items, posts and rails alike.
          *
          *     - With subscriptions: every 4th post is a recommendation; the rail of showcases follows the 2nd post and then every 15th post; the rail of listings follows every 6th post. When the posts of my subscriptions run out, one `CAUGHT_UP` item comes and only recommendations follow.
          *     - Without subscriptions: the rail of showcases comes first and again after every 8th post; the rail of listings follows every 6th post.
-         *     - The rail of showcases holds up to 10 visible showcases I do not follow (not my own), my city first, then the best rated; the rail of listings holds up to 10 public listings of other showcases, those of my subscriptions first, then my city, then the newest. A later rail shows the next ones. An empty rail is left out, and two rails never stand side by side (the later one moves behind the next post).
+         *     - My interests (ADR 0032) are up to three categories of the showcases I follow, wrote to as a buyer or ordered from, those with the most showcases first; they are taken when the feed is opened and kept by the cursor. A recommended post says why in `reason`.
+         *     - The rail of showcases holds up to 10 visible showcases I do not follow (not my own), my city first, then my interests, then the best rated; the rail of listings holds up to 10 public listings of other showcases, those of my subscriptions first, then my city, then my interests, then the newest. A later rail shows the next ones. An empty rail is left out, and two rails never stand side by side (the later one moves behind the next post).
          *     - The cursor keeps the places of both streams and the rhythm, so pages neither repeat nor skip; posts approved after the first page show up when the feed is opened again.
          */
         get: operations["getFeed"];
@@ -2264,6 +2334,10 @@ export interface components {
         CreatorSummaryPage: components["schemas"]["CursorPage"] & {
             items: components["schemas"]["CreatorSummary"][];
         };
+        /** @description Suggested showcases (ADR 0032), at most as many as asked; there are no further pages. */
+        CreatorSummaryList: {
+            items: components["schemas"]["CreatorSummary"][];
+        };
         /**
          * @description A published showcase. Optional values (`bio`, `city`, `avatar`) are omitted when absent and `tags` may be empty, so the page can hide empty sections.
          * @example {
@@ -2355,6 +2429,28 @@ export interface components {
             /**
              * Format: int32
              * @description How many listings match the filters, on every page.
+             */
+            total: number;
+        };
+        /** @description Suggested listings (ADR 0032), at most as many as asked; there are no further pages. */
+        ListingSummaryList: {
+            items: components["schemas"]["ListingSummary"][];
+        };
+        /**
+         * @description A group of filters `getClosestListings` dropped (ADR 0032): `OPTIONS` the options of features, `PRICE` the price bounds, `IN_STOCK` and `VERIFIED`
+         *     their flags, `CITY` the city, `SUBCATEGORY` the subcategory, `QUERY` the text.
+         * @enum {string}
+         */
+        RelaxedFilter: "OPTIONS" | "PRICE" | "IN_STOCK" | "VERIFIED" | "CITY" | "SUBCATEGORY" | "QUERY";
+        /** @description The closest listings when the filters as asked find none (ADR 0032). */
+        ClosestListings: {
+            /** @description The asked filters that were dropped, in the order they were dropped; empty when nothing had to be dropped or nothing was found. */
+            dropped: components["schemas"]["RelaxedFilter"][];
+            /** @description The first listings the filters without `dropped` find, newest first. */
+            items: components["schemas"]["ListingSummary"][];
+            /**
+             * Format: int32
+             * @description How many listings the filters without `dropped` find.
              */
             total: number;
         };
@@ -2921,11 +3017,19 @@ export interface components {
             post?: components["schemas"]["Post"];
             /** @description With `POST`; `true` when the post comes from a showcase I do not follow. */
             recommended?: boolean;
+            /** @description With a recommended `POST`, when there is a reason to say (ADR 0032). */
+            reason?: components["schemas"]["RecommendationReason"];
             /** @description With `LISTINGS`. */
             listings?: components["schemas"]["ListingSummary"][];
             /** @description With `CREATORS`. */
             creators?: components["schemas"]["CreatorSummary"][];
         };
+        /**
+         * @description Why a post is recommended (ADR 0032): `INTERESTS` its showcase is of one of my interests (the categories of the showcases I follow, wrote to or ordered from);
+         *     `CITY` it is of the city of the header. When both hold, `INTERESTS`.
+         * @enum {string}
+         */
+        RecommendationReason: "INTERESTS" | "CITY";
         FeedPage: components["schemas"]["CursorPage"] & {
             items: components["schemas"]["FeedItem"][];
         };
@@ -3920,6 +4024,10 @@ export interface components {
         CategoryId: string;
         /** @description City filter. */
         CityId: string;
+        /** @description The city to put first, the one of the header; without it, the city of the listing or showcase the suggestions are for (ADR 0032). */
+        PreferredCityId: string;
+        /** @description How many items to suggest at most. */
+        SuggestionLimit: number;
         /** @description Free-text search with Russian morphology; tolerates typos. */
         SearchQuery: string;
         /**
@@ -4581,6 +4689,39 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    getSimilarCreators: {
+        parameters: {
+            query?: {
+                /** @description The city to put first, the one of the header; without it, the city of the listing or showcase the suggestions are for (ADR 0032). */
+                cityId?: components["parameters"]["PreferredCityId"];
+                /** @description How many items to suggest at most. */
+                limit?: components["parameters"]["SuggestionLimit"];
+            };
+            header?: never;
+            path: {
+                /** @description Showcase id. */
+                id: components["parameters"]["CreatorId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggested showcases, possibly none. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatorSummaryList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     listCreatorPortfolioItems: {
         parameters: {
             query?: {
@@ -4996,6 +5137,58 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    getClosestListings: {
+        parameters: {
+            query?: {
+                /** @description Category filter. */
+                categoryId?: components["parameters"]["CategoryId"];
+                /** @description Subcategory filter. */
+                subcategoryId?: string;
+                /** @description The lowest starting price, in minor units (kopecks). */
+                priceMin?: number;
+                /** @description The highest starting price, in minor units (kopecks); not below `priceMin`. */
+                priceMax?: number;
+                /** @description `true`: only ready products that are in stock. */
+                inStock?: boolean;
+                /** @description `true`: only listings of showcases with the mark "verified". */
+                verified?: boolean;
+                /**
+                 * @description Options of features (ADR 0023); repeat the parameter for several. Options of one feature are joined by "or", features by "and".
+                 *     An id that is no option is ignored.
+                 */
+                option?: components["parameters"]["FeatureOptions"];
+                /** @description Listing types to include; repeat the parameter for several. */
+                type?: components["schemas"]["ListingType"][];
+                /** @description City filter. */
+                cityId?: components["parameters"]["CityId"];
+                /** @description Together with `cityId`, also return listings that can be delivered. */
+                includeDelivery?: boolean;
+                /** @description Free-text search with Russian morphology; tolerates typos. */
+                q?: components["parameters"]["SearchQuery"];
+                /** @description How many items to suggest at most. */
+                limit?: components["parameters"]["SuggestionLimit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The closest listings and the filters dropped to find them. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosestListings"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     getListing: {
         parameters: {
             query?: never;
@@ -5019,6 +5212,39 @@ export interface operations {
                 };
             };
             304: components["responses"]["NotModified"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getSimilarListings: {
+        parameters: {
+            query?: {
+                /** @description The city to put first, the one of the header; without it, the city of the listing or showcase the suggestions are for (ADR 0032). */
+                cityId?: components["parameters"]["PreferredCityId"];
+                /** @description How many items to suggest at most. */
+                limit?: components["parameters"]["SuggestionLimit"];
+            };
+            header?: never;
+            path: {
+                /** @description Listing id. */
+                id: components["parameters"]["ListingId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggested listings, possibly none. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingSummaryList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
             429: components["responses"]["TooManyRequests"];
         };
