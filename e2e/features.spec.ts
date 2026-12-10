@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { foundListing } from "./support/catalog"
 import { ADMIN, prepareCreator, signIn } from "./support/world"
 
 // ADR 0023 (AC-50..52 in the part of the web): the features of categories from the list of the administrator.
@@ -32,16 +33,16 @@ test("a master chooses a feature of a listing in the cabinet, and a buyer finds 
   await arm.click()
   await expect(page).toHaveURL(/option=/)
   await expect(page.getByRole("link", { name: "Убрать фильтр: Часть тела: Рука" })).toBeVisible()
-  await expect(page.getByRole("article").filter({ hasText: creator.listingTitle })).toBeVisible()
+  await expect(foundListing(page, creator.listingTitle)).toBeVisible()
   // With "Рука" off, another body part alone leaves the listing out; with both ("or" inside a feature) it is back.
   await page.getByRole("link", { name: "Убрать фильтр: Часть тела: Рука" }).click()
   await expect(page).not.toHaveURL(/option=/)
   await sidebar.getByRole("navigation", { name: "Часть тела" }).getByRole("link", { name: /^Спина/ }).click()
   await expect(page.getByRole("link", { name: "Убрать фильтр: Часть тела: Спина" })).toBeVisible()
-  await expect(page.getByRole("article").filter({ hasText: creator.listingTitle })).toHaveCount(0)
+  await expect(foundListing(page, creator.listingTitle)).toHaveCount(0)
   await sidebar.getByRole("navigation", { name: "Часть тела" }).getByRole("link", { name: /^Рука/ }).click()
   await expect(page.getByRole("link", { name: "Убрать фильтр: Часть тела: Рука" })).toBeVisible()
-  await expect(page.getByRole("article").filter({ hasText: creator.listingTitle })).toBeVisible()
+  await expect(foundListing(page, creator.listingTitle)).toBeVisible()
 })
 
 test("the administrator adds a feature and an option and sends the feature to the archive", async ({ page }) => {

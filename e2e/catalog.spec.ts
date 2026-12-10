@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { foundListing } from "./support/catalog"
 import { Api, BASE_URL, prepareCreator } from "./support/world"
 
 // AC-01, AC-04, AC-05 and AC-32 in the part of the web client.
@@ -64,7 +65,7 @@ test.describe("the public catalog", () => {
     const creator = await prepareCreator("listing", { publish: true })
 
     await page.goto(`/listings?type=READY_PRODUCT&q=${encodeURIComponent(creator.person.name)}`)
-    const card = page.getByRole("article").filter({ hasText: creator.listingTitle })
+    const card = foundListing(page, creator.listingTitle)
     await expect(card).toContainText("Готовый товар")
     await expect(card).toContainText("2 500")
     await expect(card).toContainText(creator.person.name)
@@ -100,7 +101,7 @@ test.describe("the public catalog", () => {
   // ADR 0022: the price, the stock, the order and the count come from the API.
   test("services and goods are filtered by price and stock, ordered and counted", async ({ page }) => {
     const creator = await prepareCreator("price", { publish: true })
-    const card = page.getByRole("article").filter({ hasText: creator.listingTitle })
+    const card = foundListing(page, creator.listingTitle)
 
     // The search is fuzzy, so other makers of the run may be found too: the count is checked as a count, the card by itself.
     await page.goto(`/listings?q=${encodeURIComponent(creator.person.name)}`)
