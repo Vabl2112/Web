@@ -1,6 +1,6 @@
-import { expect, test } from "@playwright/test"
+import { expect, request, test } from "@playwright/test"
 import { solidPng } from "./support/image"
-import { Api, adminApi, prepareCreator, publishCreator } from "./support/world"
+import { Api, BASE_URL, WEB_CLIENT, adminApi, prepareCreator, publishCreator } from "./support/world"
 
 interface Item {
   id: string
@@ -69,6 +69,16 @@ test.describe("popular and viewed", () => {
     const counted = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/views" && response.request().method() === "POST")
     await page.goto(`/listings/${listing.id}`)
     expect((await counted).status()).toBe(204)
+    // «Популярное» needs three views in the week; one address counts three guests of a listing a day (ADR 0032).
+    for (const guest of [1, 2, 3]) {
+      const browser = await request.newContext({
+        baseURL: BASE_URL,
+        extraHTTPHeaders: { "X-EGG-Client": WEB_CLIENT, "User-Agent": `Mozilla/5.0 (E2E guest ${guest})` },
+      })
+      const view = await browser.post("/api/v1/views", { data: { subject: "LISTING", id: listing.id, source: "DIRECT" } })
+      expect(view.status()).toBe(204)
+      await browser.dispose()
+    }
     await expect
       .poll(
         async () => (await anonymous.ok<{ items: Item[] }>(anonymous.get(`/listings/popular?cityId=${city.id}&limit=20`))).items.map((item) => item.id),

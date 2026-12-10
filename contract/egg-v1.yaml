@@ -1212,9 +1212,9 @@ paths:
       operationId: getPopularListings
       summary: Suggest the listings most looked at this week
       description: |
-        Public listings with the most views of the last seven days (today and six days before, UTC), counted as `countView` counts them (ADR 0032, level 2):
-        the most viewed first, then the one viewed later; at most two listings of one showcase. With `cityId` only the listings of that city. Listings
-        nobody opened this week are not suggested, so there may be none.
+        Public listings with at least three views in the last seven days (today and six days before, UTC), counted as `countView` counts them (ADR 0032,
+        level 2): the most viewed first, then the one viewed later; at most two listings of one showcase. With `cityId` the listings of that city are ranked
+        among themselves. The ranking is kept for a couple of minutes, as the counters are written once a minute; there may be no listings at all.
       x-egg-auth: public
       security: []
       parameters:
@@ -3524,7 +3524,7 @@ paths:
       operationId: countView
       summary: Count a view of a showcase, a listing or a post
       description: |
-        The browser tells that a person opened a showcase or a listing, saw a post, or pressed «Написать», and where from (ADR 0032). The server keeps only sums per day, object, event and source; no event, address or account is stored. One person counts once a day per object and event: a fingerprint made with a salt of the day that is never stored (the account, for a guest the address and the `User-Agent`). The answer is always `204`, also when nothing is counted: an unknown or hidden object, a known robot by its `User-Agent`, a repeat within the day, one's own showcase. At most 600 per hour from one address (`429`).
+        The browser tells that a person opened a showcase or a listing, saw a post, or pressed «Написать», and where from (ADR 0032). The server keeps only sums per day, object, event and source; no event, address or account is stored. One person counts once a day per object and event: a fingerprint made with a salt of the day that is never stored (the account, for a guest the address and the `User-Agent`); one address counts at most three guests a day per object and event and 2000 views a day in all. The answer is always `204`, also when nothing is counted: an unknown or hidden object, a known robot by its `User-Agent`, a repeat within the day, an address past its limits, one's own showcase. At most 600 per hour from one address (`429`).
       x-egg-auth: public
       security: []
       parameters:
