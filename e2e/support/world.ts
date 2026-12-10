@@ -5,7 +5,7 @@ import { linkTo, waitForMail } from "./mail"
 export const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3000"
 export const PASSWORD = "correct horse battery staple"
 /** The build number of the header `X-EGG-Client: web/<N>` is a number; the backend answers 403 to any other text. */
-const WEB_CLIENT = "web/1"
+export const WEB_CLIENT = "web/1"
 /** The account that the backend makes an administrator (`EGG_BOOTSTRAP_ADMIN_EMAIL` of the backend that runs). */
 export const ADMIN = { email: process.env.E2E_ADMIN_EMAIL ?? "admin@example.org", password: process.env.E2E_ADMIN_PASSWORD ?? PASSWORD }
 
