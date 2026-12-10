@@ -13,6 +13,8 @@ import { SESSION_MARKER_COOKIE } from "@/proxy"
 const LANDING_WORKS = 60
 /** How many of the best rated masters the landing shows. */
 const LANDING_MASTERS = 3
+/** How many of the listings most viewed this week the landing shows. */
+const POPULAR_LISTINGS = 8
 
 /** The numbers of the landing; the landing is drawn without them when the API does not give them. */
 async function landingStats(): Promise<StatItem[]> {
@@ -34,10 +36,14 @@ export async function HomePage({ searchParams }: { searchParams: SearchParams })
     redirect(catalogHref("/gallery", { categoryId: query.categoryId, subcategoryId: query.subcategoryId }))
   }
   if ((await cookies()).get(SESSION_MARKER_COOKIE)?.value) return <SignedInHome />
-  const [works, creators, stats] = await Promise.all([
+  const cityId = query.cityId
+  // The most viewed listings are a suggestion (ADR 0032, level 2): a failure of that read only leaves the rail out.
+  const [works, creators, stats, { data: popular }] = await Promise.all([
     unwrap(serverApi.GET("/v1/gallery", { params: { query: { limit: LANDING_WORKS } } })),
     unwrap(serverApi.GET("/v1/creators", { params: { query: { sort: "RATING", limit: LANDING_MASTERS } } })),
     landingStats(),
+    serverApi.GET("/v1/listings/popular", { params: { query: { cityId, limit: POPULAR_LISTINGS } } }),
   ])
-  return <Landing works={works.items} creators={creators.items} stats={stats} />
+  const city = cityId ? { id: cityId, name: query.cityName } : undefined
+  return <Landing works={works.items} creators={creators.items} stats={stats} popular={popular?.items} city={city} />
 }

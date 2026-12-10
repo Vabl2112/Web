@@ -1,13 +1,15 @@
 import Link from "next/link"
 import { ArrowRight, BadgeCheck, ImageIcon, Star, Users } from "lucide-react"
+import { RecentlyViewed } from "@/components/catalog/recently-viewed"
 import { EggImage } from "@/components/egg-image"
+import { ListingsRail } from "@/components/feed/feed-rails"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { initialsOf } from "@/lib/auth/initials"
-import type { CreatorSummary, GalleryItem } from "@/lib/catalog"
+import { type CreatorSummary, type GalleryItem, type ListingSummary, catalogHref } from "@/lib/catalog"
 import { formatAverage, feedbackCountText } from "@/lib/format"
 import type { StatItem } from "@/lib/stats"
 import { cn } from "@/lib/utils"
@@ -30,11 +32,18 @@ const FEATURES = [
   { icon: BadgeCheck, title: "Проверенные мастера", description: "Витрины проходят модерацию, а отметку «Проверен» ставит команда EGG" },
 ]
 
+/** The place of a row of suggestions between the sections of the landing. */
+const SUGGESTION_ROW = "mx-auto max-w-6xl px-4 py-8"
+
 interface LandingProps {
   /** The newest works of the gallery: the collage takes the first ones, the preview of the gallery the next ones. */
   works: GalleryItem[]
   /** The best rated showcases. */
   creators: CreatorSummary[]
+  /** The listings most viewed this week (ADR 0032, level 2), of the city of the address when it names one; none when the API did not answer. */
+  popular?: ListingSummary[]
+  /** The city of the address (`cityId` and `cityName` of the catalog), if it names one. */
+  city?: { id: string; name?: string }
   /** The numbers of the platform (ADR 0024); empty when there is nothing to count or the API did not answer. */
   stats: StatItem[]
 }
@@ -304,14 +313,27 @@ export function previewOf(works: GalleryItem[]): GalleryItem[] {
  * The front page for a guest, as the first front page had it: the opening block with the collage, why EGG, the best masters, the
  * gallery, the invitation to join and the footer. Every picture, master and number is real; a section with nothing to show is left out.
  */
-export function Landing({ works, creators, stats }: LandingProps) {
+export function Landing({ works, creators, stats, popular = [], city }: LandingProps) {
   const preview = previewOf(works)
   return (
     <div className="min-h-screen bg-background">
       <Header />
       <main>
         <Hero works={works.slice(0, COLLAGE_SIZE)} stats={stats} />
+        <RecentlyViewed className={SUGGESTION_ROW} />
         <Features />
+        {popular.length > 0 ? (
+          <div className={SUGGESTION_ROW}>
+            <ListingsRail
+              listings={popular}
+              head={{
+                title: city?.name ? `Популярное за неделю · ${city.name}` : "Популярное за неделю",
+                href: catalogHref("/listings", { cityId: city?.id, cityName: city?.name }),
+                more: "Смотреть все",
+              }}
+            />
+          </div>
+        ) : null}
         {creators.length > 0 ? <BestMasters creators={creators} works={works} /> : null}
         {preview.length > 0 ? <GalleryPreview works={preview} /> : null}
         <Invitation />
