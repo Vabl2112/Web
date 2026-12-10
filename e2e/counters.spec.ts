@@ -25,7 +25,7 @@ test.describe("counters", () => {
     await (await adminApi()).dispose()
   })
 
-  test("a master sees the views of the showcase, its listings and posts by source, and the presses of «Написать» (AC-64, AC-65)", async ({ page }) => {
+  test("a master sees the views of the showcase, its listings and posts by source, and the presses of «Написать» (AC-64, AC-65, AC-68)", async ({ page }) => {
     test.setTimeout(FLUSH_WAIT + 60_000)
     const maker = await prepareCreator("counters")
     const photoMediaIds = [await maker.api.upload(solidPng("counted", [79, 47, 143]))]
@@ -64,6 +64,12 @@ test.describe("counters", () => {
     await expect(totals).toContainText(`Нажали «Написать»${writes}`)
     await expect(page.getByRole("row", { name: "Витрина 2" })).toBeVisible()
     await expect(page.getByRole("row", { name: "Поиск 1" })).toBeVisible()
+    // The parts of the showcase, the subscribers and the answers (AC-68).
+    await expect(page.getByRole("row", { name: `Позиция: ${maker.listingTitle} 1` })).toBeVisible()
+    await expect(page.getByRole("row", { name: `Пост: Пост ${maker.person.name} 1` })).toBeVisible()
+    await expect(totals).toContainText("Новые подписчики0")
+    await expect(totals).toContainText("в прошлом периоде тоже 0")
+    await expect(totals).toContainText("Ответы на диалоги")
     await maker.api.dispose()
   })
 

@@ -5030,7 +5030,7 @@ components:
         source: SEARCH
     CreatorStatisticsWeek:
       type: object
-      required: [weekStart, views, writes, conversations, orders]
+      required: [weekStart, views, writes, conversations, orders, subscribers]
       properties:
         weekStart:
           type: string
@@ -5056,6 +5056,81 @@ components:
           format: int32
           minimum: 0
           description: Orders asked for by buyers or offered by the master.
+        subscribers:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Subscriptions to the showcase made in the week and not cancelled since (cancelling removes a subscription).
+    CreatorStatisticsTotals:
+      type: object
+      description: The sums of a period of the statistics of a showcase (ADR 0032).
+      required: [views, writes, conversations, orders, subscribers]
+      properties:
+        views:
+          type: integer
+          format: int32
+          minimum: 0
+        writes:
+          type: integer
+          format: int32
+          minimum: 0
+        conversations:
+          type: integer
+          format: int32
+          minimum: 0
+        orders:
+          type: integer
+          format: int32
+          minimum: 0
+        subscribers:
+          type: integer
+          format: int32
+          minimum: 0
+    ObjectViewCount:
+      type: object
+      description: The views and presses of «Написать» of one part of a showcase in a period (ADR 0032).
+      required: [subject, id, views, writes, removed]
+      properties:
+        subject:
+          $ref: '#/components/schemas/ViewSubject'
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 200
+          description: The title of a listing or the beginning of the text of a post; absent for the showcase itself, a post of photos only and anything removed.
+        views:
+          type: integer
+          format: int32
+          minimum: 0
+        writes:
+          type: integer
+          format: int32
+          minimum: 0
+        removed:
+          type: boolean
+          description: The listing or post no longer exists; its past views stay.
+    ReplyStatistics:
+      type: object
+      description: How the master answered the conversations started in a period (ADR 0032).
+      required: [conversations, answered]
+      properties:
+        conversations:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Conversations started with the showcase in the period.
+        answered:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Of those, the ones the master has written in.
+        medianReplyMinutes:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The median time from the start of a conversation to the first answer of the master, in whole minutes; absent when nothing was answered.
     ViewSourceCount:
       type: object
       required: [source, views]
@@ -5069,7 +5144,7 @@ components:
     CreatorStatistics:
       type: object
       description: The statistics of a showcase (ADR 0032).
-      required: [weeks, sources]
+      required: [weeks, sources, previous, objects, subscribers, replies]
       properties:
         weeks:
           type: array
@@ -5083,6 +5158,23 @@ components:
           description: The views of all those weeks by source, the most first; a source without views is left out.
           items:
             $ref: '#/components/schemas/ViewSourceCount'
+        previous:
+          description: The sums of the period of the same length just before the asked weeks, to compare with.
+          allOf:
+            - $ref: '#/components/schemas/CreatorStatisticsTotals'
+        objects:
+          type: array
+          maxItems: 100
+          description: The showcase, its listings and posts with views or presses of «Написать» in the asked weeks, the most viewed first, at most 100.
+          items:
+            $ref: '#/components/schemas/ObjectViewCount'
+        subscribers:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The subscribers of the showcase now.
+        replies:
+          $ref: '#/components/schemas/ReplyStatistics'
       example:
         weeks:
           - weekStart: '2026-12-07'
@@ -5090,11 +5182,30 @@ components:
             writes: 5
             conversations: 3
             orders: 1
+            subscribers: 2
         sources:
           - source: SEARCH
             views: 30
           - source: FEED
             views: 12
+        previous:
+          views: 30
+          writes: 4
+          conversations: 2
+          orders: 1
+          subscribers: 1
+        objects:
+          - subject: LISTING
+            id: 0193a6f0-7c1e-7b52-9d43-5e1f2a3b4c5d
+            title: Кружка ручной работы
+            views: 25
+            writes: 4
+            removed: false
+        subscribers: 17
+        replies:
+          conversations: 3
+          answered: 3
+          medianReplyMinutes: 35
     SearchArea:
       type: string
       description: "The list a query was asked in: `LISTINGS` services and goods, `CREATORS` masters."

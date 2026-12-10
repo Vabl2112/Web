@@ -2613,6 +2613,56 @@ export interface components {
              * @description Orders asked for by buyers or offered by the master.
              */
             orders: number;
+            /**
+             * Format: int32
+             * @description Subscriptions to the showcase made in the week and not cancelled since (cancelling removes a subscription).
+             */
+            subscribers: number;
+        };
+        /** @description The sums of a period of the statistics of a showcase (ADR 0032). */
+        CreatorStatisticsTotals: {
+            /** Format: int32 */
+            views: number;
+            /** Format: int32 */
+            writes: number;
+            /** Format: int32 */
+            conversations: number;
+            /** Format: int32 */
+            orders: number;
+            /** Format: int32 */
+            subscribers: number;
+        };
+        /** @description The views and presses of «Написать» of one part of a showcase in a period (ADR 0032). */
+        ObjectViewCount: {
+            subject: components["schemas"]["ViewSubject"];
+            /** Format: uuid */
+            id: string;
+            /** @description The title of a listing or the beginning of the text of a post; absent for the showcase itself, a post of photos only and anything removed. */
+            title?: string;
+            /** Format: int32 */
+            views: number;
+            /** Format: int32 */
+            writes: number;
+            /** @description The listing or post no longer exists; its past views stay. */
+            removed: boolean;
+        };
+        /** @description How the master answered the conversations started in a period (ADR 0032). */
+        ReplyStatistics: {
+            /**
+             * Format: int32
+             * @description Conversations started with the showcase in the period.
+             */
+            conversations: number;
+            /**
+             * Format: int32
+             * @description Of those, the ones the master has written in.
+             */
+            answered: number;
+            /**
+             * Format: int32
+             * @description The median time from the start of a conversation to the first answer of the master, in whole minutes; absent when nothing was answered.
+             */
+            medianReplyMinutes?: number;
         };
         ViewSourceCount: {
             source: components["schemas"]["ViewSource"];
@@ -2628,7 +2678,8 @@ export interface components {
          *           "views": 42,
          *           "writes": 5,
          *           "conversations": 3,
-         *           "orders": 1
+         *           "orders": 1,
+         *           "subscribers": 2
          *         }
          *       ],
          *       "sources": [
@@ -2640,7 +2691,30 @@ export interface components {
          *           "source": "FEED",
          *           "views": 12
          *         }
-         *       ]
+         *       ],
+         *       "previous": {
+         *         "views": 30,
+         *         "writes": 4,
+         *         "conversations": 2,
+         *         "orders": 1,
+         *         "subscribers": 1
+         *       },
+         *       "objects": [
+         *         {
+         *           "subject": "LISTING",
+         *           "id": "0193a6f0-7c1e-7b52-9d43-5e1f2a3b4c5d",
+         *           "title": "Кружка ручной работы",
+         *           "views": 25,
+         *           "writes": 4,
+         *           "removed": false
+         *         }
+         *       ],
+         *       "subscribers": 17,
+         *       "replies": {
+         *         "conversations": 3,
+         *         "answered": 3,
+         *         "medianReplyMinutes": 35
+         *       }
          *     }
          */
         CreatorStatistics: {
@@ -2648,6 +2722,16 @@ export interface components {
             weeks: components["schemas"]["CreatorStatisticsWeek"][];
             /** @description The views of all those weeks by source, the most first; a source without views is left out. */
             sources: components["schemas"]["ViewSourceCount"][];
+            /** @description The sums of the period of the same length just before the asked weeks, to compare with. */
+            previous: components["schemas"]["CreatorStatisticsTotals"];
+            /** @description The showcase, its listings and posts with views or presses of «Написать» in the asked weeks, the most viewed first, at most 100. */
+            objects: components["schemas"]["ObjectViewCount"][];
+            /**
+             * Format: int32
+             * @description The subscribers of the showcase now.
+             */
+            subscribers: number;
+            replies: components["schemas"]["ReplyStatistics"];
         };
         /**
          * @description The list a query was asked in: `LISTINGS` services and goods, `CREATORS` masters.
