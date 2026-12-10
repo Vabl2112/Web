@@ -7,6 +7,7 @@ import { useChat } from "@/components/messaging/chat-provider"
 import { MessageComposer } from "@/components/messaging/message-composer"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { reportWrite } from "@/components/views/view-tracker"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session"
@@ -52,13 +53,16 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
 
   if (!messaging || isLoading) return null
 
+  // A press counts for the statistics of the master (ADR 0032), whether or not a message follows.
+  const counted = () => (listing ? reportWrite("LISTING", listing.id) : reportWrite("CREATOR", creatorId))
+
   if (account === null) {
     // The other filters of the page stay, so the person comes back to the same list.
     const back = new URLSearchParams(searchParams.toString())
     back.set(WRITE_PARAM, creatorId)
     return (
       <Button asChild variant={variant} className={cn("w-fit", prominent && PROMINENT, className)}>
-        <Link href={`/login?returnTo=${encodeURIComponent(`${pathname}?${back.toString()}`)}`}>
+        <Link href={`/login?returnTo=${encodeURIComponent(`${pathname}?${back.toString()}`)}`} onClick={counted}>
           {icon}
           {label}
         </Link>
@@ -84,7 +88,7 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
 
   return (
     <>
-      <Button variant={variant} className={cn("w-fit", prominent && PROMINENT, className)} onClick={() => setOpened(true)}>
+      <Button variant={variant} className={cn("w-fit", prominent && PROMINENT, className)} onClick={() => { counted(); setOpened(true) }}>
         {icon}
         {label}
       </Button>

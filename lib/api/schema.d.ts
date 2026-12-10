@@ -1453,6 +1453,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/search-report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get what people searched for in a month
+         * @description The text queries of the lists of listings and of masters (ADR 0032), counted when the first page is read, with no person attached: the query in lower case with its spaces collapsed, at most 100 characters. `searches` is how many times it was asked, `empty` how many of those found nothing. The most asked come first; with `emptyOnly` only the queries that found nothing at least once, those that most often found nothing first. Once a month is over, the queries asked only once in it are deleted. A month in the future or before the counters is an empty report.
+         */
+        get: operations["getSearchReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/conversations": {
         parameters: {
             query?: never;
@@ -1809,6 +1829,46 @@ export interface paths {
          * @description The buyer confirms a ready order, and it is completed (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
          */
         post: operations["completeOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/views": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count a view of a showcase, a listing or a post
+         * @description The browser tells that a person opened a showcase or a listing, saw a post, or pressed «Написать», and where from (ADR 0032). The server keeps only sums per day, object, event and source; no event, address or account is stored. One person counts once a day per object and event: a fingerprint made with a salt of the day that is never stored (the account, for a guest the address and the `User-Agent`). The answer is always `204`, also when nothing is counted: an unknown or hidden object, a known robot by its `User-Agent`, a repeat within the day, one's own showcase. At most 600 per hour from one address (`429`).
+         */
+        post: operations["countView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/statistics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the statistics of my showcase
+         * @description The weeks from Monday (UTC), the current one last: views of the showcase, of its listings and of its posts, presses of «Написать», new conversations and new orders with the showcase (ADR 0032); and the views of the whole period by source. A master without a showcase is `404`.
+         */
+        get: operations["getMyStatistics"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2453,6 +2513,136 @@ export interface components {
              * @description How many listings the filters without `dropped` find.
              */
             total: number;
+        };
+        /**
+         * @description What was seen (ADR 0032).
+         * @enum {string}
+         */
+        ViewSubject: "CREATOR" | "LISTING" | "POST";
+        /**
+         * @description Where the person came from (ADR 0032): `FEED` the feed, `SEARCH` a list with a text query, `CATALOG` a list or the gallery without a query, `SIMILAR` a suggestion (similar, more of the master, closest), `SHOWCASE` a showcase, `DIRECT` a direct visit, an outside link or not known.
+         * @enum {string}
+         */
+        ViewSource: "FEED" | "SEARCH" | "CATALOG" | "SIMILAR" | "SHOWCASE" | "DIRECT";
+        /**
+         * @description `VIEW`: a showcase or a listing opened, a post seen. `WRITE`: «Написать» pressed on a showcase or a listing (not for a post).
+         * @enum {string}
+         */
+        ViewEvent: "VIEW" | "WRITE";
+        /**
+         * @example {
+         *       "subject": "LISTING",
+         *       "id": "0192f1c6-3333-7000-8000-000000000003",
+         *       "source": "SEARCH"
+         *     }
+         */
+        ViewInput: {
+            subject: components["schemas"]["ViewSubject"];
+            /** Format: uuid */
+            id: string;
+            source: components["schemas"]["ViewSource"];
+            /** @description `VIEW` when omitted. */
+            event?: components["schemas"]["ViewEvent"];
+        };
+        CreatorStatisticsWeek: {
+            /**
+             * Format: date
+             * @description The Monday of the week (UTC).
+             */
+            weekStart: string;
+            /**
+             * Format: int32
+             * @description People who opened the showcase or a listing, or saw a post, counted once a day per object.
+             */
+            views: number;
+            /**
+             * Format: int32
+             * @description Presses of «Написать» on the showcase or its listings, once a day per person and object.
+             */
+            writes: number;
+            /**
+             * Format: int32
+             * @description Conversations started with the showcase.
+             */
+            conversations: number;
+            /**
+             * Format: int32
+             * @description Orders asked for by buyers or offered by the master.
+             */
+            orders: number;
+        };
+        ViewSourceCount: {
+            source: components["schemas"]["ViewSource"];
+            /** Format: int32 */
+            views: number;
+        };
+        /**
+         * @description The statistics of a showcase (ADR 0032).
+         * @example {
+         *       "weeks": [
+         *         {
+         *           "weekStart": "2026-12-07",
+         *           "views": 42,
+         *           "writes": 5,
+         *           "conversations": 3,
+         *           "orders": 1
+         *         }
+         *       ],
+         *       "sources": [
+         *         {
+         *           "source": "SEARCH",
+         *           "views": 30
+         *         },
+         *         {
+         *           "source": "FEED",
+         *           "views": 12
+         *         }
+         *       ]
+         *     }
+         */
+        CreatorStatistics: {
+            /** @description The asked weeks, oldest first, each one present. */
+            weeks: components["schemas"]["CreatorStatisticsWeek"][];
+            /** @description The views of all those weeks by source, the most first; a source without views is left out. */
+            sources: components["schemas"]["ViewSourceCount"][];
+        };
+        /**
+         * @description The list a query was asked in: `LISTINGS` services and goods, `CREATORS` masters.
+         * @enum {string}
+         */
+        SearchArea: "LISTINGS" | "CREATORS";
+        SearchQueryCount: {
+            area: components["schemas"]["SearchArea"];
+            query: string;
+            /** Format: int32 */
+            searches: number;
+            /**
+             * Format: int32
+             * @description How many of the searches found nothing.
+             */
+            empty: number;
+        };
+        /**
+         * @description What people searched for in a month (ADR 0032).
+         * @example {
+         *       "month": "2026-12-01",
+         *       "items": [
+         *         {
+         *           "area": "LISTINGS",
+         *           "query": "кружка",
+         *           "searches": 12,
+         *           "empty": 0
+         *         }
+         *       ]
+         *     }
+         */
+        SearchReport: {
+            /**
+             * Format: date
+             * @description The first day of the month.
+             */
+            month: string;
+            items: components["schemas"]["SearchQueryCount"][];
         };
         /**
          * @description A listing. Fields specific to a type are present only for that type: `durationText` for `SERVICE`, `inStock` for `READY_PRODUCT`, `leadTimeDays` (1..365) for `MADE_TO_ORDER`. `priceFromMinor` is omitted for "by agreement".
@@ -7001,6 +7191,34 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    getSearchReport: {
+        parameters: {
+            query?: {
+                /** @description Any day of the month; the current month (UTC) when omitted. */
+                month?: string;
+                emptyOnly?: boolean;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The queries of the month. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchReport"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
     listConversations: {
         parameters: {
             query?: {
@@ -7686,6 +7904,61 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["OrderState"];
+        };
+    };
+    countView: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ViewInput"];
+            };
+        };
+        responses: {
+            /** @description Taken; counted or not. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getMyStatistics: {
+        parameters: {
+            query?: {
+                /** @description How many weeks, the current one included. */
+                weeks?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The weeks and the sources. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatorStatistics"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
 }

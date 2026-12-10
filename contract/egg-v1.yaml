@@ -34,7 +34,9 @@ tags:
   - name: orders
     description: Orders between a buyer and a master, without payment (behind a feature flag, ADR 0029).
   - name: admin
-    description: Account suspension and pilot metrics.
+    description: Account suspension, pilot metrics and the report of searches.
+  - name: analytics
+    description: Counters of views aggregated when written and the statistics of a master (ADR 0032).
 security:
   - cookieAuth: []
 paths:
@@ -2722,6 +2724,50 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/admin/search-report:
+    get:
+      tags: [admin]
+      operationId: getSearchReport
+      summary: Get what people searched for in a month
+      description: |
+        The text queries of the lists of listings and of masters (ADR 0032), counted when the first page is read, with no person attached: the query in lower case with its spaces collapsed, at most 100 characters. `searches` is how many times it was asked, `empty` how many of those found nothing. The most asked come first; with `emptyOnly` only the queries that found nothing at least once, those that most often found nothing first. Once a month is over, the queries asked only once in it are deleted. A month in the future or before the counters is an empty report.
+      x-egg-auth: admin
+      parameters:
+        - name: month
+          in: query
+          required: false
+          description: Any day of the month; the current month (UTC) when omitted.
+          schema:
+            type: string
+            format: date
+        - name: emptyOnly
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: The queries of the month.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchReport'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   # ----------------------------------------------------------- messaging
   /v1/conversations:
     post:
@@ -3397,6 +3443,67 @@ paths:
           $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/OrderState'
+  # ----------------------------------------------------------- analytics
+  /v1/views:
+    post:
+      tags: [analytics]
+      operationId: countView
+      summary: Count a view of a showcase, a listing or a post
+      description: |
+        The browser tells that a person opened a showcase or a listing, saw a post, or pressed «Написать», and where from (ADR 0032). The server keeps only sums per day, object, event and source; no event, address or account is stored. One person counts once a day per object and event: a fingerprint made with a salt of the day that is never stored (the account, for a guest the address and the `User-Agent`). The answer is always `204`, also when nothing is counted: an unknown or hidden object, a known robot by its `User-Agent`, a repeat within the day, one's own showcase. At most 600 per hour from one address (`429`).
+      x-egg-auth: public
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ViewInput'
+      responses:
+        '204':
+          description: Taken; counted or not.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/statistics:
+    get:
+      tags: [analytics]
+      operationId: getMyStatistics
+      summary: Get the statistics of my showcase
+      description: |
+        The weeks from Monday (UTC), the current one last: views of the showcase, of its listings and of its posts, presses of «Написать», new conversations and new orders with the showcase (ADR 0032); and the views of the whole period by source. A master without a showcase is `404`.
+      x-egg-auth: creator
+      parameters:
+        - name: weeks
+          in: query
+          required: false
+          description: How many weeks, the current one included.
+          schema:
+            type: integer
+            format: int32
+            minimum: 1
+            maximum: 12
+            default: 8
+      responses:
+        '200':
+          description: The weeks and the sources.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatorStatistics'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     cookieAuth:
@@ -4815,6 +4922,148 @@ components:
           format: int32
           minimum: 0
           description: How many listings the filters without `dropped` find.
+    ViewSubject:
+      type: string
+      description: What was seen (ADR 0032).
+      enum: [CREATOR, LISTING, POST]
+    ViewSource:
+      type: string
+      description: |
+        Where the person came from (ADR 0032): `FEED` the feed, `SEARCH` a list with a text query, `CATALOG` a list or the gallery without a query, `SIMILAR` a suggestion (similar, more of the master, closest), `SHOWCASE` a showcase, `DIRECT` a direct visit, an outside link or not known.
+      enum: [FEED, SEARCH, CATALOG, SIMILAR, SHOWCASE, DIRECT]
+    ViewEvent:
+      type: string
+      description: "`VIEW`: a showcase or a listing opened, a post seen. `WRITE`: «Написать» pressed on a showcase or a listing (not for a post)."
+      enum: [VIEW, WRITE]
+    ViewInput:
+      type: object
+      required: [subject, id, source]
+      properties:
+        subject:
+          $ref: '#/components/schemas/ViewSubject'
+        id:
+          type: string
+          format: uuid
+        source:
+          $ref: '#/components/schemas/ViewSource'
+        event:
+          allOf:
+            - $ref: '#/components/schemas/ViewEvent'
+          description: "`VIEW` when omitted."
+      example:
+        subject: LISTING
+        id: 0192f1c6-3333-7000-8000-000000000003
+        source: SEARCH
+    CreatorStatisticsWeek:
+      type: object
+      required: [weekStart, views, writes, conversations, orders]
+      properties:
+        weekStart:
+          type: string
+          format: date
+          description: The Monday of the week (UTC).
+        views:
+          type: integer
+          format: int32
+          minimum: 0
+          description: People who opened the showcase or a listing, or saw a post, counted once a day per object.
+        writes:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Presses of «Написать» on the showcase or its listings, once a day per person and object.
+        conversations:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Conversations started with the showcase.
+        orders:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Orders asked for by buyers or offered by the master.
+    ViewSourceCount:
+      type: object
+      required: [source, views]
+      properties:
+        source:
+          $ref: '#/components/schemas/ViewSource'
+        views:
+          type: integer
+          format: int32
+          minimum: 0
+    CreatorStatistics:
+      type: object
+      description: The statistics of a showcase (ADR 0032).
+      required: [weeks, sources]
+      properties:
+        weeks:
+          type: array
+          maxItems: 12
+          description: The asked weeks, oldest first, each one present.
+          items:
+            $ref: '#/components/schemas/CreatorStatisticsWeek'
+        sources:
+          type: array
+          maxItems: 6
+          description: The views of all those weeks by source, the most first; a source without views is left out.
+          items:
+            $ref: '#/components/schemas/ViewSourceCount'
+      example:
+        weeks:
+          - weekStart: '2026-12-07'
+            views: 42
+            writes: 5
+            conversations: 3
+            orders: 1
+        sources:
+          - source: SEARCH
+            views: 30
+          - source: FEED
+            views: 12
+    SearchArea:
+      type: string
+      description: "The list a query was asked in: `LISTINGS` services and goods, `CREATORS` masters."
+      enum: [LISTINGS, CREATORS]
+    SearchQueryCount:
+      type: object
+      required: [area, query, searches, empty]
+      properties:
+        area:
+          $ref: '#/components/schemas/SearchArea'
+        query:
+          type: string
+          maxLength: 100
+        searches:
+          type: integer
+          format: int32
+          minimum: 1
+        empty:
+          type: integer
+          format: int32
+          minimum: 0
+          description: How many of the searches found nothing.
+    SearchReport:
+      type: object
+      description: What people searched for in a month (ADR 0032).
+      required: [month, items]
+      properties:
+        month:
+          type: string
+          format: date
+          description: The first day of the month.
+        items:
+          type: array
+          maxItems: 200
+          items:
+            $ref: '#/components/schemas/SearchQueryCount'
+      example:
+        month: '2026-12-01'
+        items:
+          - area: LISTINGS
+            query: кружка
+            searches: 12
+            empty: 0
     Listing:
       type: object
       description: |

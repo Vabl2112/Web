@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react"
 import { ComplaintButton } from "@/components/complaint-button"
 import { EggImage } from "@/components/egg-image"
 import { WriteButton } from "@/components/messaging/write-button"
+import { usePostImpression } from "@/components/views/view-tracker"
 import { initialsOf } from "@/lib/auth/initials"
 import { formatPriceFrom } from "@/lib/format"
 import { type Post, postDateText, postMessagePrefill, previewOfText } from "@/lib/posts"
@@ -78,8 +79,10 @@ interface PostCardProps {
  * are public now) and "Написать", whose first message starts with the beginning of the post. No likes, no comments.
  */
 export function PostCard({ post, aside }: PostCardProps) {
+  // A post counts as seen once half of it was on the screen (ADR 0032): in the feed and on a showcase.
+  const seen = usePostImpression<HTMLElement>(post.id)
   return (
-    <article className="flex flex-col overflow-hidden rounded-xl border border-border bg-card" aria-label={`Пост ${post.author.displayName}`}>
+    <article ref={seen} className="flex flex-col overflow-hidden rounded-xl border border-border bg-card" aria-label={`Пост ${post.author.displayName}`}>
       <header className="flex items-center gap-3 p-3">
         <Link href={`/creators/${post.creatorId}`} className="flex min-w-0 flex-1 items-center gap-3">
           {post.author.avatar ? (

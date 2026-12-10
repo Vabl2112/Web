@@ -2,6 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { NoAccess } from "@/components/admin/no-access"
+import { Table, Tile } from "@/components/number-blocks"
 import { FormAlert } from "@/components/auth/form-alert"
 import { type ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { api } from "@/lib/api/client"
@@ -22,42 +23,6 @@ const SHOWCASE_CONFIG = {
   newlyPublished: { label: "Опубликовано за месяц", color: "var(--chart-1)" },
   activeShowcases: { label: "Активных витрин", color: "var(--chart-2)" },
 } satisfies ChartConfig
-
-function Tile({ title, value }: { title: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-xl border border-border p-4">
-      <span className="text-sm text-muted-foreground">{title}</span>
-      <span className="text-3xl font-semibold">{value}</span>
-    </div>
-  )
-}
-
-function Table({ head, rows }: { head: string[]; rows: string[][] }) {
-  return (
-    <table className="w-full text-sm">
-      <thead>
-        <tr className="border-b border-border text-left text-muted-foreground">
-          {head.map((title) => (
-            <th key={title} className="py-2 pr-4 font-medium">
-              {title}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row[0]} className="border-b border-border/50">
-            {row.map((cell, index) => (
-              <td key={`${row[0]}-${head[index]}`} className="py-2 pr-4">
-                {cell}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )
-}
 
 /** The numbers of the pilot for the team: the inquiries and their replies, the active and new showcases, the showcases per status. */
 export function MetricsView() {

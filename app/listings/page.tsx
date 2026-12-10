@@ -68,7 +68,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Sea
             </p>
           </div>
           {nearby ? (
-            <section aria-label="Близкие результаты" className="flex flex-col gap-3">
+            <section aria-label="Близкие результаты" data-view-source="SIMILAR" className="flex flex-col gap-3">
               <h2 className="text-lg font-semibold text-foreground">Похожее на ваш запрос</h2>
               <p className="text-sm text-muted-foreground">
                 Точных совпадений нет, вот близкое{nearby.dropped.length > 0 ? `: без учёта ${droppedText(nearby.dropped)}` : ""}.

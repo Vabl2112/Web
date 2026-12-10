@@ -1,0 +1,104 @@
+"use client"
+
+import { useState } from "react"
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
+import { FormAlert } from "@/components/auth/form-alert"
+import { CreatorGate } from "@/components/cabinet/creator-gate"
+import { Table, Tile } from "@/components/number-blocks"
+import { type ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { api } from "@/lib/api/client"
+import { errorTextOf } from "@/lib/api/errors"
+import { useGet } from "@/lib/api/hooks"
+import { DEFAULT_WEEKS, WEEK_CHOICES, totalsOf, weekLabel, weeksOf } from "@/lib/statistics"
+import { SOURCE_LABELS } from "@/lib/views"
+
+const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
+
+const CHART_CONFIG = {
+  views: { label: "Просмотры", color: "var(--chart-1)" },
+  writes: { label: "«Написать»", color: "var(--chart-2)" },
+} satisfies ChartConfig
+
+function Numbers({ weeks }: { weeks: number }) {
+  // The key starts with `my-` as every read of the cabinet does (see `lib/cabinet-hooks.ts`).
+  const { data, error } = useGet(`my-statistics-${weeks}`, () => api.GET("/v1/me/statistics", { params: { query: { weeks } } }), QUIET)
+  if (error) return <FormAlert message={errorTextOf(error)} />
+  if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
+  const totals = totalsOf(data.weeks)
+  const rows = data.weeks.map((week) => ({ ...week, week: weekLabel(week.weekStart) }))
+  return (
+    <div className="flex flex-col gap-8">
+      <section aria-label="Итого за период" className="grid gap-3 sm:grid-cols-4">
+        <Tile title="Просмотры" value={String(totals.views)} />
+        <Tile title="Нажали «Написать»" value={String(totals.writes)} />
+        <Tile title="Новые диалоги" value={String(totals.conversations)} />
+        <Tile title="Заказы" value={String(totals.orders)} />
+      </section>
+      <section className="flex flex-col gap-4">
+        <h2 className="text-xl font-semibold">По неделям</h2>
+        <ChartContainer config={CHART_CONFIG} className="aspect-[2/1] w-full max-w-3xl">
+          <BarChart data={rows}>
+            <CartesianGrid vertical={false} />
+            <XAxis dataKey="week" tickLine={false} axisLine={false} />
+            <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <ChartLegend content={<ChartLegendContent />} />
+            <Bar dataKey="views" fill="var(--color-views)" radius={4} />
+            <Bar dataKey="writes" fill="var(--color-writes)" radius={4} />
+          </BarChart>
+        </ChartContainer>
+        <Table
+          head={["Неделя", "Просмотры", "«Написать»", "Новые диалоги", "Заказы"]}
+          rows={rows.map((week) => [week.week, String(week.views), String(week.writes), String(week.conversations), String(week.orders)])}
+        />
+      </section>
+      <section className="flex flex-col gap-4">
+        <h2 className="text-xl font-semibold">Откуда приходят</h2>
+        {data.sources.length > 0 ? (
+          <Table head={["Источник", "Просмотры"]} rows={data.sources.map((entry) => [SOURCE_LABELS[entry.source], String(entry.views)])} />
+        ) : (
+          <p className="text-sm text-muted-foreground">За этот период витрину ещё не смотрели.</p>
+        )}
+      </section>
+    </div>
+  )
+}
+
+/**
+ * The statistics of a showcase (ADR 0032): how many people opened it, its listings and posts, how many pressed «Написать», and the
+ * conversations and orders that came, by week. A person counts once a day; nobody is named.
+ */
+export function CreatorStatisticsView() {
+  const [weeks, setWeeks] = useState(DEFAULT_WEEKS)
+  return (
+    <CreatorGate>
+      {() => (
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-col gap-1">
+              <h2 className="text-2xl font-semibold">Статистика</h2>
+              <p className="text-sm text-muted-foreground">
+                Просмотры витрины, позиций и постов. Каждый человек считается один раз в день; кто именно смотрел, не хранится.
+              </p>
+            </div>
+            <label className="flex items-center gap-2 text-sm">
+              Период
+              <select
+                value={weeks}
+                onChange={(event) => setWeeks(weeksOf(event.target.value))}
+                className="rounded-md border border-border bg-background px-2 py-1"
+              >
+                {WEEK_CHOICES.map((choice) => (
+                  <option key={choice} value={choice}>
+                    {choice} недель
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <Numbers weeks={weeks} />
+        </div>
+      )}
+    </CreatorGate>
+  )
+}

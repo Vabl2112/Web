@@ -11,6 +11,7 @@ const ITEMS: SectionNavItem[] = [
   { href: "/admin/complaints", label: "Жалобы" },
   { href: "/admin/categories", label: "Характеристики" },
   { href: "/admin/metrics", label: "Метрики" },
+  { href: "/admin/search", label: "Поиск" },
 ]
 
 export default function AdminLayout({ children }: { children: ReactNode }) {

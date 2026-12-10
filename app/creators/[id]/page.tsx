@@ -13,6 +13,7 @@ import { SubscribeButton } from "@/components/catalog/subscribe-button"
 import { CreatorsRail } from "@/components/feed/feed-rails"
 import { WriteButton } from "@/components/messaging/write-button"
 import { SiteFrame } from "@/components/site-frame"
+import { ViewBeacon } from "@/components/views/view-tracker"
 import { Button } from "@/components/ui/button"
 import { loadOrNotFound, serverApi } from "@/lib/api/server"
 import { catalogHref } from "@/lib/catalog"
@@ -58,6 +59,7 @@ export default async function CreatorPage({ params }: Props) {
   return (
     <SiteFrame>
       <main className="mx-auto max-w-6xl px-4 py-8">
+        <ViewBeacon subject="CREATOR" id={id} />
         <section className="border-b border-border">
           <CreatorProfileHeader creator={creator}>
             <div className="flex flex-wrap items-center gap-4">
@@ -82,7 +84,7 @@ export default async function CreatorPage({ params }: Props) {
         {similar && similar.items.length > 0 ? (
           <CreatorsRail
             creators={similar.items}
-            head={{ title: "Похожие мастера", href: catalogHref("/creators", { categoryId: creator.category.id }), more: "Все мастера" }}
+            head={{ title: "Похожие мастера", href: catalogHref("/creators", { categoryId: creator.category.id }), more: "Все мастера", source: "SIMILAR" }}
             subscribe={false}
             className="mt-8"
           />

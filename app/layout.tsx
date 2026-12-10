@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import { ApiNotices } from '@/components/api-notices'
 import { BetaFeedback } from '@/components/beta-feedback'
 import { ChatProvider } from '@/components/messaging/chat-provider'
+import { ViewTracker } from '@/components/views/view-tracker'
 import { OPEN_GRAPH } from '@/lib/site'
 import './globals.css'
 
@@ -50,6 +51,7 @@ export default async function RootLayout({
         <ChatProvider>{children}</ChatProvider>
         <ApiNotices />
         <BetaFeedback />
+        <ViewTracker />
         {await analytics()}
       </body>
     </html>
