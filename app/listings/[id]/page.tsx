@@ -2,6 +2,7 @@ import { cache } from "react"
 import Link from "next/link"
 import type { Metadata } from "next"
 import { Calculator, ChevronLeft, Clock, MapPin, Package, Truck, type LucideIcon } from "lucide-react"
+import { RecentlyViewed } from "@/components/catalog/recently-viewed"
 import { ComplaintButton } from "@/components/complaint-button"
 import { ListingsRail } from "@/components/feed/feed-rails"
 import { EggImage } from "@/components/egg-image"
@@ -185,6 +186,8 @@ export default async function ListingPage({ params }: Props) {
             head={{ title: "Похожие", href: catalogHref("/listings", { categoryId: listing.category.id }), more: "Смотреть все", source: "SIMILAR" }}
           />
         ) : null}
+        {/* The listings this browser opened before (ADR 0032, level 2); this one joins them. */}
+        <RecentlyViewed current={listing.id} />
       </main>
     </SiteFrame>
   )

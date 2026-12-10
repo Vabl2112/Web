@@ -1206,6 +1206,80 @@ paths:
           $ref: '#/components/responses/NotFound'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/listings/popular:
+    get:
+      tags: [catalog]
+      operationId: getPopularListings
+      summary: Suggest the listings most looked at this week
+      description: |
+        Public listings with the most views of the last seven days (today and six days before, UTC), counted as `countView` counts them (ADR 0032, level 2):
+        the most viewed first, then the one viewed later; at most two listings of one showcase. With `cityId` only the listings of that city. Listings
+        nobody opened this week are not suggested, so there may be none.
+      x-egg-auth: public
+      security: []
+      parameters:
+        - name: cityId
+          in: query
+          required: false
+          description: Only the listings of this city, the one of the header.
+          schema:
+            type: string
+            format: uuid
+        - $ref: '#/components/parameters/SuggestionLimit'
+      responses:
+        '200':
+          description: The most viewed listings, possibly none.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingSummaryList'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/listings/cards:
+    get:
+      tags: [catalog]
+      operationId: getListingCards
+      summary: Get the cards of chosen listings
+      description: |
+        The cards of the listings of `ids` that the public sees, in the order of `ids`; the others are left out without an error (ADR 0032, level 2). The web
+        client asks for the listings a person opened last («Вы смотрели»), a list only the browser keeps.
+      x-egg-auth: public
+      security: []
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: The listings, at most 20; a repeated id counts once.
+          schema:
+            type: array
+            minItems: 1
+            maxItems: 20
+            items:
+              type: string
+              format: uuid
+      responses:
+        '200':
+          description: The cards of the listings the public sees.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingSummaryList'
+        '304':
+          $ref: '#/components/responses/NotModified'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/gallery:
     get:
       tags: [catalog]

@@ -1,0 +1,85 @@
+import { expect, test } from "@playwright/test"
+import { solidPng } from "./support/image"
+import { Api, adminApi, prepareCreator, publishCreator } from "./support/world"
+
+interface Item {
+  id: string
+  title: string
+}
+
+/** The counters reach the tables every second in the E2E stack and every minute in a stack started by hand. */
+const FLUSH_WAIT = 90_000
+
+// The suggestions of level 2 (ADR 0032), in the part of the web client.
+test.describe("popular and viewed", () => {
+  test.beforeAll(async () => {
+    await (await adminApi()).dispose()
+  })
+
+  test("a guest finds the listings opened before under «Вы смотрели», newest first, without the open one (AC-67)", async ({ page }) => {
+    const first = await prepareCreator("viewed", { publish: true })
+    const second = await prepareCreator("viewed", { publish: true })
+    const listingOf = async (maker: typeof first) =>
+      (await maker.api.ok<{ items: Item[] }>(maker.api.get(`/creators/${maker.creatorId}/listings`))).items[0]!
+
+    const older = await listingOf(first)
+    const newer = await listingOf(second)
+    await page.goto(`/listings/${older.id}`)
+    await expect(page.getByRole("heading", { name: older.title })).toBeVisible()
+    await page.goto(`/listings/${newer.id}`)
+
+    const onListing = page.getByRole("region", { name: "Вы смотрели" })
+    await expect(onListing.getByText(older.title)).toBeVisible()
+    await expect(onListing.getByText(newer.title)).toHaveCount(0)
+
+    await page.goto("/")
+    const onLanding = page.getByRole("region", { name: "Вы смотрели" })
+    await expect(onLanding.getByText(newer.title)).toBeVisible()
+    const text = (await onLanding.textContent()) ?? ""
+    expect(text.indexOf(newer.title)).toBeGreaterThanOrEqual(0)
+    expect(text.indexOf(newer.title)).toBeLessThan(text.indexOf(older.title))
+    await first.api.dispose()
+    await second.api.dispose()
+  })
+
+  test("the landing of a city shows the listings most viewed this week (AC-67)", async ({ page }) => {
+    test.setTimeout(FLUSH_WAIT + 60_000)
+    const anonymous = await Api.anonymous()
+    const cities = await anonymous.ok<{ items: { id: string; name: string }[] }>(anonymous.get(`/cities?q=${encodeURIComponent("Тюм")}&limit=1`))
+    const city = cities.items[0]!
+    const maker = await prepareCreator("popular")
+    const categories = await maker.api.ok<{ items: { id: string }[] }>(maker.api.get("/categories"))
+    const title = `Ваза ${maker.person.name}`
+    const listing = await maker.api.ok<Item>(
+      maker.api.post("/me/listings", {
+        type: "READY_PRODUCT",
+        title,
+        description: "Ваза на гончарном круге.",
+        categoryId: categories.items[0]!.id,
+        cityId: city.id,
+        priceFromMinor: 320000,
+        deliveryAvailable: false,
+        inStock: true,
+      }),
+      201,
+    )
+    await maker.api.ok(maker.api.post(`/me/listings/${listing.id}/photos`, { mediaId: await maker.api.upload(solidPng("vase", [143, 143, 47])) }), 201)
+    await publishCreator(maker)
+
+    const counted = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/v1/views" && response.request().method() === "POST")
+    await page.goto(`/listings/${listing.id}`)
+    expect((await counted).status()).toBe(204)
+    await expect
+      .poll(
+        async () => (await anonymous.ok<{ items: Item[] }>(anonymous.get(`/listings/popular?cityId=${city.id}&limit=20`))).items.map((item) => item.id),
+        { timeout: FLUSH_WAIT },
+      )
+      .toContain(listing.id)
+
+    await page.goto(`/?cityId=${city.id}&cityName=${encodeURIComponent(city.name)}`)
+    const popular = page.getByRole("region", { name: `Популярное за неделю · ${city.name}` })
+    await expect(popular.getByText(title)).toBeVisible()
+    await anonymous.dispose()
+    await maker.api.dispose()
+  })
+})

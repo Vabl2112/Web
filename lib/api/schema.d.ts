@@ -614,6 +614,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/listings/popular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest the listings most looked at this week
+         * @description Public listings with the most views of the last seven days (today and six days before, UTC), counted as `countView` counts them (ADR 0032, level 2):
+         *     the most viewed first, then the one viewed later; at most two listings of one showcase. With `cityId` only the listings of that city. Listings
+         *     nobody opened this week are not suggested, so there may be none.
+         */
+        get: operations["getPopularListings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/listings/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the cards of chosen listings
+         * @description The cards of the listings of `ids` that the public sees, in the order of `ids`; the others are left out without an error (ADR 0032, level 2). The web
+         *     client asks for the listings a person opened last («Вы смотрели»), a list only the browser keeps.
+         */
+        get: operations["getListingCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/gallery": {
         parameters: {
             query?: never;
@@ -5436,6 +5479,62 @@ export interface operations {
             304: components["responses"]["NotModified"];
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPopularListings: {
+        parameters: {
+            query?: {
+                /** @description Only the listings of this city, the one of the header. */
+                cityId?: string;
+                /** @description How many items to suggest at most. */
+                limit?: components["parameters"]["SuggestionLimit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The most viewed listings, possibly none. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingSummaryList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getListingCards: {
+        parameters: {
+            query: {
+                /** @description The listings, at most 20; a repeated id counts once. */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The cards of the listings the public sees. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingSummaryList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
             429: components["responses"]["TooManyRequests"];
         };
     };
