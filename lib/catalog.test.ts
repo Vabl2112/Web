@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest"
-import { catalogHref, creatorSortOf, facetsApiQuery, filterCount, listingsApiQuery, parseCatalogQuery, toggleOption } from "./catalog"
+import {
+  catalogHref,
+  closestApiQuery,
+  creatorSortOf,
+  droppedText,
+  facetsApiQuery,
+  filterCount,
+  listingsApiQuery,
+  parseCatalogQuery,
+  toggleOption,
+} from "./catalog"
 
 const CATEGORY = "0192f1c6-1111-7000-8000-000000000001"
 const SUBCATEGORY = "0192f1c6-1111-7000-8000-000000000011"
@@ -122,5 +132,22 @@ describe("the options of features in the address (ADR 0023)", () => {
     expect(toggleOption({ options: [A] }, A).options).toBeUndefined()
     expect(listingsApiQuery({ options: [A] }).option).toEqual([A])
     expect(facetsApiQuery({ options: [A], sort: "PRICE_ASC" })).not.toHaveProperty("sort", "PRICE_ASC")
+  })
+})
+
+describe("the closest listings (ADR 0032)", () => {
+  it("are asked with the filters of the list but without the order", () => {
+    const query = { categoryId: CATEGORY, cityId: CITY, q: "кружка", priceMax: 500, sort: "PRICE_ASC" as const }
+
+    expect(closestApiQuery(query)).toEqual({ ...listingsApiQuery(query), sort: undefined })
+  })
+
+  it("name the dropped filters as words after «без учёта» (AC-62)", () => {
+    expect(droppedText([])).toBe("")
+    expect(droppedText(["PRICE"])).toBe("цены")
+    expect(droppedText(["PRICE", "CITY"])).toBe("цены и города")
+    expect(droppedText(["OPTIONS", "PRICE", "IN_STOCK", "VERIFIED", "CITY", "SUBCATEGORY", "QUERY"])).toBe(
+      "характеристик, цены, наличия, проверки мастера, города, подкатегории и запроса",
+    )
   })
 })

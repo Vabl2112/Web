@@ -3,6 +3,7 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import { Calculator, ChevronLeft, Clock, MapPin, Package, Truck, type LucideIcon } from "lucide-react"
 import { ComplaintButton } from "@/components/complaint-button"
+import { ListingsRail } from "@/components/feed/feed-rails"
 import { EggImage } from "@/components/egg-image"
 import { WriteButton } from "@/components/messaging/write-button"
 import { OrderButton } from "@/components/orders/order-form"
@@ -14,12 +15,15 @@ import { initialsOf } from "@/lib/auth/initials"
 import { loadOrNotFound, serverApi } from "@/lib/api/server"
 import { largestSrcOf } from "@/lib/image-srcset"
 import { OPEN_GRAPH } from "@/lib/site"
-import { LISTING_TYPE_LABELS, type Listing } from "@/lib/catalog"
+import { LISTING_TYPE_LABELS, type Listing, catalogHref } from "@/lib/catalog"
 import { formatPriceFrom } from "@/lib/format"
 
 type Props = { params: Promise<{ id: string }> }
 
 const MAX_DESCRIPTION = 160
+
+/** How many other listings of the maker stand under a listing; the link of the rail leads to all of them. */
+const MORE_OF_MAKER = 8
 
 const loadListing = cache((id: string) => loadOrNotFound(serverApi.GET("/v1/listings/{id}", { params: { path: { id } } })))
 
@@ -64,8 +68,14 @@ function factsOf(listing: Listing): Fact[] {
  */
 export default async function ListingPage({ params }: Props) {
   const listing = await loadListing((await params).id)
-  // The calculator belongs to the showcase: one more read tells whether there is one, and a failure only leaves the button out.
-  const { data: creator } = await serverApi.GET("/v1/creators/{id}", { params: { path: { id: listing.creator.id } } })
+  // The calculator belongs to the showcase: one more read tells whether there is one. The other listings of the maker and the similar
+  // ones of others are suggestions (ADR 0032). A failure of any of these reads only leaves its part out.
+  const [{ data: creator }, { data: ofMaker }, { data: similar }] = await Promise.all([
+    serverApi.GET("/v1/creators/{id}", { params: { path: { id: listing.creator.id } } }),
+    serverApi.GET("/v1/creators/{id}/listings", { params: { path: { id: listing.creator.id } } }),
+    serverApi.GET("/v1/listings/{id}/similar", { params: { path: { id: listing.id } } }),
+  ])
+  const moreOfMaker = (ofMaker?.items ?? []).filter((other) => other.id !== listing.id).slice(0, MORE_OF_MAKER)
   const facts = factsOf(listing)
   // The features of the list of the administrator first (ADR 0023), then the free notes of the creator: one block "Характеристики".
   const attributes: [string, string][] = [
@@ -161,6 +171,18 @@ export default async function ListingPage({ params }: Props) {
             ) : null}
           </div>
         </div>
+        {moreOfMaker.length > 0 ? (
+          <ListingsRail
+            listings={moreOfMaker}
+            head={{ title: "Ещё у мастера", href: `/creators/${listing.creator.id}#listings`, more: "Все услуги и товары" }}
+          />
+        ) : null}
+        {similar && similar.items.length > 0 ? (
+          <ListingsRail
+            listings={similar.items}
+            head={{ title: "Похожие", href: catalogHref("/listings", { categoryId: listing.category.id }), more: "Смотреть все" }}
+          />
+        ) : null}
       </main>
     </SiteFrame>
   )

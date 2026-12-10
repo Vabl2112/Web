@@ -16,6 +16,7 @@ export type Feedback = Schemas["Feedback"]
 export type MyFeedback = Schemas["MyFeedback"]
 export type CreatorSort = Schemas["CreatorSort"]
 export type CatalogStats = Schemas["CatalogStats"]
+export type RelaxedFilter = Schemas["RelaxedFilter"]
 
 export const LISTING_TYPES: readonly ListingType[] = ["SERVICE", "READY_PRODUCT", "MADE_TO_ORDER"]
 
@@ -164,6 +165,29 @@ export function listingsApiQuery(query: CatalogQuery) {
 /** The query of `GET /v1/listings/facets`: the same filters without the order (ADR 0023). */
 export function facetsApiQuery(query: CatalogQuery) {
   return listingsApiQuery({ ...query, sort: undefined })
+}
+
+/** The query of `GET /v1/listings/closest`: the filters of the list without the order; the server drops them step by step (ADR 0032). */
+export function closestApiQuery(query: CatalogQuery) {
+  return listingsApiQuery({ ...query, sort: undefined })
+}
+
+/** How a dropped group of filters is named after «без учёта» under the closest listings (ADR 0032). */
+export const RELAXED_FILTER_LABELS: Record<RelaxedFilter, string> = {
+  OPTIONS: "характеристик",
+  PRICE: "цены",
+  IN_STOCK: "наличия",
+  VERIFIED: "проверки мастера",
+  CITY: "города",
+  SUBCATEGORY: "подкатегории",
+  QUERY: "запроса",
+}
+
+/** The filters the closest listings do not keep, as words: «цены», «цены и города», «характеристик, цены и города». */
+export function droppedText(dropped: readonly RelaxedFilter[]): string {
+  const names = dropped.map((filter) => RELAXED_FILTER_LABELS[filter])
+  if (names.length < 2) return names[0] ?? ""
+  return `${names.slice(0, -1).join(", ")} и ${names[names.length - 1]}`
 }
 
 /** How many of the filters that sit in the panel "Фильтры" of a phone are set (the search box stays outside it, so it is not counted). */

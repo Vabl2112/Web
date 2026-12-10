@@ -4,6 +4,13 @@ import type { CreatorSummary } from "@/lib/catalog"
 type Schemas = components["schemas"]
 export type FeedItem = Schemas["FeedItem"]
 export type FeedPage = Schemas["FeedPage"]
+export type RecommendationReason = Schemas["RecommendationReason"]
+
+/** Why the feed recommends a post, said under the mark «Рекомендация» (ADR 0032). */
+export const REASON_LABELS: Record<RecommendationReason, string> = {
+  INTERESTS: "По вашим интересам",
+  CITY: "В вашем городе",
+}
 
 /** How many places of the feed one page holds; posts and rails count alike (ADR 0025). */
 export const FEED_PAGE_SIZE = 20

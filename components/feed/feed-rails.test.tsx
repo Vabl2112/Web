@@ -56,6 +56,18 @@ describe("the rails of the feed", () => {
     expect(html).toContain('href="/listings"')
   })
 
+  it("stand outside the feed under their own name, the masters without buttons to follow (AC-61)", () => {
+    const similar = { title: "Похожие мастера", href: "/creators?categoryId=x", more: "Все мастера" }
+    const masters = renderToStaticMarkup(<CreatorsRail creators={[creator]} head={similar} subscribe={false} />)
+    const goods = renderToStaticMarkup(<ListingsRail listings={[listing]} head={{ title: "Похожие", href: "/listings?categoryId=x", more: "Смотреть все" }} />)
+
+    expect(masters).toContain('aria-label="Похожие мастера"')
+    expect(masters).toContain('href="/creators?categoryId=x"')
+    expect(masters).not.toContain("Подписаться")
+    expect(goods).toContain('aria-label="Похожие"')
+    expect(goods).toContain('href="/listings?categoryId=x"')
+  })
+
   it("says where the posts of the subscriptions end", () => {
     expect(renderToStaticMarkup(<CaughtUp />)).toContain("Вы всё посмотрели")
   })
