@@ -24,6 +24,8 @@ function pageSource(): ReturnType<typeof sourceOfPage> {
 export function ViewTracker() {
   useEffect(() => {
     const onClick = (event: MouseEvent) => {
+      // A link opened in another tab or window starts a memory of its own there: this tab does not go anywhere.
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
       const link = (event.target as Element | null)?.closest?.("a[href]")
       if (!(link instanceof HTMLAnchorElement)) return
       const target = new URL(link.href, window.location.href)
