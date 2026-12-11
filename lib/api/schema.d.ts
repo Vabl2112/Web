@@ -4375,7 +4375,7 @@ export interface components {
         FeatureOptions: string[];
         /**
          * @description The order of the list of showcases. `NEWEST` (the default) is the order of publication, newest first.
-         *     `RATING` puts the best rated first (the average of the stars, then the number of feedbacks, then the newest); showcases without feedback come last.
+         *     `RATING` puts the best rated first (the stars weighted as if every showcase had five more feedbacks of four stars, ADR 0034, so one feedback of five stars does not outrank many of 4.9; then the number of feedbacks, then the newest); showcases without feedback come last. `Rating.average` stays the plain average.
          */
         CreatorSort: components["schemas"]["CreatorSort"];
         /** @description Showcase id. */
@@ -4938,7 +4938,7 @@ export interface operations {
                 q?: components["parameters"]["SearchQuery"];
                 /**
                  * @description The order of the list of showcases. `NEWEST` (the default) is the order of publication, newest first.
-                 *     `RATING` puts the best rated first (the average of the stars, then the number of feedbacks, then the newest); showcases without feedback come last.
+                 *     `RATING` puts the best rated first (the stars weighted as if every showcase had five more feedbacks of four stars, ADR 0034, so one feedback of five stars does not outrank many of 4.9; then the number of feedbacks, then the newest); showcases without feedback come last. `Rating.average` stays the plain average.
                  */
                 sort?: components["parameters"]["CreatorSort"];
                 /** @description Opaque cursor from `nextCursor` of the previous page. */
@@ -5416,7 +5416,7 @@ export interface operations {
                 verified?: boolean;
                 /**
                  * @description The order. `NEWEST` (the default) is the newest first. `PRICE_ASC` and `PRICE_DESC` go by the starting price, listings "by agreement" last.
-                 *     `RATING` puts the listings of the best rated makers first (the average of the stars, then the number of feedbacks, then the newest); makers without feedback come last.
+                 *     `RATING` puts the listings of the best rated makers first (the stars weighted as if every maker had five more feedbacks of four stars, ADR 0034; then the number of feedbacks, then the newest); makers without feedback come last.
                  */
                 sort?: components["schemas"]["ListingSort"];
                 /**

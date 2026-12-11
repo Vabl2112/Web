@@ -39,7 +39,7 @@ const SUGGESTION_ROW = "mx-auto max-w-6xl px-4 py-8"
 interface LandingProps {
   /** The newest works of the gallery: the collage takes the first ones, the preview of the gallery the next ones. */
   works: GalleryItem[]
-  /** The best rated showcases, only those with feedback (`bestMasters`); none leaves the block out. */
+  /** The best rated showcases (`sort=RATING`, weighted by ADR 0034), only those with feedback; none leaves the block out. */
   creators: CreatorSummary[]
   /** The first work of each of [creators] by the id of the showcase, the cover of its tile; a showcase without one has its avatar. */
   covers?: Record<string, ImageRef>
