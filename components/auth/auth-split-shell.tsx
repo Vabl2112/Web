@@ -64,7 +64,8 @@ export function AuthSplitShell({ pitch, pitchText, points, title, description, a
         </div>
       </div>
 
-      <div className="flex w-full flex-col justify-between gap-8 px-6 py-8 lg:w-1/2 lg:px-16">
+      {/* The bottom padding keeps the links to the documents clear of the floating «Отзыв о бете» button in the corner. */}
+      <div className="flex w-full flex-col justify-between gap-8 px-6 pt-8 pb-16 lg:w-1/2 lg:px-16">
         <div className="flex items-center justify-between gap-4">
           <Link href="/" className="inline-flex items-center gap-2">
             <span className="text-2xl font-bold text-amber-500">EGG</span>

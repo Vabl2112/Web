@@ -33,7 +33,8 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
   const columns = signedIn ? COLUMNS.filter((column) => column.title !== "Аккаунт") : COLUMNS
   return (
     <footer className="border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto max-w-7xl px-4 py-12">
+      {/* The bottom padding keeps the last row clear of the floating «Отзыв о бете» button in the corner. */}
+      <div className="mx-auto max-w-7xl px-4 pt-12 pb-20">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2">
             <Link href="/" className="inline-block">

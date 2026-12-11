@@ -8,6 +8,7 @@ import { Table, Tile } from "@/components/number-blocks"
 import { type ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
+import { pluralRu } from "@/lib/format"
 import { useGet } from "@/lib/api/hooks"
 import {
   DEFAULT_WEEKS,
@@ -150,7 +151,7 @@ export function CreatorStatisticsView() {
               >
                 {WEEK_CHOICES.map((choice) => (
                   <option key={choice} value={choice}>
-                    {choice} недель
+                    {choice} {pluralRu(choice, ["неделя", "недели", "недель"])}
                   </option>
                 ))}
               </select>
