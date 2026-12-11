@@ -5,7 +5,7 @@ import { Calculator, ChevronLeft, Clock, MapPin, Package, Truck, type LucideIcon
 import { RecentlyViewed } from "@/components/catalog/recently-viewed"
 import { ComplaintButton } from "@/components/complaint-button"
 import { ListingsRail } from "@/components/feed/feed-rails"
-import { EggImage } from "@/components/egg-image"
+import { ListingPhotos } from "@/components/catalog/listing-photos"
 import { WriteButton } from "@/components/messaging/write-button"
 import { OrderButton } from "@/components/orders/order-form"
 import { SiteFrame } from "@/components/site-frame"
@@ -84,7 +84,6 @@ export default async function ListingPage({ params }: Props) {
     ...listing.features.map((feature): [string, string] => [feature.name, feature.options.map((option) => option.name).join(", ")]),
     ...Object.entries(listing.attributes),
   ]
-  const [firstPhoto, ...otherPhotos] = listing.photos
   return (
     <SiteFrame>
       <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:py-8">
@@ -94,22 +93,7 @@ export default async function ListingPage({ params }: Props) {
           Услуги и товары
         </Link>
         <div className="grid gap-8 lg:grid-cols-2">
-          {firstPhoto ? (
-            <div className="flex flex-col gap-3">
-              <div className="overflow-hidden rounded-2xl border border-border bg-muted">
-                <EggImage image={firstPhoto} alt={listing.title} sizes="(min-width: 1024px) 50vw, 100vw" className="h-auto w-full" />
-              </div>
-              {otherPhotos.length > 0 ? (
-                <ul className="grid grid-cols-2 gap-3">
-                  {otherPhotos.map((photo, index) => (
-                    <li key={photo.variants[0]?.url ?? index} className="overflow-hidden rounded-2xl border border-border bg-muted">
-                      <EggImage image={photo} alt="" sizes="(min-width: 1024px) 25vw, 50vw" className="h-auto w-full" />
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          ) : null}
+          <ListingPhotos photos={listing.photos} title={listing.title} />
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-3">
               <Badge variant="outline" className="w-fit">

@@ -5,6 +5,7 @@ import Link from "next/link"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { ComplaintButton } from "@/components/complaint-button"
 import { EggImage } from "@/components/egg-image"
+import { ImageViewer } from "@/components/image-viewer"
 import { WriteButton } from "@/components/messaging/write-button"
 import { usePostImpression } from "@/components/views/view-tracker"
 import { initialsOf } from "@/lib/auth/initials"
@@ -12,15 +13,30 @@ import { formatPriceFrom } from "@/lib/format"
 import { type Post, postDateText, postMessagePrefill, previewOfText } from "@/lib/posts"
 import { cn } from "@/lib/utils"
 
-/** The photos of a post, 4:5, one at a time with arrows and dots, as in the feed of the first web. */
+/**
+ * The photos of a post, 4:5, one at a time with arrows and dots, as in the feed of the first web. A click on the photo opens it on the
+ * whole screen (ADR 0035); the carousel stays on the photo the viewer was closed on.
+ */
 function Carousel({ photos }: { photos: Post["photos"] }) {
   const [index, setIndex] = useState(0)
+  const [viewing, setViewing] = useState<number | null>(null)
   const current = photos[Math.min(index, photos.length - 1)]
   if (!current) return null
   const many = photos.length > 1
   return (
     <div className="relative">
-      <EggImage image={current} alt="" sizes="(min-width: 640px) 470px, 100vw" className="aspect-[4/5] w-full bg-muted object-cover" />
+      <button type="button" aria-label="Открыть фото на весь экран" className="block w-full cursor-zoom-in" onClick={() => setViewing(index)}>
+        <EggImage image={current} alt="" sizes="(min-width: 640px) 470px, 100vw" className="aspect-[4/5] w-full bg-muted object-cover" />
+      </button>
+      <ImageViewer
+        items={photos.map((photo, at) => ({ id: photo.variants[0]?.url ?? String(at), image: photo }))}
+        index={viewing}
+        onIndexChange={(next) => {
+          setViewing(next)
+          if (next !== null) setIndex(next)
+        }}
+        noun="Фото"
+      />
       {many ? (
         <>
           <button

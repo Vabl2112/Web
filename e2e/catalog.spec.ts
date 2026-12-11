@@ -45,7 +45,7 @@ test.describe("the public catalog", () => {
     expect(html).not.toContain(draft.displayName)
   })
 
-  test("a work of the gallery leads to the showcase of its creator (AC-04)", async ({ page }) => {
+  test("a work of the gallery opens on the whole screen and leads to the showcase of its creator (AC-04, ADR 0035)", async ({ page }) => {
     const creator = await prepareCreator("gallery", { publish: true })
     const anonymous = await Api.anonymous()
     const feed = await anonymous.ok<{ items: { creatorId: string; image: { width: number; height: number } }[] }>(anonymous.get("/gallery?limit=60"))
@@ -55,10 +55,41 @@ test.describe("the public catalog", () => {
     expect(mine[0]!.image.width).toBeGreaterThan(0)
 
     await page.goto("/gallery")
+    // The tile stays a link to the showcase (a new tab, a crawler); a plain click opens the work instead.
     const tile = page.locator(`a[href="/creators/${creator.creatorId}"]`).first()
     await expect(tile).toBeVisible()
     await tile.click()
+    const viewer = page.getByRole("dialog")
+    await expect(viewer.locator("img").first()).toBeVisible()
+    await expect(viewer).toContainText(creator.displayName)
+    await expect(page).toHaveURL(`${BASE_URL}/gallery`)
+    await viewer.getByRole("link", { name: "Витрина мастера" }).click()
     await expect(page).toHaveURL(new RegExp(`${BASE_URL}/creators/${creator.creatorId}$`))
+  })
+
+  test("the works of a showcase and the photos of a listing open on the whole screen (ADR 0035)", async ({ page }) => {
+    const creator = await prepareCreator("viewer", { publish: true })
+
+    await page.goto(`/creators/${creator.creatorId}`)
+    await page.getByRole("button", { name: "Открыть работу" }).first().click()
+    const viewer = page.getByRole("dialog")
+    await expect(viewer).toContainText("1 из 3")
+    await expect(viewer.getByRole("button", { name: "Предыдущая" })).toHaveCount(0)
+    await page.keyboard.press("ArrowRight")
+    await expect(viewer).toContainText("2 из 3")
+    await viewer.getByRole("button", { name: "Следующая" }).click()
+    await expect(viewer).toContainText("3 из 3")
+    await expect(viewer.getByRole("button", { name: "Следующая" })).toHaveCount(0)
+    await page.keyboard.press("Escape")
+    await expect(viewer).toBeHidden()
+
+    await page.goto(`/listings?q=${encodeURIComponent(creator.person.name)}`)
+    await foundListing(page, creator.listingTitle).getByRole("link", { name: new RegExp(creator.listingTitle) }).click()
+    await page.getByRole("button", { name: `Открыть фото «${creator.listingTitle}» на весь экран` }).click()
+    await expect(viewer.locator("img").first()).toBeVisible()
+    await expect(viewer).toContainText(creator.listingTitle)
+    await viewer.getByRole("button", { name: "Закрыть" }).click()
+    await expect(viewer).toBeHidden()
   })
 
   test("the listings of the catalog show the type and the price of a listing", async ({ page }) => {

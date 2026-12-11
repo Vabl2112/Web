@@ -1,4 +1,5 @@
 import Link from "next/link"
+import type { MouseEvent } from "react"
 import { EggImage } from "@/components/egg-image"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { initialsOf } from "@/lib/auth/initials"
@@ -13,6 +14,9 @@ export interface MasonryTile {
   /** Where the tile leads; a tile without it is only a picture. */
   href?: string
 }
+
+const TILE =
+  "group relative block overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 
 function Caption({ tile }: { tile: MasonryTile }) {
   if (!tile.author && !tile.title) return null
@@ -39,15 +43,21 @@ function Caption({ tile }: { tile: MasonryTile }) {
   )
 }
 
+/** A plain click: a click with a modifier or another button keeps what a link does (a new tab, a new window). */
+function plainClick(event: MouseEvent) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+}
+
 /**
  * Works in columns, like a board of pictures. The height of a tile comes from the size of its image (`width` and `height` go to the
  * `<img>`), so the page does not jump while the pictures load, and the columns are plain CSS. A tile lifts its picture and shows who
- * made the work when the pointer is over it.
+ * made the work when the pointer is over it. With `onOpen` a plain click opens the work on the whole screen (ADR 0035): a tile with
+ * `href` stays a link for a new tab, a tile without it becomes a button.
  */
-export function MasonryGrid({ tiles }: { tiles: MasonryTile[] }) {
+export function MasonryGrid({ tiles, onOpen }: { tiles: MasonryTile[]; onOpen?: (index: number) => void }) {
   return (
     <ul className="columns-2 gap-4 md:columns-3 lg:columns-4">
-      {tiles.map((tile) => {
+      {tiles.map((tile, index) => {
         const picture = (
           <EggImage
             image={tile.image}
@@ -64,11 +74,30 @@ export function MasonryGrid({ tiles }: { tiles: MasonryTile[] }) {
               <Link
                 href={tile.href}
                 aria-label={label ? undefined : "Открыть работу"}
-                className="group relative block overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className={TILE}
+                onClick={
+                  onOpen
+                    ? (event) => {
+                        if (!plainClick(event)) return
+                        event.preventDefault()
+                        onOpen(index)
+                      }
+                    : undefined
+                }
               >
                 {picture}
                 <Caption tile={tile} />
               </Link>
+            ) : onOpen ? (
+              <button
+                type="button"
+                aria-label={tile.title ? `Открыть работу «${tile.title}»` : "Открыть работу"}
+                className={`${TILE} w-full cursor-zoom-in text-left`}
+                onClick={() => onOpen(index)}
+              >
+                {picture}
+                <Caption tile={tile} />
+              </button>
             ) : (
               <div className="group relative overflow-hidden rounded-xl">
                 {picture}
