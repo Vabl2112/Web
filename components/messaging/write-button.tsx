@@ -35,7 +35,7 @@ interface WriteButtonProps {
   variant?: ComponentProps<typeof Button>["variant"]
 }
 
-const PROMINENT = "px-8 py-6 text-base font-semibold uppercase tracking-wide"
+const PROMINENT = "px-8 py-6 text-base font-semibold"
 
 /**
  * "Написать" on a showcase or a listing. A guest is sent to the login page and comes back to this page with the form open; a signed-in

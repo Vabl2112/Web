@@ -20,7 +20,8 @@ export function statItemsOf(stats: CatalogStats): StatItem[] {
   const counts: [number, readonly [string, string, string]][] = [
     [stats.creators, ["Мастер", "Мастера", "Мастеров"]],
     [stats.works, ["Работа в галерее", "Работы в галерее", "Работ в галерее"]],
-    [stats.listings, ["Услуга или товар", "Услуги и товара", "Услуг и товаров"]],
+    // "654 услуги и товара" does not read; a position of the catalog (позиция) agrees with every number, as the works of the gallery do.
+    [stats.listings, ["Позиция в каталоге", "Позиции в каталоге", "Позиций в каталоге"]],
   ]
   const items = counts.filter(([count]) => count > 0).map(([count, forms]) => ({ value: formatCount(count), label: pluralRu(count, forms) }))
   if (stats.averageRating !== undefined && stats.feedbackCount > 0) {

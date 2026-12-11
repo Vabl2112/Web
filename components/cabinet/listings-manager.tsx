@@ -194,7 +194,7 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
               <EggImage image={photo.image} alt="" sizes="112px" className="aspect-square w-full rounded-lg object-cover" />
               <ReviewBadge status={photo.reviewStatus} />
               <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void removePhoto(photo.id)}>
-                Удалить
+                Удалить фото
               </Button>
             </li>
           ))}
@@ -209,7 +209,7 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
           {listing.status === "HIDDEN" ? "Показать в каталоге" : "Скрыть"}
         </Button>
         <Button type="button" variant="ghost" disabled={busy} onClick={remove}>
-          Удалить
+          Удалить позицию
         </Button>
       </div>
     </li>

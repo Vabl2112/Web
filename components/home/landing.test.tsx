@@ -81,6 +81,16 @@ describe("Landing", () => {
     expect(html).toContain(`href="/creators/${creator(7).id}"`)
     expect(html.match(/<img /g)?.length).toBeGreaterThanOrEqual(2)
   })
+
+  it("covers the card with the first work of the master read for it, and with the initials when there is no picture at all", () => {
+    const cover = { ...IMAGE, variants: [{ width: 640, url: "https://media.example.org/m/cover.webp" }] }
+    const withCover = renderToStaticMarkup(<Landing works={[]} creators={[creator(7)]} covers={{ [creator(7).id]: cover }} stats={[]} />)
+    const bare = renderToStaticMarkup(<Landing works={[]} creators={[creator(8)]} stats={[]} />)
+
+    expect(withCover).toContain("cover.webp")
+    expect(bare).not.toContain("<img")
+    expect(bare).toMatch(/text-7xl[^>]*>М8?<\/span>|text-7xl[^>]*>[^<]+<\/span>/)
+  })
 })
 
 describe("previewOf", () => {

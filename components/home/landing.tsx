@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { initialsOf } from "@/lib/auth/initials"
 import { type CreatorSummary, type GalleryItem, type ListingSummary, catalogHref } from "@/lib/catalog"
 import { formatAverage, feedbackCountText } from "@/lib/format"
+import type { ImageRef } from "@/lib/image-srcset"
 import type { StatItem } from "@/lib/stats"
 import { cn } from "@/lib/utils"
 
@@ -38,8 +39,10 @@ const SUGGESTION_ROW = "mx-auto max-w-6xl px-4 py-8"
 interface LandingProps {
   /** The newest works of the gallery: the collage takes the first ones, the preview of the gallery the next ones. */
   works: GalleryItem[]
-  /** The best rated showcases. */
+  /** The best rated showcases, only those with feedback (`bestMasters`); none leaves the block out. */
   creators: CreatorSummary[]
+  /** The first work of each of [creators] by the id of the showcase, the cover of its tile; a showcase without one has its avatar. */
+  covers?: Record<string, ImageRef>
   /** The listings most viewed this week (ADR 0032, level 2), of the city of the address when it names one; none when the API did not answer. */
   popular?: ListingSummary[]
   /** The city of the address (`cityId` and `cityName` of the catalog), if it names one. */
@@ -180,8 +183,8 @@ function SectionFoot({ href, link }: { href: string; link: string }) {
   )
 }
 
-function MasterTile({ creator, cover }: { creator: CreatorSummary; cover?: GalleryItem }) {
-  const picture = cover?.image ?? creator.avatar
+function MasterTile({ creator, cover }: { creator: CreatorSummary; cover?: ImageRef }) {
+  const picture = cover ?? creator.avatar
   return (
     <Link
       href={`/creators/${creator.id}`}
@@ -195,7 +198,11 @@ function MasterTile({ creator, cover }: { creator: CreatorSummary; cover?: Galle
             sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
-        ) : null}
+        ) : (
+          <span aria-hidden className="flex size-full items-start justify-center pt-16 text-7xl font-semibold text-muted-foreground/40">
+            {initialsOf(creator.displayName)}
+          </span>
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 p-6">
           <div className="flex items-center gap-3">
@@ -226,14 +233,14 @@ function MasterTile({ creator, cover }: { creator: CreatorSummary; cover?: Galle
   )
 }
 
-function BestMasters({ creators, works }: { creators: CreatorSummary[]; works: GalleryItem[] }) {
+function BestMasters({ creators, covers, works }: { creators: CreatorSummary[]; covers: Record<string, ImageRef>; works: GalleryItem[] }) {
   return (
     <section className="border-b border-border py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4">
         <SectionHead title="Лучшие мастера" description="Топ мастеров по отзывам клиентов" href="/creators" link="Все мастера" />
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {creators.map((creator) => (
-            <MasterTile key={creator.id} creator={creator} cover={works.find((work) => work.creatorId === creator.id)} />
+            <MasterTile key={creator.id} creator={creator} cover={covers[creator.id] ?? works.find((work) => work.creatorId === creator.id)?.image} />
           ))}
         </div>
         <SectionFoot href="/creators" link="Все мастера" />
@@ -313,7 +320,7 @@ export function previewOf(works: GalleryItem[]): GalleryItem[] {
  * The front page for a guest, as the first front page had it: the opening block with the collage, why EGG, the best masters, the
  * gallery, the invitation to join and the footer. Every picture, master and number is real; a section with nothing to show is left out.
  */
-export function Landing({ works, creators, stats, popular = [], city }: LandingProps) {
+export function Landing({ works, creators, covers = {}, stats, popular = [], city }: LandingProps) {
   const preview = previewOf(works)
   return (
     <div className="min-h-screen bg-background">
@@ -334,7 +341,7 @@ export function Landing({ works, creators, stats, popular = [], city }: LandingP
             />
           </div>
         ) : null}
-        {creators.length > 0 ? <BestMasters creators={creators} works={works} /> : null}
+        {creators.length > 0 ? <BestMasters creators={creators} covers={covers} works={works} /> : null}
         {preview.length > 0 ? <GalleryPreview works={preview} /> : null}
         <Invitation />
       </main>

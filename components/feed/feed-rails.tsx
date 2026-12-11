@@ -78,22 +78,28 @@ export function CreatorsRail({ creators, cityId, className, head, subscribe = tr
   )
 }
 
-/** The rail of masters in the right column on a computer: the same showcases as a list. */
+/**
+ * The rail of masters in the right column on a computer: the same showcases as a list. The column is narrow, so the button stands under
+ * the name and the name has the whole width and two lines, rather than end in "…" after the first word (names of studios often begin
+ * alike).
+ */
 export function CreatorsColumn({ creators, cityId }: { creators: CreatorSummary[]; cityId?: string }) {
   return (
     <section aria-label="Мастера для подписки" className="flex flex-col gap-3">
       <RailHeader title="Подпишитесь на мастеров" href={catalogHref("/creators", { cityId })} more="Все" />
       <ul className="flex flex-col gap-3">
         {creators.map((creator) => (
-          <li key={creator.id} className="flex items-center gap-3">
-            <Link href={`/creators/${creator.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+          <li key={creator.id} className="flex items-start gap-3">
+            <Link href={`/creators/${creator.id}`} tabIndex={-1} aria-hidden className="shrink-0">
               <CreatorAvatar creator={creator} size="sm" />
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate text-sm font-medium">{creator.displayName}</span>
-                <span className="truncate text-xs text-muted-foreground">{creator.city?.name ?? creator.category.name}</span>
-              </span>
             </Link>
-            <SubscribeButton creatorId={creator.id} initialCount={0} initialSubscribed={false} compact />
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+              <Link href={`/creators/${creator.id}`} className="flex min-w-0 flex-col hover:underline">
+                <span className="line-clamp-2 text-sm leading-snug font-medium break-words">{creator.displayName}</span>
+                <span className="truncate text-xs text-muted-foreground">{creator.city?.name ?? creator.category.name}</span>
+              </Link>
+              <SubscribeButton creatorId={creator.id} initialCount={0} initialSubscribed={false} compact />
+            </div>
           </li>
         ))}
       </ul>
