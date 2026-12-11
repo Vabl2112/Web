@@ -3,7 +3,9 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import { ApiNotices } from '@/components/api-notices'
 import { BetaFeedback } from '@/components/beta-feedback'
 import { ChatProvider } from '@/components/messaging/chat-provider'
+import { Metrika } from '@/components/metrika'
 import { ViewTracker } from '@/components/views/view-tracker'
+import { metrikaId } from '@/lib/metrika-server'
 import { OPEN_GRAPH } from '@/lib/site'
 import './globals.css'
 
@@ -52,6 +54,7 @@ export default async function RootLayout({
         <ApiNotices />
         <BetaFeedback />
         <ViewTracker />
+        <Metrika id={await metrikaId()} />
         {await analytics()}
       </body>
     </html>

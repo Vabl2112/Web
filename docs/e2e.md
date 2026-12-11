@@ -12,7 +12,9 @@ night, and on demand with the branch of this repository to test (Actions, E2E, R
 2. The backend: `SPRING_PROFILES_ACTIVE=local`, `EGG_BOOTSTRAP_ADMIN_EMAIL=admin@example.org`, `EGG_FEATURES_MESSAGING=true`, `EGG_FEATURES_SITE_FEEDBACK=true` (the button of feedback about the beta, ADR 0026; its mail goes to the bootstrap administrator),
    `EGG_MAIL_SEND_INTERVAL=PT1S` (the default sends one mail every 10 s and the specs wait for many), `EGG_MEDIA_BASE_URL`, `EGG_MEDIA_DIR`.
 3. The web client built with `EGG_API_ORIGIN=http://localhost:8080` and `EGG_MEDIA_ORIGIN` (the media address), started with
-   `EGG_API_INTERNAL_URL=http://localhost:8080`.
+   `EGG_API_INTERNAL_URL=http://localhost:8080` and `EGG_METRIKA_ID=12345678` (a made-up Yandex Metrika counter for
+   `e2e/metrika.spec.ts`, ADR 0033: the spec intercepts the addresses of Metrika, nothing reaches Yandex; another number needs
+   `E2E_METRIKA_ID` with the same value).
 
    Add `EGG_NETWORK_TRUSTED_CIDRS=127.0.0.0/8,::1/128` to the backend: registration is limited to 10 per hour per address, and the specs make
    about thirty people from one machine; the trusted networks are not limited.
