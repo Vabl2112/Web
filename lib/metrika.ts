@@ -15,9 +15,10 @@ export const METRIKA_SCRIPT = "https://mc.yandex.ru/metrika/tag.js"
 
 /**
  * The options of `ym(id, "init", ...)`. The site changes pages without loading them, so the counter sends nothing by itself (`defer`)
- * and each page is sent with `hit`. Webvisor records the screen and what is typed: it stays off.
+ * and each page is sent with `hit`. Webvisor records the screen and what is typed: it stays off. The maps of clicks stay off too: Metrika
+ * shows them over the page in a frame, and the site may not be framed (`X-Frame-Options: DENY`), so nobody could see those clicks.
  */
-export const METRIKA_OPTIONS = { defer: true, clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: false } as const
+export const METRIKA_OPTIONS = { defer: true, clickmap: false, trackLinks: true, accurateTrackBounce: true, webvisor: false } as const
 
 export type MetrikaChoice = "granted" | "denied"
 
@@ -52,6 +53,14 @@ const NOT_COUNTED = ["/admin", "/reset-password", "/verify-email", "/unsubscribe
 /** Whether the page at [pathname] is counted; a page that is not counted does not load the counter either. */
 export function isCounted(pathname: string): boolean {
   return !NOT_COUNTED.some((section) => pathname === section || pathname.startsWith(`${section}/`))
+}
+
+/**
+ * Whether the counter may run on the page at [pathname]: the site has a counter ([id]), the visitor allowed it, and the page is counted.
+ * Metrika has no way to stop a counter that runs, so a tab where it runs but may not is loaded again at its next page.
+ */
+export function counterAllowed(id: number | null, choice: MetrikaChoice | null | undefined, pathname: string): boolean {
+  return id !== null && choice === "granted" && isCounted(pathname)
 }
 
 /** The address a page is sent under: the site and the path, without the query and the hash (search text, filters, tokens). */

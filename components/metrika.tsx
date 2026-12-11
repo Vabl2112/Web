@@ -11,7 +11,7 @@ import {
   type MetrikaChoice,
   choiceRecord,
   cookieDomainsOf,
-  isCounted,
+  counterAllowed,
   isMetrikaName,
   pageUrlOf,
   parseChoice,
@@ -114,13 +114,17 @@ function afterTitle(before: string | undefined, send: () => void): () => void {
  * Yandex Metrika (ADR 0033), on every page when the site has a counter ([id]). Until the visitor chooses, a banner asks, and nothing
  * of the counter is loaded; after «Отказаться» nothing is loaded either. After «Разрешить» each counted page is sent with `hit`: its
  * address without the query and the hash, its title and the page before it.
+ *
+ * A counter that runs cannot be stopped: when the visitor withdraws in another tab, or this tab goes to a page that is not counted, the
+ * counter of this tab sends no more pages, and the next page of the tab is loaded again, without it.
  */
 export function Metrika({ id }: { id: number | null }) {
   const choice = useChoice()
   const pathname = usePathname()
   const previous = useRef<{ url: string; title: string } | null>(null)
+  const shown = useRef<string | null>(null)
   useEffect(() => {
-    if (id === null || choice !== "granted" || !pathname || !isCounted(pathname)) return
+    if (id === null || !pathname || !counterAllowed(id, choice, pathname)) return
     const url = pageUrlOf(window.location.origin, pathname)
     const before = previous.current
     if (before?.url === url) return
@@ -131,6 +135,16 @@ export function Metrika({ id }: { id: number | null }) {
       window.ym?.(id, "hit", url, { title, referer: before?.url ?? refererOf(document.referrer, window.location.origin) })
     })
   }, [id, choice, pathname])
+  useEffect(() => {
+    const before = shown.current
+    shown.current = pathname
+    if (!pathname || before === null || before === pathname || window.ym === undefined || choice === undefined) return
+    if (!counterAllowed(id, choice, pathname)) window.location.reload()
+  }, [id, choice, pathname])
+  useEffect(() => {
+    // After a refusal every page deletes what a counter left: the one of another tab, or of the page just left, may write again.
+    if (choice === "denied") forget()
+  }, [choice])
   if (id === null || choice !== null) return null
   return (
     <section

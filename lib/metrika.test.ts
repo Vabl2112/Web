@@ -4,6 +4,7 @@ import {
   METRIKA_OPTIONS,
   choiceRecord,
   cookieDomainsOf,
+  counterAllowed,
   isCounted,
   isMetrikaName,
   metrikaIdOf,
@@ -64,8 +65,17 @@ describe("what is counted", () => {
     expect(refererOf("not an address", origin)).toBeUndefined()
   })
 
-  it("[AC-69] starts the counter for a site of one page with Webvisor off", () => {
-    expect(METRIKA_OPTIONS).toEqual({ defer: true, clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: false })
+  it("[AC-69] starts the counter for a site of one page with Webvisor and the maps of clicks off", () => {
+    expect(METRIKA_OPTIONS).toEqual({ defer: true, clickmap: false, trackLinks: true, accurateTrackBounce: true, webvisor: false })
+  })
+
+  it("[AC-69] lets the counter run only with a counter, the consent and a counted page", () => {
+    expect(counterAllowed(12345678, "granted", "/listings")).toBe(true)
+    expect(counterAllowed(null, "granted", "/listings")).toBe(false)
+    expect(counterAllowed(12345678, "denied", "/listings")).toBe(false)
+    expect(counterAllowed(12345678, null, "/listings")).toBe(false)
+    expect(counterAllowed(12345678, undefined, "/listings")).toBe(false)
+    expect(counterAllowed(12345678, "granted", "/admin/moderation")).toBe(false)
   })
 })
 
