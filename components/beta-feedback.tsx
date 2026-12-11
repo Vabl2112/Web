@@ -114,11 +114,11 @@ export function BetaFeedback() {
         type="button"
         variant="outline"
         size="sm"
-        className="fixed bottom-4 left-4 z-40 gap-2 rounded-full shadow-md"
+        className="fixed bottom-4 left-4 z-40 size-10 gap-2 rounded-full p-0 shadow-md sm:h-8 sm:w-auto sm:px-3"
         onClick={() => setOpen(true)}
       >
         <MessageSquareText className="size-4" aria-hidden />
-        Отзыв о бете
+        <span className="sr-only sm:not-sr-only">Отзыв о бете</span>
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

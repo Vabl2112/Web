@@ -6,7 +6,7 @@ describe("statItemsOf", () => {
     expect(statItemsOf({ creators: 128, works: 12345, listings: 2, feedbackCount: 31, averageRating: 4.8 })).toEqual([
       { value: "128", label: "Мастеров" },
       { value: "12 345", label: "Работ в галерее" },
-      { value: "2", label: "Услуги и товара" },
+      { value: "2", label: "Позиции в каталоге" },
       { value: "4,8", label: "Средний рейтинг" },
     ])
   })
@@ -14,7 +14,7 @@ describe("statItemsOf", () => {
   it("leaves out a count of nothing and the rating without feedback", () => {
     expect(statItemsOf({ creators: 1, works: 0, listings: 21, feedbackCount: 0 })).toEqual([
       { value: "1", label: "Мастер" },
-      { value: "21", label: "Услуга или товар" },
+      { value: "21", label: "Позиция в каталоге" },
     ])
     expect(statItemsOf({ creators: 0, works: 0, listings: 0, feedbackCount: 0 })).toEqual([])
   })

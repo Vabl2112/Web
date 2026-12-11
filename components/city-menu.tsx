@@ -12,7 +12,8 @@ import { type City, catalogHref, parseCatalogQuery } from "@/lib/catalog"
 /** The pages that filter by a city; the others send the person to the list of masters of the chosen city. */
 const CITY_PAGES = ["/creators", "/listings", "/feed"]
 
-const TRIGGER = "hidden gap-2 rounded-full sm:flex"
+// On a phone too: the catalog, the feed and the gallery are chosen by the city there as well, and the menu of the phone has no city.
+const TRIGGER = "flex gap-1.5 rounded-full px-2.5 sm:gap-2 sm:px-3"
 
 function CityButton() {
   const router = useRouter()
@@ -35,7 +36,7 @@ function CityButton() {
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className={TRIGGER} aria-label="Выбрать город">
           <MapPin className="size-4" />
-          <span className="max-w-32 truncate">{query.cityName ?? "Все города"}</span>
+          <span className="max-w-20 truncate sm:max-w-32">{query.cityName ?? "Все города"}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72">

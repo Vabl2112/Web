@@ -15,7 +15,8 @@ interface CreatorProfileHeaderProps {
 }
 
 /**
- * The top of a showcase: a large round picture, the name and the text on the left, the place and the tags as dark pills on the right.
+ * The top of a showcase: a large round picture, the name and the text on the left, the place and the tags on the right. A tag is a link
+ * to the masters with the same word (the search of the catalog looks in the tags), drawn light so that it does not outweigh "Написать".
  * A value that is absent (bio, city, avatar, tags) leaves no empty heading or hole behind it (AC-05).
  */
 export function CreatorProfileHeader({ creator, children }: CreatorProfileHeaderProps) {
@@ -80,8 +81,13 @@ export function CreatorProfileHeader({ creator, children }: CreatorProfileHeader
           {creator.tags.length > 0 ? (
             <ul className="flex flex-wrap gap-2 lg:justify-end">
               {creator.tags.map((tag) => (
-                <li key={tag} className="rounded-full bg-foreground px-4 py-1.5 text-sm font-medium text-background">
-                  {tag}
+                <li key={tag}>
+                  <Link
+                    href={catalogHref("/creators", { q: tag })}
+                    className="inline-flex rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground hover:bg-muted"
+                  >
+                    {tag}
+                  </Link>
                 </li>
               ))}
             </ul>

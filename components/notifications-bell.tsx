@@ -57,7 +57,7 @@ export function NotificationsBell() {
         <Button
           variant="ghost"
           size="icon"
-          className="relative hidden text-muted-foreground sm:flex"
+          className="relative flex text-muted-foreground"
           aria-label={notices.length > 0 ? `Уведомления, новых: ${notices.length}` : "Уведомления"}
         >
           <Bell className="size-5" />
