@@ -4,7 +4,6 @@ import { Landing } from "@/components/home/landing"
 import { SignedInHome } from "@/components/home/signed-in-home"
 import { unwrap } from "@/lib/api/answers"
 import { serverApi } from "@/lib/api/server"
-import { bestMasters } from "@/lib/best-masters"
 import { type CatalogStats, catalogHref, parseCatalogQuery } from "@/lib/catalog"
 import type { ImageRef } from "@/lib/image-srcset"
 import type { SearchParams } from "@/lib/search-params"
@@ -15,8 +14,6 @@ import { SESSION_MARKER_COOKIE } from "@/proxy"
 const LANDING_WORKS = 60
 /** How many of the best rated masters the landing shows. */
 const LANDING_MASTERS = 3
-/** How many showcases of `sort=RATING` the best masters are chosen from by the weighted rating (`bestMasters`). */
-const MASTER_CANDIDATES = 24
 /** How many of the listings most viewed this week the landing shows. */
 const POPULAR_LISTINGS = 8
 
@@ -60,11 +57,13 @@ export async function HomePage({ searchParams }: { searchParams: SearchParams })
   // The most viewed listings are a suggestion (ADR 0032, level 2): a failure of that read only leaves the rail out.
   const [works, candidates, stats, { data: popular }] = await Promise.all([
     unwrap(serverApi.GET("/v1/gallery", { params: { query: { limit: LANDING_WORKS } } })),
-    unwrap(serverApi.GET("/v1/creators", { params: { query: { sort: "RATING", limit: MASTER_CANDIDATES } } })),
+    unwrap(serverApi.GET("/v1/creators", { params: { query: { sort: "RATING", limit: LANDING_MASTERS } } })),
     landingStats(),
     serverApi.GET("/v1/listings/popular", { params: { query: { cityId, limit: POPULAR_LISTINGS } } }),
   ])
-  const creators = bestMasters(candidates.items, stats?.averageRating, LANDING_MASTERS)
+  // The order of the API is weighted by the number of feedbacks (ADR 0034) and puts the showcases without feedback last; those are not
+  // «Лучшие мастера» and are left out.
+  const creators = candidates.items.filter((creator) => creator.rating !== undefined)
   const covers = await coversOf(creators.map((creator) => creator.id))
   const city = cityId ? { id: cityId, name: query.cityName } : undefined
   return (
