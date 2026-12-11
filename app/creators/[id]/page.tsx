@@ -40,14 +40,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CreatorPage({ params }: Props) {
   const { id } = await params
-  // The similar masters are a suggestion (ADR 0032): a failure of that read only leaves the rail out.
-  const [creator, listings, portfolio, posts, { data: similar }] = await Promise.all([
+  // The suggestions (ADR 0032) are not the page: a failure of their reads only leaves their rails out.
+  const [creator, listings, portfolio, posts, { data: similar }, { data: alsoContacted }] = await Promise.all([
     loadCreator(id),
     loadOrNotFound(serverApi.GET("/v1/creators/{id}/listings", { params: { path: { id } } })),
     loadOrNotFound(serverApi.GET("/v1/creators/{id}/portfolio-items", { params: { path: { id } } })),
     loadOrNotFound(serverApi.GET("/v1/creators/{id}/posts", { params: { path: { id } } })),
     serverApi.GET("/v1/creators/{id}/similar", { params: { path: { id } } }),
+    serverApi.GET("/v1/creators/{id}/also-contacted", { params: { path: { id } } }),
   ])
+  // «С этим мастером также связывались» comes first; the similar masters do not repeat its showcases.
+  const related = alsoContacted?.items ?? []
+  const shown = new Set(related.map((item) => item.id))
+  const similarOthers = (similar?.items ?? []).filter((item) => !shown.has(item.id))
+  const allOfCategory = catalogHref("/creators", { categoryId: creator.category.id })
   // A section with nothing to show is not a tab at all (AC-05).
   const tabs: ShowcaseTab[] = []
   if (portfolio.items.length > 0) tabs.push({ id: "portfolio", label: "Портфолио", content: <PortfolioList initial={portfolio} creatorId={id} /> })
@@ -81,10 +87,18 @@ export default async function CreatorPage({ params }: Props) {
         <section className="pt-6">
           <ShowcaseTabs tabs={tabs} />
         </section>
-        {similar && similar.items.length > 0 ? (
+        {related.length > 0 ? (
           <CreatorsRail
-            creators={similar.items}
-            head={{ title: "Похожие мастера", href: catalogHref("/creators", { categoryId: creator.category.id }), more: "Все мастера", source: "SIMILAR" }}
+            creators={related}
+            head={{ title: "С этим мастером также связывались", href: allOfCategory, more: "Все мастера", source: "SIMILAR" }}
+            subscribe={false}
+            className="mt-8"
+          />
+        ) : null}
+        {similarOthers.length > 0 ? (
+          <CreatorsRail
+            creators={similarOthers}
+            head={{ title: "Похожие мастера", href: allOfCategory, more: "Все мастера", source: "SIMILAR" }}
             subscribe={false}
             className="mt-8"
           />

@@ -55,6 +55,35 @@ test.describe("suggestions", () => {
     await other.api.dispose()
   })
 
+  test("[AC-70] a showcase shows the masters that five of its people also contacted, and the similar masters do not repeat them", async ({ page }) => {
+    test.slow()
+    const maker = await prepareCreator("alsocontacted", { publish: true })
+    const other = await prepareCreator("alsocontacted", { publish: true })
+    // Five people follow both showcases: the least that makes a pair.
+    for (let index = 0; index < 5; index += 1) {
+      const person = newPerson("alsofollower")
+      await registerConfirmed(person)
+      const api = await Api.login(person.email, person.password)
+      await api.ok(api.put(`/creators/${maker.creatorId}/subscription`))
+      await api.ok(api.put(`/creators/${other.creatorId}/subscription`))
+      await api.dispose()
+    }
+    // The backend of the E2E workflow counts the pairs every five seconds instead of once a day.
+    const anonymous = await Api.anonymous()
+    const related = async () =>
+      (await anonymous.ok<{ items: { id: string }[] }>(anonymous.get(`/creators/${maker.creatorId}/also-contacted`))).items.map((item) => item.id)
+    await expect.poll(related, { timeout: 30_000 }).toEqual([other.creatorId])
+    await anonymous.dispose()
+
+    await page.goto(`/creators/${maker.creatorId}`)
+
+    const also = page.getByRole("region", { name: "С этим мастером также связывались" })
+    await expect(also.getByText(other.displayName)).toBeVisible()
+    await expect(page.getByRole("region", { name: "Похожие мастера" }).getByText(other.displayName)).toHaveCount(0)
+    await maker.api.dispose()
+    await other.api.dispose()
+  })
+
   test("an empty search shows the closest listings and says which filters it dropped (AC-62)", async ({ page }) => {
     // The listing costs 2 500 ₽: nothing of it is up to 100 ₽, so the price is dropped.
     const maker = await prepareCreator("closest", { publish: true })
