@@ -385,7 +385,7 @@ export interface paths {
         };
         /**
          * Suggest the showcases the people of this one also contacted
-         * @description «С этим мастером также связывались» (ADR 0032, level 3): visible showcases that at least five of the same people wrote to, ordered from or follow, the most shared first, at most ten.
+         * @description «С этим мастером также связывались» (ADR 0032, level 3): visible showcases that at least five of the same people also contacted, the most shared first, at most ten. A contact is a conversation the master answered or an order the master accepted at some point; subscriptions and unanswered messages do not count.
          *     Recomputed once a day; nothing says who those people are. An unknown, unpublished or suspended showcase answers `404`.
          */
         get: operations["getAlsoContactedCreators"];
