@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto"
 import { expect, test } from "@playwright/test"
 import { solidPng } from "./support/image"
-import { Api, adminApi, newPerson, prepareCreator, publishCreator, registerConfirmed, signIn } from "./support/world"
+import { Api, adminApi, messagingIsOn, newPerson, prepareCreator, publishCreator, registerConfirmed, signIn } from "./support/world"
 
 interface Item {
   id: string
@@ -56,16 +57,21 @@ test.describe("suggestions", () => {
   })
 
   test("[AC-70] a showcase shows the masters that five of its people also contacted, and the similar masters do not repeat them", async ({ page }) => {
+    test.skip(!(await messagingIsOn()), "the pairs are made of answered conversations, and messaging is off in this backend")
     test.slow()
     const maker = await prepareCreator("alsocontacted", { publish: true })
     const other = await prepareCreator("alsocontacted", { publish: true })
-    // Five people follow both showcases: the least that makes a pair.
+    // Five people write to both masters and both answer: the least that makes a pair. A subscription alone would not count.
     for (let index = 0; index < 5; index += 1) {
-      const person = newPerson("alsofollower")
+      const person = newPerson("alsobuyer")
       await registerConfirmed(person)
       const api = await Api.login(person.email, person.password)
-      await api.ok(api.put(`/creators/${maker.creatorId}/subscription`))
-      await api.ok(api.put(`/creators/${other.creatorId}/subscription`))
+      for (const master of [maker, other]) {
+        const conversation = await api.ok<{ id: string }>(
+          api.post("/conversations", { creatorId: master.creatorId, text: "Здравствуйте! Делаете на заказ?", clientMessageId: randomUUID() }),
+        )
+        await master.api.ok(master.api.post(`/conversations/${conversation.id}/messages`, { text: "Добрый день, делаю.", clientMessageId: randomUUID() }))
+      }
       await api.dispose()
     }
     // The backend of the E2E workflow counts the pairs every five seconds instead of once a day.
