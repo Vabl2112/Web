@@ -97,4 +97,32 @@ test.describe("Yandex Metrika", () => {
     expect(await page.evaluate(() => window.localStorage.getItem("_ym12345678_lastHit"))).toBeNull()
     await context.close()
   })
+
+  test("[AC-69] a withdrawal in another tab stops the counter: its next page is loaded without it, and what it left is deleted", async ({
+    browser,
+  }) => {
+    const { context, page, asked } = await visitor(browser)
+    await page.goto("/listings")
+    await page.getByRole("region", { name: "Яндекс Метрика" }).getByRole("button", { name: "Разрешить" }).click()
+    await expect.poll(async () => (await hits(page)).map((hit) => hit[2])).toEqual([`${ORIGIN}/listings`])
+
+    const other = await context.newPage()
+    await other.goto("/privacy")
+    await expect(other.getByText("Сейчас Метрика разрешена.")).toBeVisible()
+    const heard = page.evaluate(() => new Promise<void>((resolve) => window.addEventListener("storage", () => resolve(), { once: true })))
+    await Promise.all([other.waitForEvent("load"), other.getByRole("button", { name: "Запретить Метрику" }).click()])
+    await heard
+    const loads = asked.length
+
+    // The counter of the first tab still runs and may write again; its next page is a new load, which deletes what it wrote.
+    await page.evaluate(() => {
+      document.cookie = "_ym_d=1765000000; path=/"
+    })
+    await Promise.all([page.waitForEvent("load"), page.getByRole("banner").getByRole("link", { name: "Мастера", exact: true }).click()])
+    await expect(page).toHaveURL(/\/creators$/)
+    expect(await calls(page)).toBeNull()
+    await expect.poll(async () => (await context.cookies()).filter((cookie) => cookie.name.startsWith("_ym"))).toEqual([])
+    expect(asked).toHaveLength(loads)
+    await context.close()
+  })
 })
