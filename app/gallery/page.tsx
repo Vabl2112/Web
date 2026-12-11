@@ -10,7 +10,7 @@ export default function GalleryPage({ searchParams }: { searchParams: SearchPara
       basePath="/gallery"
       searchParams={searchParams}
       title="Фотогалерея"
-      description="Найдите вдохновение среди работ мастеров. Нажмите на работу, чтобы открыть витрину её автора."
+      description="Найдите вдохновение среди работ мастеров. Нажмите на работу, чтобы рассмотреть её крупно и перейти на витрину автора."
     />
   )
 }

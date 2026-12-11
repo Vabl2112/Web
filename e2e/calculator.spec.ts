@@ -64,7 +64,7 @@ test.describe("the price calculator", () => {
 })
 
 test.describe("the gallery", () => {
-  test("is a board of works, and a work leads to its showcase", async ({ page }) => {
+  test("is a board of works, and a work opens large with the way to its showcase (ADR 0035)", async ({ page }) => {
     const creator = await prepareCreator("front", { publish: true })
 
     // The board used to be the front page (ADR 0018); it lives at /gallery since the front page is the landing (start.spec.ts).
@@ -74,6 +74,7 @@ test.describe("the gallery", () => {
     const tile = page.locator(`a[href="/creators/${creator.creatorId}"]`).first()
     await expect(tile).toBeVisible()
     await tile.click()
+    await page.getByRole("dialog").getByRole("link", { name: "Витрина мастера" }).click()
     await expect(page).toHaveURL(new RegExp(`/creators/${creator.creatorId}$`))
   })
 })
