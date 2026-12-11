@@ -234,6 +234,25 @@ describe("MasonryGrid", () => {
     expect(html.match(/<img /g)).toHaveLength(2)
     expect(html).toContain('alt="Ваза"')
   })
+
+  it("with onOpen keeps a tile with a destination a link and makes the others buttons that open the work (ADR 0035)", () => {
+    const html = renderToStaticMarkup(
+      <MasonryGrid
+        tiles={[
+          { id: "a", image: IMAGE, title: "Ваза", href: "/creators/42" },
+          { id: "b", image: IMAGE, title: "Кувшин" },
+          { id: "c", image: IMAGE },
+        ]}
+        onOpen={() => undefined}
+      />,
+    )
+
+    expect(html.match(/<a /g)).toHaveLength(1)
+    expect(html).toContain('href="/creators/42"')
+    expect(html.match(/<button /g)).toHaveLength(2)
+    expect(html).toContain('aria-label="Открыть работу «Кувшин»"')
+    expect(html).toContain('aria-label="Открыть работу"')
+  })
 })
 
 const categories: Category[] = [{ ...CERAMICS, children: [{ id: "0192f1c6-1111-7000-8000-000000000011", slug: "tableware", name: "Посуда" }], features: [] }]
