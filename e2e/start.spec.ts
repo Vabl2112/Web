@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test"
-import { newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
+import { Api, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // The header as in the first prototype: its sections; services and goods are one of them.
 test("the header has the sections of the prototype", async ({ page }) => {
@@ -25,9 +25,16 @@ test("a guest gets the landing of the first front page", async ({ page }) => {
   const main = page.getByRole("main")
   await expect(main.getByRole("link", { name: "Найти мастера" })).toHaveAttribute("href", "/creators")
   await expect(main.getByRole("link", { name: "Начать продавать" })).toHaveAttribute("href", "/register")
-  for (const name of ["Почему выбирают EGG", "Лучшие мастера", "Галерея работ", "Присоединяйтесь к EGG"]) {
+  for (const name of ["Почему выбирают EGG", "Галерея работ", "Присоединяйтесь к EGG"]) {
     await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible()
   }
+  // «Лучшие мастера» shows only showcases with feedback, so the block is there exactly when the best rated have some.
+  const anonymous = await Api.anonymous()
+  const rated = (await anonymous.ok<{ items: { rating?: unknown }[] }>(anonymous.get("/creators?sort=RATING&limit=24"))).items.some(
+    (creator) => creator.rating !== undefined,
+  )
+  await anonymous.dispose()
+  await expect(page.getByRole("heading", { name: "Лучшие мастера", level: 2 })).toHaveCount(rated ? 1 : 0)
   // The collage and the gallery are works of the gallery, each leading to its showcase.
   await expect(page.getByRole("link", { name: /^Витрина: / }).first()).toHaveAttribute("href", /^\/creators\/[0-9a-f-]{36}$/)
   await expect(page.getByRole("link", { name: /^Работа: / }).first()).toHaveAttribute("href", /^\/creators\/[0-9a-f-]{36}$/)
