@@ -10,7 +10,9 @@ night, and on demand with the branch of this repository to test (Actions, E2E, R
    stands in for Mailpit (SMTP 1025, the two calls of its API on 8025) and for the `/media/` of nginx (8090), and the PostgreSQL of the
    backend tests can be started from their jars on port 5433.
 2. The backend: `SPRING_PROFILES_ACTIVE=local`, `EGG_BOOTSTRAP_ADMIN_EMAIL=admin@example.org`, `EGG_FEATURES_MESSAGING=true`, `EGG_FEATURES_SITE_FEEDBACK=true` (the button of feedback about the beta, ADR 0026; its mail goes to the bootstrap administrator),
-   `EGG_MAIL_SEND_INTERVAL=PT1S` (the default sends one mail every 10 s and the specs wait for many), `EGG_MEDIA_BASE_URL`, `EGG_MEDIA_DIR`.
+   `EGG_MAIL_SEND_INTERVAL=PT1S` (the default sends one mail every 10 s and the specs wait for many), `EGG_MEDIA_BASE_URL`, `EGG_MEDIA_DIR`,
+   `EGG_CATALOG_ALSO_CONTACTED_CRON="*/5 * * * * *"` (the pairs of «С этим мастером также связывались» every five seconds instead of
+   once a day, for `e2e/suggestions.spec.ts`, ADR 0032).
 3. The web client built with `EGG_API_ORIGIN=http://localhost:8080` and `EGG_MEDIA_ORIGIN` (the media address), started with
    `EGG_API_INTERNAL_URL=http://localhost:8080` and `EGG_METRIKA_ID=12345678` (a made-up Yandex Metrika counter for
    `e2e/metrika.spec.ts`, ADR 0033: the spec intercepts the addresses of Metrika, nothing reaches Yandex; another number needs

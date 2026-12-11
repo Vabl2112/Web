@@ -376,6 +376,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/creators/{id}/also-contacted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest the showcases the people of this one also contacted
+         * @description «С этим мастером также связывались» (ADR 0032, level 3): visible showcases that at least five of the same people wrote to, ordered from or follow, the most shared first, at most ten.
+         *     Recomputed once a day; nothing says who those people are. An unknown, unpublished or suspended showcase answers `404`.
+         */
+        get: operations["getAlsoContactedCreators"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/creators/{id}/portfolio-items": {
         parameters: {
             query?: never;
@@ -5011,6 +5032,37 @@ export interface operations {
             query?: {
                 /** @description The city to put first, the one of the header; without it, the city of the listing or showcase the suggestions are for (ADR 0032). */
                 cityId?: components["parameters"]["PreferredCityId"];
+                /** @description How many items to suggest at most. */
+                limit?: components["parameters"]["SuggestionLimit"];
+            };
+            header?: never;
+            path: {
+                /** @description Showcase id. */
+                id: components["parameters"]["CreatorId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggested showcases, possibly none. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatorSummaryList"];
+                };
+            };
+            304: components["responses"]["NotModified"];
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getAlsoContactedCreators: {
+        parameters: {
+            query?: {
                 /** @description How many items to suggest at most. */
                 limit?: components["parameters"]["SuggestionLimit"];
             };
