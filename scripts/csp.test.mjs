@@ -1,18 +1,31 @@
 import { describe, expect, it } from "vitest"
-import { contentSecurityPolicy } from "./csp.mjs"
+import { METRIKA_ORIGINS, contentSecurityPolicy } from "./csp.mjs"
 
 const directive = (policy, name) => policy.split("; ").find((part) => part.startsWith(`${name} `))
 
 describe("contentSecurityPolicy", () => {
-  it("lets images come from this site and from the media origin only", () => {
+  const metrika = METRIKA_ORIGINS.join(" ")
+
+  it("lets images come from this site, from the media origin and from Yandex Metrika only", () => {
     const policy = contentSecurityPolicy({ mediaOrigin: "https://media.example.org/media/" })
 
-    expect(directive(policy, "img-src")).toBe("img-src 'self' data: https://media.example.org")
+    expect(directive(policy, "img-src")).toBe(`img-src 'self' data: https://media.example.org ${metrika}`)
   })
 
   it("has no media origin when none is given", () => {
-    expect(directive(contentSecurityPolicy(), "img-src")).toBe("img-src 'self' data:")
-    expect(directive(contentSecurityPolicy({ mediaOrigin: "  " }), "img-src")).toBe("img-src 'self' data:")
+    expect(directive(contentSecurityPolicy(), "img-src")).toBe(`img-src 'self' data: ${metrika}`)
+    expect(directive(contentSecurityPolicy({ mediaOrigin: "  " }), "img-src")).toBe(`img-src 'self' data: ${metrika}`)
+  })
+
+  it("lets the counter of Yandex Metrika load and send, and nothing else of another site (ADR 0033)", () => {
+    const policy = contentSecurityPolicy()
+
+    expect(directive(policy, "script-src")).toBe("script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yastatic.net")
+    expect(directive(policy, "connect-src")).toBe(`connect-src 'self' ${metrika}`)
+    expect(METRIKA_ORIGINS).toContain("https://mc.yandex.ru")
+    expect(METRIKA_ORIGINS.every((origin) => /^https:\/\/mc\.yandex\.[a-z.]+$/.test(origin))).toBe(true)
+    expect(policy).not.toContain("webvisor")
+    expect(policy).not.toContain("wss:")
   })
 
   it("stops the build for a media origin that is not an address", () => {

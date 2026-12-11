@@ -1,4 +1,7 @@
 import { defineConfig } from "@playwright/test"
+import { METRIKA_CHOICE_KEY, choiceRecord } from "./lib/metrika"
+
+const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000"
 
 /**
  * The end-to-end specs of the plan (P5.3a to P7.2). They need the whole stack: the backend, PostgreSQL, a Mailpit (or e2e/dev/mailpit-lite.mjs)
@@ -15,7 +18,13 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   reporter: [["list"]],
   use: {
-    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
+    baseURL,
+    // Every browser starts as a visitor who refused Yandex Metrika (ADR 0033), so that its banner covers no button of the specs and
+    // nothing goes to Yandex; e2e/metrika.spec.ts starts with nothing chosen.
+    storageState: {
+      cookies: [],
+      origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: METRIKA_CHOICE_KEY, value: choiceRecord("denied", new Date()) }] }],
+    },
     channel: process.env.E2E_CHANNEL || undefined,
     locale: "ru-RU",
     trace: "retain-on-failure",
