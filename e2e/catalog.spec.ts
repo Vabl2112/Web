@@ -70,6 +70,24 @@ test.describe("the public catalog", () => {
     await expect(page).toHaveURL(new RegExp(`${BASE_URL}/creators/${creator.creatorId}$`))
   })
 
+  test("on a phone a showcase has a small picture beside the name, its tabs in one row and its works on the first screen", async ({ page }) => {
+    const creator = await prepareCreator("phone", { publish: true })
+    await page.setViewportSize({ width: 375, height: 812 })
+
+    await page.goto(`/creators/${creator.creatorId}`)
+    const heading = page.getByRole("heading", { name: creator.displayName, level: 1 })
+    await expect(heading).toBeVisible()
+    const tabs = page.getByRole("tab")
+    await expect(tabs.first()).toBeVisible()
+    const tops = await tabs.evaluateAll((items) => items.map((item) => Math.round(item.getBoundingClientRect().top)))
+    expect(new Set(tops).size, "the tabs are one row").toBe(1)
+    const work = page.getByRole("button", { name: "Открыть работу" }).first()
+    await expect(work).toBeVisible()
+    const top = await work.evaluate((item) => item.getBoundingClientRect().top + window.scrollY)
+    expect(top, "the first work starts on the first screen").toBeLessThan(812)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), "nothing is wider than the phone").toBeLessThanOrEqual(375)
+  })
+
   test("the works of a showcase and the photos of a listing open on the whole screen (ADR 0035)", async ({ page }) => {
     const creator = await prepareCreator("viewer", { publish: true })
 

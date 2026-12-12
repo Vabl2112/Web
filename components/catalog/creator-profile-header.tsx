@@ -18,39 +18,43 @@ interface CreatorProfileHeaderProps {
  * The top of a showcase: a large round picture, the name and the text on the left, the place and the tags on the right. A tag is a link
  * to the masters with the same word (the search of the catalog looks in the tags), drawn light so that it does not outweigh "Написать".
  * A value that is absent (bio, city, avatar, tags) leaves no empty heading or hole behind it (AC-05).
+ *
+ * On a phone the picture is small and stands beside the name, and the rest runs under both, so the works start on the first screen
+ * instead of below a picture as wide as half of it. From `sm` the picture is large and the text is its column; from `lg` the place and
+ * the tags are a third column.
  */
 export function CreatorProfileHeader({ creator, children }: CreatorProfileHeaderProps) {
   return (
-    <header className="flex flex-col gap-6 pb-6 lg:flex-row lg:items-start lg:gap-8">
+    <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 pb-6 sm:items-start sm:gap-x-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-8">
       {creator.avatar ? (
         <EggImage
           image={creator.avatar}
           alt=""
           sizes="176px"
-          className="size-36 shrink-0 rounded-full object-cover shadow-lg ring-4 ring-background sm:size-44"
+          className="size-20 shrink-0 rounded-full object-cover shadow-lg ring-4 ring-background sm:row-span-2 sm:size-36 lg:size-44"
         />
       ) : (
         <span
           aria-hidden
-          className="flex size-36 shrink-0 items-center justify-center rounded-full bg-muted text-5xl font-semibold text-muted-foreground shadow-lg ring-4 ring-background sm:size-44"
+          className="flex size-20 shrink-0 items-center justify-center rounded-full bg-muted text-3xl font-semibold text-muted-foreground shadow-lg ring-4 ring-background sm:row-span-2 sm:size-36 sm:text-5xl lg:size-44"
         >
           {initialsOf(creator.displayName)}
         </span>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-bold text-balance sm:text-3xl">{creator.displayName}</h1>
-            {creator.verified ? <VerifiedBadge /> : null}
-          </div>
-          <RatingLine rating={creator.rating} />
-          <Link
-            href={catalogHref("/creators", { categoryId: creator.category.id })}
-            className="mt-1 inline-block text-muted-foreground underline-offset-4 hover:underline"
-          >
-            {creator.category.name}
-          </Link>
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1 className="text-xl font-bold text-balance sm:text-3xl">{creator.displayName}</h1>
+          {creator.verified ? <VerifiedBadge /> : null}
         </div>
+        <RatingLine rating={creator.rating} />
+        <Link
+          href={catalogHref("/creators", { categoryId: creator.category.id })}
+          className="mt-1 inline-block text-muted-foreground underline-offset-4 hover:underline"
+        >
+          {creator.category.name}
+        </Link>
+      </div>
+      <div className="col-span-2 flex min-w-0 flex-col gap-4 sm:col-span-1 sm:col-start-2">
         {creator.experienceSinceYear !== undefined || creator.worksCount > 0 ? (
           <ul className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
             {creator.experienceSinceYear !== undefined ? (
@@ -71,7 +75,7 @@ export function CreatorProfileHeader({ creator, children }: CreatorProfileHeader
         {children}
       </div>
       {creator.city || creator.tags.length > 0 ? (
-        <div className="flex flex-col items-start gap-4 lg:items-end">
+        <div className="col-span-2 flex flex-col items-start gap-4 sm:col-span-1 sm:col-start-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:items-end">
           {creator.city ? (
             <p className="flex items-center gap-1.5 font-medium">
               <MapPin aria-hidden className="size-5" />
