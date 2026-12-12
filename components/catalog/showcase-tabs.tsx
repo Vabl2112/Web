@@ -17,7 +17,8 @@ function tabOfAddress(ids: string[]): string | null {
 
 /**
  * The sections of a showcase as tabs with an underline; a section that has nothing to show is not passed in at all. The address names the
- * chosen tab (`/creators/{id}#calculator`): a link to it opens the tab and scrolls to it, from this page or from another one.
+ * chosen tab (`/creators/{id}#calculator`): a link to it opens the tab and scrolls to it, from this page or from another one. The tabs
+ * stay in one row and move sideways when a phone is too narrow for them, as the tabs of a channel; the chosen one is kept in sight.
  */
 export function ShowcaseTabs({ tabs }: { tabs: ShowcaseTab[] }) {
   const [chosen, setChosen] = useState(tabs[0]?.id ?? "")
@@ -38,6 +39,17 @@ export function ShowcaseTabs({ tabs }: { tabs: ShowcaseTab[] }) {
     return () => window.removeEventListener("hashchange", open)
   }, [ids])
 
+  // In a row that moves sideways the chosen tab may be out of sight (opened by the address): the row moves to it, not the page.
+  useEffect(() => {
+    const list = root.current?.querySelector<HTMLElement>("[role=tablist]")
+    const active = list?.querySelector<HTMLElement>("[data-state=active]")
+    if (!list || !active) return
+    const row = list.getBoundingClientRect()
+    const tab = active.getBoundingClientRect()
+    if (tab.left < row.left) list.scrollLeft -= row.left - tab.left
+    else if (tab.right > row.right) list.scrollLeft += tab.right - row.right
+  }, [current])
+
   const choose = (id: string) => {
     setChosen(id)
     // The address follows the choice without a new entry in the history, so a link to another tab (or to this one again) still opens it.
@@ -47,12 +59,12 @@ export function ShowcaseTabs({ tabs }: { tabs: ShowcaseTab[] }) {
   if (tabs.length === 0) return null
   return (
     <Tabs ref={root} value={current} onValueChange={choose} className="w-full scroll-mt-24">
-      <TabsList className="flex h-auto flex-wrap justify-start gap-1 bg-transparent p-0">
+      <TabsList className="flex h-auto w-full flex-nowrap justify-start gap-1 overflow-x-auto bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => (
           <TabsTrigger
             key={tab.id}
             value={tab.id}
-            className="rounded-none border-b-2 border-transparent px-4 py-2 text-sm font-medium data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none"
+            className="flex-none rounded-none border-b-2 border-transparent px-3 py-2 text-sm font-medium sm:px-4 data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none"
           >
             {tab.label}
           </TabsTrigger>
