@@ -41,8 +41,6 @@ interface LandingProps {
   works: GalleryItem[]
   /** The best rated showcases (`sort=RATING`, weighted by ADR 0034), only those with feedback; none leaves the block out. */
   creators: CreatorSummary[]
-  /** The first work of each of [creators] by the id of the showcase, the cover of its tile; a showcase without one has its avatar. */
-  covers?: Record<string, ImageRef>
   /** The listings most viewed this week (ADR 0032, level 2), of the city of the address when it names one; none when the API did not answer. */
   popular?: ListingSummary[]
   /** The city of the address (`cityId` and `cityName` of the catalog), if it names one. */
@@ -233,14 +231,15 @@ function MasterTile({ creator, cover }: { creator: CreatorSummary; cover?: Image
   )
 }
 
-function BestMasters({ creators, covers, works }: { creators: CreatorSummary[]; covers: Record<string, ImageRef>; works: GalleryItem[] }) {
+/** The cover of a tile is the first work of the card (ADR 0036), else a work of the master among the newest; else the avatar. */
+function BestMasters({ creators, works }: { creators: CreatorSummary[]; works: GalleryItem[] }) {
   return (
     <section className="border-b border-border py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4">
         <SectionHead title="Лучшие мастера" description="Топ мастеров по отзывам клиентов" href="/creators" link="Все мастера" />
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {creators.map((creator) => (
-            <MasterTile key={creator.id} creator={creator} cover={covers[creator.id] ?? works.find((work) => work.creatorId === creator.id)?.image} />
+            <MasterTile key={creator.id} creator={creator} cover={creator.previews[0]?.image ?? works.find((work) => work.creatorId === creator.id)?.image} />
           ))}
         </div>
         <SectionFoot href="/creators" link="Все мастера" />
@@ -320,7 +319,7 @@ export function previewOf(works: GalleryItem[]): GalleryItem[] {
  * The front page for a guest, as the first front page had it: the opening block with the collage, why EGG, the best masters, the
  * gallery, the invitation to join and the footer. Every picture, master and number is real; a section with nothing to show is left out.
  */
-export function Landing({ works, creators, covers = {}, stats, popular = [], city }: LandingProps) {
+export function Landing({ works, creators, stats, popular = [], city }: LandingProps) {
   const preview = previewOf(works)
   return (
     <div className="min-h-screen bg-background">
@@ -341,7 +340,7 @@ export function Landing({ works, creators, covers = {}, stats, popular = [], cit
             />
           </div>
         ) : null}
-        {creators.length > 0 ? <BestMasters creators={creators} covers={covers} works={works} /> : null}
+        {creators.length > 0 ? <BestMasters creators={creators} works={works} /> : null}
         {preview.length > 0 ? <GalleryPreview works={preview} /> : null}
         <Invitation />
       </main>

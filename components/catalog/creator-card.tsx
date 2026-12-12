@@ -12,6 +12,8 @@ import type { CreatorSummary } from "@/lib/catalog"
 import { experienceText, worksCountText } from "@/lib/format"
 
 const MAX_TAGS = 4
+/** The first works the API gives with the card (ADR 0036); a row of four squares fits a phone. */
+const MAX_PREVIEWS = 4
 
 interface CreatorCardProps {
   creator: CreatorSummary
@@ -21,7 +23,8 @@ interface CreatorCardProps {
 
 /**
  * A showcase in a list, one on a row as in the first prototype: a large avatar, the name, the category and the city, the tags, and the
- * buttons on the right. What the API did not send (city, avatar, tags) is not shown, not faked.
+ * buttons on the right, and under the text a row of the first works (ADR 0036), so the card shows what the master makes. What the API did
+ * not send (city, avatar, tags, works) is not shown, not faked.
  */
 export function CreatorCard({ creator, action }: CreatorCardProps) {
   const href = `/creators/${creator.id}`
@@ -80,6 +83,27 @@ export function CreatorCard({ creator, action }: CreatorCardProps) {
                 </li>
               ))}
             </ul>
+          ) : null}
+          {creator.previews.length > 0 ? (
+            // The name and «Профиль» already lead to the showcase, so the row is one more way for the mouse and silent for a reader.
+            <Link
+              href={href}
+              tabIndex={-1}
+              aria-hidden
+              data-testid="creator-previews"
+              className="mx-auto mt-4 grid w-full max-w-md grid-cols-4 gap-2 sm:mx-0"
+            >
+              {creator.previews.slice(0, MAX_PREVIEWS).map((work) => (
+                <span key={work.id} className="aspect-square overflow-hidden rounded-lg bg-muted">
+                  <EggImage
+                    image={work.image}
+                    alt=""
+                    sizes="(min-width: 640px) 112px, 25vw"
+                    className="size-full object-cover transition-transform duration-300 hover:scale-105"
+                  />
+                </span>
+              ))}
+            </Link>
           ) : null}
         </div>
         <div className="mt-2 flex flex-col gap-2 sm:mt-0 sm:shrink-0">

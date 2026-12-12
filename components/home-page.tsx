@@ -5,12 +5,11 @@ import { SignedInHome } from "@/components/home/signed-in-home"
 import { unwrap } from "@/lib/api/answers"
 import { serverApi } from "@/lib/api/server"
 import { type CatalogStats, catalogHref, parseCatalogQuery } from "@/lib/catalog"
-import type { ImageRef } from "@/lib/image-srcset"
 import type { SearchParams } from "@/lib/search-params"
 import { statItemsOf } from "@/lib/stats"
 import { SESSION_MARKER_COOKIE } from "@/proxy"
 
-/** How many of the newest works the landing reads: the collage, the gallery and the covers of the best masters are taken from them. */
+/** How many of the newest works the landing reads: the collage and the gallery are taken from them (the masters bring their own, ADR 0036). */
 const LANDING_WORKS = 60
 /** How many of the best rated masters the landing shows. */
 const LANDING_MASTERS = 3
@@ -24,22 +23,6 @@ async function landingStats(): Promise<CatalogStats | undefined> {
   } catch {
     return undefined
   }
-}
-
-/**
- * The first work of each master, the cover of the tile. The newest works of the gallery seldom hold one of the best masters, so the tile
- * used to stay empty; a failed read leaves that master to the avatar.
- */
-async function coversOf(ids: string[]): Promise<Record<string, ImageRef>> {
-  const covers: Record<string, ImageRef> = {}
-  await Promise.all(
-    ids.map(async (id) => {
-      const { data } = await serverApi.GET("/v1/creators/{id}/portfolio-items", { params: { path: { id }, query: { limit: 1 } } })
-      const first = data?.items[0]
-      if (first) covers[id] = first.image
-    }),
-  )
-  return covers
 }
 
 /**
@@ -64,13 +47,11 @@ export async function HomePage({ searchParams }: { searchParams: SearchParams })
   // The order of the API is weighted by the number of feedbacks (ADR 0034) and puts the showcases without feedback last; those are not
   // «Лучшие мастера» and are left out.
   const creators = candidates.items.filter((creator) => creator.rating !== undefined)
-  const covers = await coversOf(creators.map((creator) => creator.id))
   const city = cityId ? { id: cityId, name: query.cityName } : undefined
   return (
     <Landing
       works={works.items}
       creators={creators}
-      covers={covers}
       stats={stats ? statItemsOf(stats) : []}
       popular={popular?.items}
       city={city}

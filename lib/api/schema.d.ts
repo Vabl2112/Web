@@ -2454,6 +2454,14 @@ export interface components {
             worksCount: number;
             /** @description The year the creator started; the web shows the years of experience. */
             experienceSinceYear?: number;
+            /** @description The first approved works of the showcase in the order its creator chose, at most four, so a card shows what the master makes (ADR 0036); empty while there are none. */
+            previews: components["schemas"]["WorkPreview"][];
+        };
+        /** @description A work shown small on the card of a showcase (ADR 0036); the whole portfolio is `listCreatorPortfolioItems`. */
+        WorkPreview: {
+            /** Format: uuid */
+            id: string;
+            image: components["schemas"]["ImageRef"];
         };
         CreatorSummaryPage: components["schemas"]["CursorPage"] & {
             items: components["schemas"]["CreatorSummary"][];

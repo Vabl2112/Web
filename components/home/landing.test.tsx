@@ -27,6 +27,7 @@ function creator(n: number, rating?: CreatorSummary["rating"]): CreatorSummary {
     verified: false,
     worksCount: 3,
     rating,
+    previews: [],
   }
 }
 
@@ -82,9 +83,10 @@ describe("Landing", () => {
     expect(html.match(/<img /g)?.length).toBeGreaterThanOrEqual(2)
   })
 
-  it("covers the card with the first work of the master read for it, and with the initials when there is no picture at all", () => {
+  it("covers the card with the first work of the card of the master (ADR 0036), and with the initials when there is no picture at all", () => {
     const cover = { ...IMAGE, variants: [{ width: 640, url: "https://media.example.org/m/cover.webp" }] }
-    const withCover = renderToStaticMarkup(<Landing works={[]} creators={[creator(7)]} covers={{ [creator(7).id]: cover }} stats={[]} />)
+    const withWork = { ...creator(7), previews: [{ id: "0192f1c6-3333-7000-8000-000000000007", image: cover }] }
+    const withCover = renderToStaticMarkup(<Landing works={[]} creators={[withWork]} stats={[]} />)
     const bare = renderToStaticMarkup(<Landing works={[]} creators={[creator(8)]} stats={[]} />)
 
     expect(withCover).toContain("cover.webp")
