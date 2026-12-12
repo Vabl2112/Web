@@ -4004,6 +4004,16 @@ components:
               count: 12
             worksCount: 24
             experienceSinceYear: 2016
+            previews:
+              - id: 0192f1c6-3333-7000-8000-000000000003
+                image:
+                  width: 1600
+                  height: 1200
+                  variants:
+                    - width: 320
+                      url: https://media.example.org/m/d4e5f6/320.jpg
+                    - width: 640
+                      url: https://media.example.org/m/d4e5f6/640.jpg
         nextCursor: eyJrIjoiMjAyNi0xMC0yNSIsImkiOiIwMTkyZjFjNiJ9
     ListingSummaryPage:
       summary: A page with one listing
@@ -4808,7 +4818,7 @@ components:
     CreatorSummary:
       type: object
       description: A showcase card in lists. `rating` is omitted while there is no feedback, `experienceSinceYear` when the creator did not give it.
-      required: [id, displayName, category, tags, verified, worksCount]
+      required: [id, displayName, category, tags, verified, worksCount, previews]
       properties:
         id:
           type: string
@@ -4838,6 +4848,22 @@ components:
           type: integer
           minimum: 1950
           description: The year the creator started; the web shows the years of experience.
+        previews:
+          type: array
+          maxItems: 4
+          description: The first approved works of the showcase in the order its creator chose, at most four, so a card shows what the master makes (ADR 0036); empty while there are none.
+          items:
+            $ref: '#/components/schemas/WorkPreview'
+    WorkPreview:
+      type: object
+      description: A work shown small on the card of a showcase (ADR 0036); the whole portfolio is `listCreatorPortfolioItems`.
+      required: [id, image]
+      properties:
+        id:
+          type: string
+          format: uuid
+        image:
+          $ref: '#/components/schemas/ImageRef'
     CreatorSummaryPage:
       allOf:
         - $ref: '#/components/schemas/CursorPage'

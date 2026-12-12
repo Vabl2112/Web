@@ -17,6 +17,7 @@ const creator: CreatorSummary = {
   tags: [],
   verified: false,
   worksCount: 0,
+  previews: [],
 }
 
 const listing: ListingSummary = {

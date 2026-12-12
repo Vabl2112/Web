@@ -20,9 +20,24 @@ const creator: CreatorSummary = {
   tags: [],
   verified: false,
   worksCount: 0,
+  previews: [],
 }
 
 describe("CreatorCard", () => {
+  it("shows the first works in a row that leads to the showcase and stays silent for a reader, and no row without works (ADR 0036)", () => {
+    const previews = [1, 2, 3, 4].map((n) => ({
+      id: `0192f1c6-3333-7000-8000-00000000000${n}`,
+      image: { ...IMAGE, variants: [{ width: 640, url: `https://media.example.org/m/work-${n}.webp` }] },
+    }))
+    const html = renderToStaticMarkup(<CreatorCard creator={{ ...creator, previews, worksCount: 4 }} />)
+    const row = html.slice(html.indexOf('data-testid="creator-previews"'))
+
+    expect(row).toContain("work-1.webp")
+    expect(row).toContain("work-4.webp")
+    expect(html).toMatch(/<a[^>]*tabindex="-1"[^>]*aria-hidden="true"[^>]*data-testid="creator-previews"/)
+    expect(renderToStaticMarkup(<CreatorCard creator={creator} />)).not.toContain("creator-previews")
+  })
+
   it("links to the showcase and shows the name and the category", () => {
     const html = renderToStaticMarkup(<CreatorCard creator={creator} />)
 

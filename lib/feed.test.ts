@@ -5,7 +5,7 @@ import type { Post } from "@/lib/posts"
 
 const CERAMICS = { id: "0192f1c6-1111-7000-8000-000000000001", slug: "ceramics", name: "Керамика" }
 
-const creator = (id: string): CreatorSummary => ({ id, displayName: `Мастер ${id}`, category: CERAMICS, tags: [], verified: false, worksCount: 0 })
+const creator = (id: string): CreatorSummary => ({ id, displayName: `Мастер ${id}`, category: CERAMICS, tags: [], verified: false, worksCount: 0, previews: [] })
 
 const post: Post = {
   id: "0192f1c6-5555-7000-8000-000000000005",

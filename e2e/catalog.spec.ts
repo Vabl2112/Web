@@ -4,7 +4,7 @@ import { Api, BASE_URL, prepareCreator } from "./support/world"
 
 // AC-01, AC-04, AC-05 and AC-32 in the part of the web client.
 test.describe("the public catalog", () => {
-  test("a published showcase is on the public pages, in the HTML that comes without scripts (AC-01, AC-32)", async ({ page, request }) => {
+  test("a published showcase is on the public pages, in the HTML that comes without scripts, its card with its works (AC-01, AC-32, ADR 0036)", async ({ page, request }) => {
     const creator = await prepareCreator("catalog", { publish: true })
 
     const html = await (await request.get(`/creators?q=${encodeURIComponent(creator.person.name)}`)).text()
@@ -15,6 +15,9 @@ test.describe("the public catalog", () => {
     expect(profile).toContain(creator.listingTitle)
 
     await page.goto(`/creators?q=${encodeURIComponent(creator.person.name)}`)
+    // The card shows the first works of the showcase (ADR 0036): the three of the prepared master.
+    const card = page.locator("article").filter({ hasText: creator.displayName })
+    await expect(card.getByTestId("creator-previews").locator("img")).toHaveCount(3)
     await page.getByRole("link", { name: new RegExp(creator.displayName) }).click()
     await expect(page.getByRole("heading", { name: creator.displayName })).toBeVisible()
     await expect(page.getByText("Посуда на гончарном круге.")).toBeVisible()
