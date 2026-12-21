@@ -37,12 +37,14 @@ export async function HomePage({ searchParams }: { searchParams: SearchParams })
   }
   if ((await cookies()).get(SESSION_MARKER_COOKIE)?.value) return <SignedInHome />
   const cityId = query.cityId
-  // The most viewed listings are a suggestion (ADR 0032, level 2): a failure of that read only leaves the rail out.
-  const [works, candidates, stats, { data: popular }] = await Promise.all([
+  // The most viewed listings are a suggestion (ADR 0032, level 2) and the categories are ways in: a failure of either read only leaves its
+  // part out.
+  const [works, candidates, stats, { data: popular }, { data: categories }] = await Promise.all([
     unwrap(serverApi.GET("/v1/gallery", { params: { query: { limit: LANDING_WORKS } } })),
     unwrap(serverApi.GET("/v1/creators", { params: { query: { sort: "RATING", limit: LANDING_MASTERS } } })),
     landingStats(),
     serverApi.GET("/v1/listings/popular", { params: { query: { cityId, limit: POPULAR_LISTINGS } } }),
+    serverApi.GET("/v1/categories"),
   ])
   // The order of the API is weighted by the number of feedbacks (ADR 0034) and puts the showcases without feedback last; those are not
   // «Лучшие мастера» and are left out.
@@ -55,6 +57,7 @@ export async function HomePage({ searchParams }: { searchParams: SearchParams })
       stats={stats ? statItemsOf(stats) : []}
       popular={popular?.items}
       city={city}
+      categories={categories?.items.map(({ id, name }) => ({ id, name }))}
     />
   )
 }

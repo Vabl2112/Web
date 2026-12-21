@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ArrowRight, BadgeCheck, ImageIcon, Star, Users } from "lucide-react"
+import { SearchForm } from "@/components/catalog/filters"
 import { RecentlyViewed } from "@/components/catalog/recently-viewed"
 import { EggImage } from "@/components/egg-image"
 import { ListingsRail } from "@/components/feed/feed-rails"
@@ -9,7 +10,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { initialsOf } from "@/lib/auth/initials"
-import { type CreatorSummary, type GalleryItem, type ListingSummary, catalogHref } from "@/lib/catalog"
+import { type Category, type CreatorSummary, type GalleryItem, type ListingSummary, catalogHref } from "@/lib/catalog"
 import { formatAverage, feedbackCountText } from "@/lib/format"
 import type { ImageRef } from "@/lib/image-srcset"
 import type { StatItem } from "@/lib/stats"
@@ -18,6 +19,12 @@ import { cn } from "@/lib/utils"
 /** How many works stand in the collage of the opening block (two columns of two) and in the preview of the gallery (a row of six). */
 export const COLLAGE_SIZE = 4
 export const PREVIEW_SIZE = 6
+/** How many works stand in the row of a phone, where the collage does not fit: the first ones of the collage. */
+const STRIP_SIZE = 3
+/** How many categories wrap into lines from a tablet up, before «Все категории»; a phone moves along all of them in one row. */
+const WIDE_CHIPS = 5
+
+const CHIP = "block rounded-full border border-border bg-background px-3 py-1.5 text-sm whitespace-nowrap transition-colors hover:border-foreground/30 hover:bg-muted"
 
 /** The shape of each picture of the collage: the left column starts with a tall one, the right one with a square. */
 const COLLAGE = [
@@ -47,6 +54,8 @@ interface LandingProps {
   city?: { id: string; name?: string }
   /** The numbers of the platform (ADR 0024); empty when there is nothing to count or the API did not answer. */
   stats: StatItem[]
+  /** The categories of the catalog, as ways into the masters; none when the API did not answer. */
+  categories?: Pick<Category, "id" | "name">[]
 }
 
 function Collage({ works }: { works: GalleryItem[] }) {
@@ -79,7 +88,7 @@ function Collage({ works }: { works: GalleryItem[] }) {
 /** The big numbers under the buttons, as on the first front page, but counted by the API. */
 function Stats({ items }: { items: StatItem[] }) {
   return (
-    <dl className="mt-12 grid grid-cols-2 gap-8 sm:grid-cols-4">
+    <dl className="mt-8 grid grid-cols-2 gap-6 sm:mt-12 sm:grid-cols-4 sm:gap-8">
       {items.map((item) => (
         <div key={item.label} className="flex flex-col-reverse">
           <dt className="text-sm text-muted-foreground">{item.label}</dt>
@@ -90,30 +99,81 @@ function Stats({ items }: { items: StatItem[] }) {
   )
 }
 
-function Hero({ works, stats }: { works: GalleryItem[]; stats: StatItem[] }) {
+/**
+ * The categories as ways into the masters: on a phone a row of all of them that moves sideways; from a tablet up the first few in lines
+ * and «Все категории», so the buttons below stay in sight.
+ */
+function CategoryChips({ categories }: { categories: Pick<Category, "id" | "name">[] }) {
   return (
-    <section className="relative overflow-hidden border-b border-border bg-gradient-to-b from-amber-50/50 to-background py-16 sm:py-24 dark:from-amber-950/20">
+    <nav aria-label="Категории мастеров" className="mt-3 w-full">
+      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+        {categories.map((category, at) => (
+          <li key={category.id} className={cn("shrink-0", at >= WIDE_CHIPS && "sm:hidden")}>
+            <Link href={catalogHref("/creators", { categoryId: category.id })} className={CHIP}>
+              {category.name}
+            </Link>
+          </li>
+        ))}
+        {categories.length > WIDE_CHIPS ? (
+          <li className="hidden shrink-0 sm:block">
+            <Link href="/creators" className={cn(CHIP, "text-muted-foreground")}>
+              Все категории
+            </Link>
+          </li>
+        ) : null}
+      </ul>
+    </nav>
+  )
+}
+
+/** The works on the first screen of a phone, where the collage does not fit: a row of squares, each leading to its master. */
+function WorkStrip({ works }: { works: GalleryItem[] }) {
+  return (
+    <ul aria-label="Новые работы" className="mt-4 grid w-full grid-cols-3 gap-2 sm:max-w-md lg:hidden">
+      {works.slice(0, STRIP_SIZE).map((work) => (
+        <li key={work.id}>
+          <Link href={`/creators/${work.creatorId}`} aria-label={`Витрина: ${work.author.displayName}`} className="block aspect-square overflow-hidden rounded-xl bg-muted">
+            <EggImage image={work.image} alt="" sizes="33vw" loading="eager" className="size-full object-cover" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/**
+ * The opening block. On a phone the first screen holds what a buyer came for, not only words: the search of masters, the categories and
+ * a row of works, then the two buttons; the long description, the badge and the collage wait for a wider screen.
+ */
+function Hero({ works, stats, categories }: { works: GalleryItem[]; stats: StatItem[]; categories: Pick<Category, "id" | "name">[] }) {
+  return (
+    <section className="relative overflow-hidden border-b border-border bg-gradient-to-b from-amber-50/50 to-background py-6 sm:py-16 lg:py-24 dark:from-amber-950/20">
       <div className="mx-auto max-w-7xl px-4">
         <div className="grid items-center gap-12 lg:grid-cols-2">
-          <div className="flex flex-col items-start">
-            <Badge variant="secondary" className="mb-4 rounded-full px-4 py-1">
+          <div className="flex min-w-0 flex-col items-start">
+            <Badge variant="secondary" className="mb-4 hidden rounded-full px-4 py-1 sm:inline-flex">
               Платформа для творческих людей
             </Badge>
             <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
               Найди своего <span className="text-amber-500">мастера</span>
             </h1>
-            <p className="mt-6 max-w-lg text-lg text-pretty text-muted-foreground">
-              EGG — маркетплейс, где творческие люди продают свои работы, услуги и товары ручной работы. Художники, керамисты, ювелиры, фотографы
-              и другие мастера — все в одном месте.
+            <p className="mt-3 max-w-lg text-base text-pretty text-muted-foreground sm:mt-6 sm:text-lg">
+              EGG — маркетплейс, где творческие люди продают свои работы, услуги и товары ручной работы.
+              <span className="hidden sm:inline"> Художники, керамисты, ювелиры, фотографы и другие мастера — все в одном месте.</span>
             </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <Button asChild size="lg" className="gap-2 rounded-full px-8">
+            <div className="mt-5 flex w-full sm:mt-8">
+              <SearchForm action="/creators" query={{}} placeholder="Имя, занятие или тег" />
+            </div>
+            {categories.length > 0 ? <CategoryChips categories={categories} /> : null}
+            {works.length > 0 ? <WorkStrip works={works} /> : null}
+            <div className="mt-5 flex flex-wrap gap-3 sm:mt-8 sm:gap-4">
+              <Button asChild size="lg" className="gap-2 rounded-full px-5 sm:px-8">
                 <Link href="/creators">
                   Найти мастера
                   <ArrowRight aria-hidden className="size-5" />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="rounded-full px-8">
+              <Button asChild size="lg" variant="outline" className="rounded-full px-5 sm:px-8">
                 <Link href="/register">Начать продавать</Link>
               </Button>
             </div>
@@ -319,13 +379,13 @@ export function previewOf(works: GalleryItem[]): GalleryItem[] {
  * The front page for a guest, as the first front page had it: the opening block with the collage, why EGG, the best masters, the
  * gallery, the invitation to join and the footer. Every picture, master and number is real; a section with nothing to show is left out.
  */
-export function Landing({ works, creators, stats, popular = [], city }: LandingProps) {
+export function Landing({ works, creators, stats, popular = [], city, categories = [] }: LandingProps) {
   const preview = previewOf(works)
   return (
     <div className="min-h-screen bg-background">
       <Header />
       <main>
-        <Hero works={works.slice(0, COLLAGE_SIZE)} stats={stats} />
+        <Hero works={works.slice(0, COLLAGE_SIZE)} stats={stats} categories={categories} />
         <RecentlyViewed className={SUGGESTION_ROW} />
         <Features />
         {popular.length > 0 ? (
