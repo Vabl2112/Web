@@ -32,7 +32,8 @@ interface SubscribeButtonProps {
 /**
  * "Подписаться" on a showcase (ADR 0025). A guest goes to the login page and comes back here; a signed-in person follows or leaves
  * the showcase at once. On one's own showcase only the number is shown. When the state cannot be read, the button still works:
- * following is the same request whether one follows already or not.
+ * following is the same request whether one follows already or not. No subscribers is no number: «0 подписчиков» tells a buyer
+ * nothing good about a new showcase (ADR 0038).
  */
 export function SubscribeButton({ creatorId, initialCount, compact = false, initialSubscribed }: SubscribeButtonProps) {
   const { account, isLoading, isCreator } = useSession()
@@ -66,7 +67,7 @@ export function SubscribeButton({ creatorId, initialCount, compact = false, init
     setBusy(false)
   }
 
-  const number = compact ? null : <span className="text-sm text-muted-foreground">{subscribersText(count)}</span>
+  const number = compact || count === 0 ? null : <span className="text-sm text-muted-foreground">{subscribersText(count)}</span>
   let button = null
   if (!isLoading && !own) {
     button =
