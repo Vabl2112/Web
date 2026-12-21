@@ -18,6 +18,10 @@ const newPassword = z
   .min(MIN_PASSWORD_LENGTH, `Не короче ${MIN_PASSWORD_LENGTH} символов.`)
   .max(MAX_PASSWORD_LENGTH, `Не длиннее ${MAX_PASSWORD_LENGTH} символов.`)
 
+const name = z.string().trim().min(1, "Введите имя.").max(MAX_NAME_LENGTH, `Не длиннее ${MAX_NAME_LENGTH} символов.`)
+
+const currentPassword = z.string().min(1, "Введите текущий пароль.").max(MAX_PASSWORD_LENGTH, `Не длиннее ${MAX_PASSWORD_LENGTH} символов.`)
+
 const accepted = (message: string) => z.boolean().refine((value) => value, { message })
 
 export const loginSchema = z.object({
@@ -27,7 +31,7 @@ export const loginSchema = z.object({
 
 export const registerSchema = z.object({
   email,
-  name: z.string().trim().min(1, "Введите имя.").max(MAX_NAME_LENGTH, `Не длиннее ${MAX_NAME_LENGTH} символов.`),
+  name,
   password: newPassword,
   consent: accepted("Нужно согласие на обработку персональных данных."),
   adult: accepted("Нужно подтвердить, что вам исполнилось 18 лет."),
@@ -39,7 +43,19 @@ export const resetPasswordSchema = z
   .object({ password: newPassword, repeat: z.string() })
   .refine((values) => values.password === values.repeat, { path: ["repeat"], message: "Пароли не совпадают." })
 
+// The settings of the account (ADR 0040 of the backend): the name at once, the password and the address with the current password.
+export const nameSchema = z.object({ name })
+
+export const changePasswordSchema = z
+  .object({ current: currentPassword, password: newPassword, repeat: z.string() })
+  .refine((values) => values.password === values.repeat, { path: ["repeat"], message: "Пароли не совпадают." })
+
+export const changeEmailSchema = z.object({ email, current: currentPassword })
+
 export type LoginValues = z.input<typeof loginSchema>
 export type RegisterValues = z.input<typeof registerSchema>
 export type ForgotPasswordValues = z.input<typeof forgotPasswordSchema>
 export type ResetPasswordValues = z.input<typeof resetPasswordSchema>
+export type NameValues = z.input<typeof nameSchema>
+export type ChangePasswordValues = z.input<typeof changePasswordSchema>
+export type ChangeEmailValues = z.input<typeof changeEmailSchema>

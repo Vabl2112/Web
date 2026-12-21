@@ -214,6 +214,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/name": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the name of the signed-in account
+         * @description The name the other side of a conversation or an order sees (ADR 0040); it changes at once. The rules of registration apply: 1 to 80 characters, one line, not white space only. The name of a showcase is its own and does not change with it.
+         */
+        put: operations["changeMyName"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the password of the signed-in account
+         * @description Needs the current password (ADR 0040). The new one follows the rules of registration: at least 10 characters, not among the 10 000 most common passwords. Every other session of the account ends, the one of this request stays; the links for a password reset that were mailed stop working, and a notice goes to the address of the account.
+         *     A wrong current password answers `422 PASSWORD_INCORRECT`; after 10 wrong ones in 24 hours (counted together with `requestEmailChange`) the answer is `429`.
+         */
+        post: operations["changeMyPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask to change the e-mail address of the signed-in account
+         * @description Needs the current password (ADR 0040). Mails a 6-digit code to the new address; the address changes only when `confirmEmailChange` gets the code, within 24 hours. Until then the account keeps its address for signing in and mail, and `Account.pendingEmail` shows the new one. A new request replaces the earlier one and its code.
+         *     The address of the account answers `422 EMAIL_UNCHANGED`, an address of another account `409 EMAIL_TAKEN`, a wrong current password `422 PASSWORD_INCORRECT` (10 wrong ones in 24 hours, counted together with `changeMyPassword`, then `429`). At most 3 codes an hour per account, then `429`.
+         */
+        post: operations["requestEmailChange"];
+        /**
+         * Drop the change of the e-mail address that waits for its code
+         * @description The code that was mailed stops working and `Account.pendingEmail` is gone (ADR 0040); without a change waiting nothing happens.
+         */
+        delete: operations["cancelEmailChange"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the e-mail address with the code mailed to the new one
+         * @description Puts the new address on the account, confirmed (ADR 0040). The links and codes mailed to the old address stop working, and a notice goes to the old address. Sessions stay.
+         *     Without a change waiting the answer is `409 NO_EMAIL_CHANGE`; a wrong, used or expired code `422 CODE_INVALID`, at most 10 wrong codes per account in 24 hours, then `429`; an address that another account took in the meantime `409 EMAIL_TAKEN`.
+         */
+        post: operations["confirmEmailChange"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/notification-settings": {
         parameters: {
             query?: never;
@@ -2063,6 +2150,11 @@ export interface components {
             /** @description Name shown to the other side of a conversation. */
             name: string;
             emailVerified: boolean;
+            /**
+             * Format: email
+             * @description The new address a change of the address waits to be confirmed for (`requestEmailChange`, ADR 0040); omitted while none waits. Only in the account of the signed-in user.
+             */
+            pendingEmail?: string;
             /** @description Every account is a `BUYER`; `CREATOR` appears after the showcase is created; `ADMIN` is never granted through the API. */
             roles: components["schemas"]["Role"][];
             /** Format: date-time */
@@ -2099,6 +2191,38 @@ export interface components {
             email: string;
             /** Format: password */
             password: string;
+        };
+        /**
+         * @example {
+         *       "name": "Анна"
+         *     }
+         */
+        NameChangeRequest: {
+            name: string;
+        };
+        /**
+         * @example {
+         *       "currentPassword": "correct horse battery",
+         *       "newPassword": "another long passphrase"
+         *     }
+         */
+        PasswordChangeRequest: {
+            /** Format: password */
+            currentPassword: string;
+            /** Format: password */
+            newPassword: string;
+        };
+        /**
+         * @example {
+         *       "newEmail": "anna.new@example.org",
+         *       "currentPassword": "correct horse battery"
+         *     }
+         */
+        EmailChangeRequest: {
+            /** Format: email */
+            newEmail: string;
+            /** Format: password */
+            currentPassword: string;
         };
         /**
          * @example {
@@ -4787,6 +4911,230 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    changeMyName: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NameChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description The account with the new name. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    changeMyPassword: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description The password is changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description The current password is wrong. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Wrong password",
+                     *       "status": 422,
+                     *       "code": "PASSWORD_INCORRECT"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    requestEmailChange: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description The code is mailed to the new address. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description Another account has the address. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "E-mail already registered",
+                     *       "status": 409,
+                     *       "code": "EMAIL_TAKEN"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The current password is wrong (`PASSWORD_INCORRECT`), or the address is the one of the account (`EMAIL_UNCHANGED`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Wrong password",
+                     *       "status": 422,
+                     *       "code": "PASSWORD_INCORRECT"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    cancelEmailChange: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No change waits. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    confirmEmailChange: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EmailCodeRequest"];
+            };
+        };
+        responses: {
+            /** @description The account with the new address. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Account"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description No change waits (`NO_EMAIL_CHANGE`), or another account took the address (`EMAIL_TAKEN`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "No change of the address waits",
+                     *       "status": 409,
+                     *       "code": "NO_EMAIL_CHANGE"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The code is wrong, used or expired. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Code is not valid",
+                     *       "status": 422,
+                     *       "code": "CODE_INVALID"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getNotificationSettings: {

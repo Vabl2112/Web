@@ -1,9 +1,9 @@
 "use client"
 
 import { useId, useState } from "react"
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { FormAlert } from "@/components/auth/form-alert"
+import { AccountSettings } from "@/components/cabinet/account-settings"
 import { NotificationSettings } from "@/components/cabinet/notification-settings"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -86,7 +86,7 @@ function DeleteAccountButton() {
   )
 }
 
-/** The page "Настройки" of the cabinet: who is signed in, the letters, and the deletion of the account. Everybody has it, a master or not. */
+/** The page "Настройки" of the cabinet: the name, the address and the password, the letters, and the deletion of the account. Everybody has it, a master or not. */
 export function AccountPanel() {
   const { account, isLoading } = useSession()
   const dangerId = useId()
@@ -94,23 +94,7 @@ export function AccountPanel() {
   if (account === null) return null
   return (
     <div className="flex max-w-xl flex-col gap-8">
-      <section aria-label="Данные аккаунта">
-        <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-sm">
-          <dt className="text-muted-foreground">Имя</dt>
-          <dd className="break-words">{account.name}</dd>
-          <dt className="text-muted-foreground">Почта</dt>
-          <dd className="break-words">
-            {account.email}{" "}
-            {account.emailVerified ? (
-              <span className="text-muted-foreground">(подтверждена)</span>
-            ) : (
-              <Link href="/verify-email" className="underline underline-offset-4">
-                подтвердить
-              </Link>
-            )}
-          </dd>
-        </dl>
-      </section>
+      <AccountSettings account={account} />
       <NotificationSettings />
       <section aria-labelledby={dangerId} className="flex flex-col gap-3 rounded-2xl border border-destructive/40 p-5">
         <h2 id={dangerId} className="text-lg font-semibold">

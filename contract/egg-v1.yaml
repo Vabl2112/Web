@@ -358,6 +358,193 @@ paths:
         '403':
           $ref: '#/components/responses/Forbidden'
 
+  /v1/me/name:
+    put:
+      tags: [identity]
+      operationId: changeMyName
+      summary: Change the name of the signed-in account
+      description: |
+        The name the other side of a conversation or an order sees (ADR 0040); it changes at once. The rules of registration apply: 1 to 80 characters, one line, not white space only. The name of a showcase is its own and does not change with it.
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NameChangeRequest'
+      responses:
+        '200':
+          description: The account with the new name.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/me/password:
+    post:
+      tags: [identity]
+      operationId: changeMyPassword
+      summary: Change the password of the signed-in account
+      description: |
+        Needs the current password (ADR 0040). The new one follows the rules of registration: at least 10 characters, not among the 10 000 most common passwords. Every other session of the account ends, the one of this request stays; the links for a password reset that were mailed stop working, and a notice goes to the address of the account.
+        A wrong current password answers `422 PASSWORD_INCORRECT`; after 10 wrong ones in 24 hours (counted together with `requestEmailChange`) the answer is `429`.
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChangeRequest'
+      responses:
+        '204':
+          description: The password is changed.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '422':
+          description: The current password is wrong.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Wrong password
+                status: 422
+                code: PASSWORD_INCORRECT
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+  /v1/me/email:
+    post:
+      tags: [identity]
+      operationId: requestEmailChange
+      summary: Ask to change the e-mail address of the signed-in account
+      description: |
+        Needs the current password (ADR 0040). Mails a 6-digit code to the new address; the address changes only when `confirmEmailChange` gets the code, within 24 hours. Until then the account keeps its address for signing in and mail, and `Account.pendingEmail` shows the new one. A new request replaces the earlier one and its code.
+        The address of the account answers `422 EMAIL_UNCHANGED`, an address of another account `409 EMAIL_TAKEN`, a wrong current password `422 PASSWORD_INCORRECT` (10 wrong ones in 24 hours, counted together with `changeMyPassword`, then `429`). At most 3 codes an hour per account, then `429`.
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailChangeRequest'
+      responses:
+        '202':
+          description: The code is mailed to the new address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: Another account has the address.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: E-mail already registered
+                status: 409
+                code: EMAIL_TAKEN
+        '422':
+          description: The current password is wrong (`PASSWORD_INCORRECT`), or the address is the one of the account (`EMAIL_UNCHANGED`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Wrong password
+                status: 422
+                code: PASSWORD_INCORRECT
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [identity]
+      operationId: cancelEmailChange
+      summary: Drop the change of the e-mail address that waits for its code
+      description: The code that was mailed stops working and `Account.pendingEmail` is gone (ADR 0040); without a change waiting nothing happens.
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      responses:
+        '204':
+          description: No change waits.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/me/email/confirm:
+    post:
+      tags: [identity]
+      operationId: confirmEmailChange
+      summary: Change the e-mail address with the code mailed to the new one
+      description: |
+        Puts the new address on the account, confirmed (ADR 0040). The links and codes mailed to the old address stop working, and a notice goes to the old address. Sessions stay.
+        Without a change waiting the answer is `409 NO_EMAIL_CHANGE`; a wrong, used or expired code `422 CODE_INVALID`, at most 10 wrong codes per account in 24 hours, then `429`; an address that another account took in the meantime `409 EMAIL_TAKEN`.
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailCodeRequest'
+      responses:
+        '200':
+          description: The account with the new address.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: No change waits (`NO_EMAIL_CHANGE`), or another account took the address (`EMAIL_TAKEN`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: No change of the address waits
+                status: 409
+                code: NO_EMAIL_CHANGE
+        '422':
+          description: The code is wrong, used or expired.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Code is not valid
+                status: 422
+                code: CODE_INVALID
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+
   # -------------------------------------------------------- notification
   /v1/me/notification-settings:
     get:
@@ -4252,6 +4439,10 @@ components:
           description: Name shown to the other side of a conversation.
         emailVerified:
           type: boolean
+        pendingEmail:
+          type: string
+          format: email
+          description: The new address a change of the address waits to be confirmed for (`requestEmailChange`, ADR 0040); omitted while none waits. Only in the account of the signed-in user.
         roles:
           type: array
           description: Every account is a `BUYER`; `CREATOR` appears after the showcase is created; `ADMIN` is never granted through the API.
@@ -4312,6 +4503,47 @@ components:
       example:
         email: anna@example.org
         password: correct horse battery
+    NameChangeRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+      example:
+        name: Анна
+    PasswordChangeRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword:
+          type: string
+          format: password
+          maxLength: 128
+        newPassword:
+          type: string
+          format: password
+          minLength: 10
+          maxLength: 128
+      example:
+        currentPassword: correct horse battery
+        newPassword: another long passphrase
+    EmailChangeRequest:
+      type: object
+      required: [newEmail, currentPassword]
+      properties:
+        newEmail:
+          type: string
+          format: email
+          maxLength: 254
+        currentPassword:
+          type: string
+          format: password
+          maxLength: 128
+      example:
+        newEmail: anna.new@example.org
+        currentPassword: correct horse battery
     EmailCodeRequest:
       type: object
       required: [code]
