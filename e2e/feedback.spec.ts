@@ -80,7 +80,9 @@ test("a person leaves feedback after the creator has answered, the stars show on
   await page.getByRole("button", { name: "Удалить мой отзыв" }).click()
   await page.getByRole("button", { name: "Да, удалить" }).click()
   await expect(page.getByText("Оставить отзыв", { exact: true })).toBeVisible()
-  await expect(page.getByText("Пока нет отзывов").first()).toBeVisible()
+  // The tab says there is none; the header has no line about it (ADR 0038).
+  await expect(page.getByText("Пока нет отзывов.", { exact: true })).toBeVisible()
+  await expect(page.getByText("Пока нет отзывов", { exact: true })).toHaveCount(0)
   await buyerApi.dispose()
   await guest.close()
   await adminPage.close()
