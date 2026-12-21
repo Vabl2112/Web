@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test"
+import { waitForMail } from "./support/mail"
 import { Api, PASSWORD, messagingIsOn, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
+
+const NEW_PASSWORD = "a brand new passphrase"
 
 // The page "Настройки" of the cabinet: the settings of the letters and, in the part of the web client, AC-34 (the deletion of the account).
 test.describe("the settings of the letters", () => {
@@ -22,6 +25,96 @@ test.describe("the settings of the letters", () => {
     await expect(toggle).toBeChecked()
     await expect.poll(async () => ((await (await api.get("/me/notification-settings")).json()) as { newMessage: boolean }).newMessage).toBe(true)
     await api.dispose()
+  })
+})
+
+// The name, the address and the password change in the settings (ADR 0040 of the backend).
+test.describe("the data of the account", () => {
+  test("the name changes at once", async ({ page }) => {
+    const person = newPerson("renamed")
+    await registerConfirmed(person)
+    await signIn(page, person, "/cabinet/account")
+
+    await page.getByRole("button", { name: "Изменить имя" }).click()
+    await page.getByLabel("Новое имя").fill("  Анна Переименованная ")
+    await page.getByRole("button", { name: "Сохранить имя" }).click()
+
+    await expect(page.getByRole("main").getByText("Анна Переименованная", { exact: true })).toBeVisible()
+    await expect(page.getByRole("banner").getByText("Анна Переименованная", { exact: true })).toBeVisible()
+    await expect(page.getByLabel("Новое имя")).toBeHidden()
+    await page.reload()
+    await expect(page.getByRole("main").getByText("Анна Переименованная", { exact: true })).toBeVisible()
+  })
+
+  test("a new password needs the current one and ends the other sessions, this one stays", async ({ page }) => {
+    const person = newPerson("repassword")
+    await registerConfirmed(person)
+    const elsewhere = await Api.login(person.email, person.password)
+    await signIn(page, person, "/cabinet/account")
+
+    await page.getByRole("button", { name: "Изменить пароль" }).click()
+    await page.getByLabel("Текущий пароль").fill("not the password")
+    await page.getByLabel("Новый пароль", { exact: true }).fill(NEW_PASSWORD)
+    await page.getByLabel("Повторите новый пароль").fill(NEW_PASSWORD)
+    await page.getByRole("button", { name: "Сохранить пароль" }).click()
+    await expect(page.getByText("Текущий пароль введён неверно.")).toBeVisible()
+
+    await page.getByLabel("Текущий пароль").fill(PASSWORD)
+    await page.getByRole("button", { name: "Сохранить пароль" }).click()
+    await expect(page.getByText(/Пароль изменён\. Входы на других устройствах завершены/)).toBeVisible()
+
+    expect((await elsewhere.get("/me")).status()).toBe(401)
+    await page.reload()
+    await expect(page.getByRole("button", { name: "Изменить пароль" })).toBeVisible()
+    await waitForMail(person.email, /Пароль вашего аккаунта EGG изменён/)
+    const anonymous = await Api.anonymous()
+    expect((await anonymous.post("/auth/login", { email: person.email, password: NEW_PASSWORD })).status()).toBe(200)
+    await anonymous.dispose()
+    await elsewhere.dispose()
+  })
+
+  test("a new address takes effect with the code mailed to it, until then the old one stays", async ({ page }) => {
+    const person = newPerson("readdress")
+    const moved = newPerson("moved")
+    await registerConfirmed(person)
+    await signIn(page, person, "/cabinet/account")
+
+    await page.getByRole("button", { name: "Изменить почту" }).click()
+    await page.getByLabel("Новый адрес").fill(moved.email)
+    await page.getByLabel("Текущий пароль").fill(PASSWORD)
+    await page.getByRole("button", { name: "Получить код" }).click()
+    await expect(page.getByText(/ждёт подтверждения/)).toBeVisible()
+    await expect(page.getByText(person.email)).toBeVisible()
+
+    const mail = await waitForMail(moved.email, /Код для смены адреса почты/)
+    const code = /[0-9]{6}/.exec(mail.subject)?.[0] ?? ""
+    await page.getByLabel("Код из письма").fill(code)
+    await page.getByRole("button", { name: "Подтвердить адрес" }).click()
+
+    await expect(page.getByText(/Адрес изменён\. Теперь входите с ним/)).toBeVisible()
+    await expect(page.getByText(moved.email)).toBeVisible()
+    await expect(page.getByText(/ждёт подтверждения/)).toBeHidden()
+    await waitForMail(person.email, /Адрес почты вашего аккаунта EGG изменён/)
+    const anonymous = await Api.anonymous()
+    expect((await anonymous.post("/auth/login", { email: moved.email, password: PASSWORD })).status()).toBe(200)
+    expect((await anonymous.post("/auth/login", { email: person.email, password: PASSWORD })).status()).toBe(401)
+    await anonymous.dispose()
+  })
+
+  test("a change of the address can be cancelled", async ({ page }) => {
+    const person = newPerson("staying")
+    await registerConfirmed(person)
+    await signIn(page, person, "/cabinet/account")
+
+    await page.getByRole("button", { name: "Изменить почту" }).click()
+    await page.getByLabel("Новый адрес").fill(newPerson("never").email)
+    await page.getByLabel("Текущий пароль").fill(PASSWORD)
+    await page.getByRole("button", { name: "Получить код" }).click()
+    await page.getByRole("button", { name: "Отменить смену адреса" }).click()
+
+    await expect(page.getByText(/ждёт подтверждения/)).toBeHidden()
+    await expect(page.getByRole("button", { name: "Изменить почту" })).toBeVisible()
+    await expect(page.getByText(person.email)).toBeVisible()
   })
 })
 

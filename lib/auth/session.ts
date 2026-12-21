@@ -64,6 +64,8 @@ export function useSession() {
     isCreator: account?.roles.includes("CREATOR") ?? false,
     isAdmin: account?.roles.includes("ADMIN") ?? false,
     refresh: () => mutate(),
+    /** The account as a change of the settings answered it (the name, the address that waits): no second call is needed. */
+    changed: (changed: Account) => mutate(changed, { revalidate: false }),
     /** Right after a successful login: the account is known from its answer, no second call is needed. */
     signedIn: async (signed: Account) => {
       await forgetEverything()
