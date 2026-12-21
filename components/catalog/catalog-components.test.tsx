@@ -227,10 +227,10 @@ describe("CreatorProfileHeader", () => {
     expect(html).toContain("3 работы")
   })
 
-  it("says there is no feedback yet, and shows no mark and no counts, when the API sent none", () => {
+  it("shows no line of feedback, no mark and no counts when the API sent none (ADR 0038)", () => {
     const html = renderToStaticMarkup(<CreatorProfileHeader creator={profile} />)
 
-    expect(html).toContain("Пока нет отзывов")
+    expect(html).not.toContain("отзыв")
     expect(html).not.toContain("Проверен")
     expect(html).not.toContain("Опыт")
   })

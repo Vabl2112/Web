@@ -16,9 +16,12 @@ export function Stars({ value, className }: { value: number; className?: string 
   )
 }
 
-/** The stars of a showcase under its name: the five stars, the average and the number of feedbacks; or that there is none yet. */
+/**
+ * The stars of a showcase under its name: the five stars, the average and the number of feedbacks. Nothing while there is no feedback:
+ * «Пока нет отзывов» under the name told a buyer only that the master is new (ADR 0038); the tab «Отзывы» still says it in its place.
+ */
 export function RatingLine({ rating }: { rating?: Rating }) {
-  if (rating === undefined) return <p className="mt-1 text-sm text-muted-foreground">Пока нет отзывов</p>
+  if (rating === undefined) return null
   return (
     <p className="mt-1 flex flex-wrap items-center gap-1">
       <Stars value={rating.average} />
