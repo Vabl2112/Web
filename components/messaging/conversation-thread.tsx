@@ -84,9 +84,11 @@ interface ThreadProps {
   onBack(): void
   /** A link of the thread leads to another page: the window gets out of the way. */
   onNavigate(): void
+  /** The arrow back to the list; a wide window has the list beside the thread and leaves it out. */
+  showBack?: boolean
 }
 
-function ThreadBody({ conversationId, onBack, onNavigate }: ThreadProps) {
+function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: ThreadProps) {
   const { data: conversation, error } = useGet(
     `conversation-${conversationId}`,
     () => api.GET("/v1/conversations/{id}", { params: { path: { id: conversationId } } }),
@@ -108,10 +110,12 @@ function ThreadBody({ conversationId, onBack, onNavigate }: ThreadProps) {
 
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <header className="flex items-center gap-1 border-b border-border py-2 pr-12 pl-2">
-        <Button type="button" variant="ghost" size="icon" onClick={onBack} aria-label="Все диалоги">
-          <ArrowLeft className="size-5" />
-        </Button>
+      <header className={cn("flex min-h-14 items-center gap-1 border-b border-border py-2 pr-12", showBack ? "pl-2" : "pl-4")}>
+        {showBack ? (
+          <Button type="button" variant="ghost" size="icon" onClick={onBack} aria-label="Все диалоги">
+            <ArrowLeft className="size-5" />
+          </Button>
+        ) : null}
         {conversation ? (
           <h2 className="min-w-0 truncate text-lg font-semibold">
             {conversation.counterpart.creatorId ? (
@@ -145,7 +149,7 @@ function ThreadBody({ conversationId, onBack, onNavigate }: ThreadProps) {
             ) : null}
             {status === "loading" ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
             {status === "ready" && messages.length === 0 ? <p className="text-sm text-muted-foreground">Сообщений пока нет.</p> : null}
-            <ul aria-live="polite" className="flex flex-col gap-2">
+            <ul aria-live="polite" aria-label="Переписка" className="flex flex-col gap-2">
               {messages.map((message) => (
                 <Bubble key={message.id} message={message} onNavigate={onNavigate} />
               ))}

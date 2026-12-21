@@ -14,9 +14,9 @@ const snippetOf = (text: string) => (text.length > SNIPPET_LENGTH ? `${text.slic
 
 /**
  * The conversations of the person in the chat window (AC-23): the ones they started as a buyer and, for a creator, the ones that came to
- * the showcase, newest first. A row opens the conversation.
+ * the showcase, newest first. A row opens the conversation; beside the open one (a wide window) its row is marked.
  */
-export function ConversationList({ onOpen }: { onOpen(conversationId: string): void }) {
+export function ConversationList({ onOpen, activeId = null }: { onOpen(conversationId: string): void; activeId?: string | null }) {
   const { data, error, isLoading } = useConversations()
   const more = useOlderConversations(data)
   const { isCreator } = useSession()
@@ -32,7 +32,7 @@ export function ConversationList({ onOpen }: { onOpen(conversationId: string): v
 
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <header className="border-b border-border px-4 py-3 pr-12">
+      <header className="flex min-h-14 items-center border-b border-border px-4 py-2 pr-12">
         <h2 className="text-lg font-semibold">Сообщения</h2>
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
@@ -53,7 +53,8 @@ export function ConversationList({ onOpen }: { onOpen(conversationId: string): v
               <button
                 type="button"
                 onClick={() => onOpen(conversation.id)}
-                className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none"
+                aria-current={conversation.id === activeId ? "true" : undefined}
+                className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none aria-[current=true]:bg-muted"
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex items-baseline justify-between gap-2">

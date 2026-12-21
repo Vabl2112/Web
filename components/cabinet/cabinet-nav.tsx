@@ -75,9 +75,10 @@ export function CabinetNav() {
   const unread = data?.unreadConversations ?? 0
   const groups = cabinetGroupsOf(account !== null, isCreator, orders).filter((group) => group.items.length > 0 || (group.messages && messaging))
   const nav = useRef<HTMLElement>(null)
-  const known = groups.length > 0
-  // In the row of a phone the current section may be past the edge (Статистика, Настройки): the row moves to it, not the page. The side
-  // menu of a wide screen does not scroll, so nothing moves there.
+  // What the row holds: the orders and the messages come with the features, after the account, and push the sections to the right.
+  const shape = groups.map((group) => group.items.map((item) => item.label).join(",") + (group.messages && messaging ? ",messages" : "")).join("|")
+  // In the row of a phone the current section may be past the edge (Статистика, Настройки): the row moves to it, not the page, and again
+  // whenever the row gets more items. The side menu of a wide screen does not scroll, so nothing moves there.
   useEffect(() => {
     const row = nav.current
     const current = row?.querySelector<HTMLElement>("[aria-current=page]")
@@ -85,7 +86,7 @@ export function CabinetNav() {
     const box = row.getBoundingClientRect()
     const item = current.getBoundingClientRect()
     if (item.left < box.left || item.right > box.right) row.scrollLeft += item.left - box.left - (box.width - item.width) / 2
-  }, [pathname, known])
+  }, [pathname, shape])
   const link = (item: SectionNavItem) => {
     const active = item.exact ? pathname === item.href : pathname.startsWith(item.href)
     return (

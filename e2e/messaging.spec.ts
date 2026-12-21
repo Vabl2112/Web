@@ -30,7 +30,7 @@ test("a buyer writes, the creator answers, and the answer shows up by itself (AC
   await form.getByRole("button", { name: "Отправить" }).click()
   // The conversation opens in the chat window over the showcase, not on a page of its own (ADR 0019).
   const buyerChat = buyerPage.getByRole("dialog", { name: "Сообщения" })
-  await expect(buyerChat.getByText("Здравствуйте! Кружка ещё есть?")).toBeVisible()
+  await expect(buyerChat.getByRole("list", { name: "Переписка" }).getByText("Здравствуйте! Кружка ещё есть?")).toBeVisible()
   await expect(buyerPage).toHaveURL(new RegExp(`/creators/${creator.creatorId}`))
 
   // The creator finds the conversation in the window, opened from the cabinet, with one unread, opens it and answers.
@@ -40,13 +40,13 @@ test("a buyer writes, the creator answers, and the answer shows up by itself (AC
   const row = creatorChat.getByRole("button", { name: new RegExp(buyer.name) })
   await expect(row).toContainText("1")
   await row.click()
-  await expect(creatorChat.getByText("Здравствуйте! Кружка ещё есть?")).toBeVisible()
+  await expect(creatorChat.getByRole("list", { name: "Переписка" }).getByText("Здравствуйте! Кружка ещё есть?")).toBeVisible()
   await creatorChat.getByLabel("Напишите сообщение").fill("Да, в наличии.")
   await creatorChat.getByRole("button", { name: "Отправить" }).click()
-  await expect(creatorChat.getByText("Да, в наличии.")).toBeVisible()
+  await expect(creatorChat.getByRole("list", { name: "Переписка" }).getByText("Да, в наличии.")).toBeVisible()
 
   // The buyer did nothing: the answer comes by polling in at most 10 s (AC-22), and what the creator read counts as read (AC-23).
-  await expect(buyerChat.getByText("Да, в наличии.")).toBeVisible({ timeout: 10_000 })
+  await expect(buyerChat.getByRole("list", { name: "Переписка" }).getByText("Да, в наличии.")).toBeVisible({ timeout: 10_000 })
   const creatorApi = await Api.login(creator.person.email, creator.person.password)
   await expect
     .poll(async () => (await creatorApi.ok<{ unreadMessages: number }>(creatorApi.get("/me/inbox/summary"))).unreadMessages, { timeout: 10_000 })
@@ -75,7 +75,7 @@ test("when the other side deleted the account the thread shows a note and no box
   await page.getByRole("button", { name: /^Сообщения/ }).click()
   const chat = page.getByRole("dialog", { name: "Сообщения" })
   await chat.getByRole("button", { name: /Здравствуйте! Вы ещё работаете\?/ }).click()
-  await expect(chat.getByText("Здравствуйте! Вы ещё работаете?")).toBeVisible()
+  await expect(chat.getByRole("list", { name: "Переписка" }).getByText("Здравствуйте! Вы ещё работаете?")).toBeVisible()
   await expect(chat.getByText("Собеседник удалил аккаунт")).toBeVisible()
   await expect(chat.getByLabel("Напишите сообщение")).toHaveCount(0)
 
@@ -100,12 +100,19 @@ test("the address of a conversation from an e-mail opens the chat window on it (
   await signIn(page, buyer)
   await page.goto(`/messages/${conversation.id}`)
   const chat = page.getByRole("dialog", { name: "Сообщения" })
-  await expect(chat.getByText("Добрый день! Принимаете заказы?")).toBeVisible()
+  await expect(chat.getByRole("list", { name: "Переписка" }).getByText("Добрый день! Принимаете заказы?")).toBeVisible()
   await expect(page).toHaveURL(/\/$/)
 
-  // "Все диалоги" leads back to the list, and closing the window leaves the page as it is.
+  // A wide window has the list beside the conversation, the open one marked, and needs no way back.
+  const row = chat.getByRole("button", { name: /Добрый день! Принимаете заказы\?/ })
+  await expect(row).toBeVisible()
+  await expect(row).toHaveAttribute("aria-current", "true")
+  await expect(chat.getByRole("button", { name: "Все диалоги" })).toHaveCount(0)
+  // A phone has one at a time: "Все диалоги" leads back to the list, and closing the window leaves the page as it is.
+  await page.setViewportSize({ width: 375, height: 812 })
+  await expect(row).toHaveCount(0)
   await chat.getByRole("button", { name: "Все диалоги" }).click()
-  await expect(chat.getByRole("button", { name: /Добрый день! Принимаете заказы\?/ })).toBeVisible()
+  await expect(row).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(chat).toHaveCount(0)
 })
