@@ -22,7 +22,7 @@ import type { MyListing } from "@/lib/cabinet"
 import { EMPTY_LISTING, type ListingValues, listingRequest, listingSchema, listingValuesOf } from "@/lib/cabinet-schemas"
 import { refreshCabinet, useCategories, useMyListings } from "@/lib/cabinet-hooks"
 import { type City, LISTING_TYPES, LISTING_TYPE_LABELS } from "@/lib/catalog"
-import { formatPriceFrom } from "@/lib/format"
+import { formatListingPrice } from "@/lib/format"
 import { applyFieldErrors } from "@/lib/form-errors"
 import { imageFileProblem, uploadImage } from "@/lib/media"
 
@@ -111,7 +111,13 @@ function ListingForm({ listing, onSaved }: { listing: MyListing | null; onSaved(
       ) : null}
       <FeatureFields features={features} chosen={optionIds} onChange={setOptionIds} />
       <TextAreaField label="Описание" rows={5} error={errors.description?.message} {...register("description")} />
-      <TextField label="Цена от, ₽" inputMode="decimal" hint="Пусто — «по договорённости»." error={errors.price?.message} {...register("price")} />
+      <TextField
+        label={type === "READY_PRODUCT" ? "Цена, ₽" : "Цена от, ₽"}
+        inputMode="decimal"
+        hint={type === "READY_PRODUCT" ? "Покупатель увидит её без «от». Пусто — «по договорённости»." : "Пусто — «по договорённости»."}
+        error={errors.price?.message}
+        {...register("price")}
+      />
       {type === "SERVICE" ? <TextField label="Длительность" hint="Например, «2 часа»." error={errors.durationText?.message} {...register("durationText")} /> : null}
       {type === "READY_PRODUCT" ? <CheckboxField label="В наличии" {...register("inStock")} /> : null}
       {type === "MADE_TO_ORDER" ? (
@@ -183,7 +189,7 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
         <Badge variant="outline">{LISTING_TYPE_LABELS[listing.type]}</Badge>
         <ReviewBadge status={listing.reviewStatus} />
         {listing.status === "HIDDEN" ? <Badge variant="secondary">Скрыта</Badge> : null}
-        <span className="ml-auto font-medium">{formatPriceFrom(listing.priceFromMinor, listing.currency)}</span>
+        <span className="ml-auto font-medium">{formatListingPrice(listing)}</span>
       </div>
       {listing.rejectionReason ? <FormAlert message={`Отклонено: ${listing.rejectionReason}`} /> : null}
       {failure ? <FormAlert message={failure} /> : null}

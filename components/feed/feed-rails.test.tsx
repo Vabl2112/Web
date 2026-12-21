@@ -52,7 +52,8 @@ describe("the rails of the feed", () => {
     expect(html).toContain('aria-label="Услуги и товары"')
     expect(html).toContain(`href="/listings/${listing.id}"`)
     expect(html).toContain("Кружка ручной работы")
-    expect(html).toContain("от 1")
+    // A ready product is sold at its price, with no "от" in front (ADR 0037).
+    expect(html).toMatch(/>1\s500\s₽</)
     expect(html).toContain("Анна Керамика")
     expect(html).toContain('href="/listings"')
   })

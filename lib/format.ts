@@ -21,6 +21,14 @@ export function formatPriceFrom(priceFromMinor: number | null | undefined, curre
   return priceFromMinor === null || priceFromMinor === undefined ? BY_AGREEMENT : `от ${formatPrice(priceFromMinor, currency)}`
 }
 
+/**
+ * The price of a listing as a buyer reads it (ADR 0037): a ready product is sold at its price, `1 500 ₽`; a service and a work made to
+ * order start from it, `от 1 500 ₽`; no price is "by agreement".
+ */
+export function formatListingPrice(listing: { type: string; priceFromMinor?: number | null; currency?: string }): string {
+  return listing.type === "READY_PRODUCT" ? formatPrice(listing.priceFromMinor, listing.currency) : formatPriceFrom(listing.priceFromMinor, listing.currency)
+}
+
 /** The Russian form of a noun for a number: `forms` are for 1, 2, and 5 (`1 год`, `2 года`, `5 лет`). */
 export function pluralRu(count: number, forms: readonly [string, string, string]): string {
   const lastTwo = Math.abs(count) % 100

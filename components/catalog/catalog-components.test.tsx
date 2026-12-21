@@ -128,11 +128,14 @@ describe("ListingCard", () => {
     expect(html).toContain("Написать")
   })
 
-  it("shows the price from, the city and the delivery", () => {
+  it("shows the price, the city and the delivery: a ready product at its price, a service from its price (ADR 0037)", () => {
     const html = plain(renderToStaticMarkup(<ListingCard listing={{ ...listing, priceFromMinor: 250000, city: KAZAN, deliveryAvailable: true }} />))
+    const service = plain(renderToStaticMarkup(<ListingCard listing={{ ...listing, type: "SERVICE", priceFromMinor: 250000 }} />))
 
-    expect(html).toContain("от 2 500 ₽")
+    expect(html).toContain("2 500 ₽")
+    expect(html).not.toContain("от 2 500 ₽")
     expect(html).toContain("Казань · доставка")
+    expect(service).toContain("от 2 500 ₽")
   })
 
   it("is the product card of the first web for every type: the square photo with the type on it, the category, the maker", () => {
