@@ -9,10 +9,13 @@ export const metadata: Metadata = { title: "Кабинет — EGG", robots: { i
 export default function CabinetLayout({ children }: { children: ReactNode }) {
   return (
     <SiteFrame>
-      <main className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8">
+      <main className="mx-auto max-w-6xl px-4 py-8">
         <h1 className="text-3xl font-bold">Кабинет</h1>
-        <CabinetNav />
-        {children}
+        {/* A side menu on a wide screen, a row of tabs over the page on a narrow one. */}
+        <div className="mt-6 flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-10">
+          <CabinetNav />
+          <div className="flex min-w-0 flex-1 flex-col gap-6">{children}</div>
+        </div>
       </main>
     </SiteFrame>
   )

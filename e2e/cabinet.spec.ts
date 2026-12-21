@@ -20,7 +20,7 @@ test.describe("the cabinet of a creator", () => {
 
     // Without the minimum the checklist names exactly what is missing and the button is off (AC-14).
     await page.goto("/cabinet")
-    await expect(page.getByRole("navigation", { name: "Разделы кабинета" }).getByRole("link", { name: "Витрина" })).toHaveAttribute("aria-current", "page")
+    await expect(page.getByRole("navigation", { name: "Разделы кабинета" }).getByRole("link", { name: "Обзор" })).toHaveAttribute("aria-current", "page")
     await expect(page.getByRole("link", { name: "Добавьте хотя бы одну позицию" })).toBeVisible()
     await expect(page.getByRole("link", { name: "Добавьте не менее трёх работ в портфолио" })).toBeVisible()
     await expect(page.getByRole("button", { name: "Отправить на проверку" })).toBeDisabled()
@@ -90,6 +90,33 @@ test.describe("the cabinet of a creator", () => {
 
     const stored = await creator.api.ok<{ items: { title?: string }[] }>(creator.api.get("/me/portfolio-items"))
     expect(stored.items.map((item) => item.title)).toContain("Серия «Синяя глазурь»")
+  })
+})
+
+test.describe("the menu of the cabinet", () => {
+  test("is a side menu in groups on a wide screen and a row on a phone that shows the current section", async ({ page }) => {
+    const creator = await prepareCreator("menu")
+    await signIn(page, creator.person, "/cabinet/statistics")
+    const sections = page.getByRole("navigation", { name: "Разделы кабинета" })
+    const current = sections.getByRole("link", { name: "Статистика" })
+    await expect(current).toHaveAttribute("aria-current", "page")
+    // On a wide screen the sections stand one under another, the showcase and the account under their titles.
+    const overview = await sections.getByRole("link", { name: "Обзор" }).boundingBox()
+    const statistics = await current.boundingBox()
+    expect(statistics!.x).toBe(overview!.x)
+    expect(statistics!.y).toBeGreaterThan(overview!.y)
+    await expect(sections.getByText("Аккаунт")).toBeVisible()
+
+    // On a phone they are one row that moves sideways, moved so that the current section is on the screen.
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.reload()
+    await expect(current).toHaveAttribute("aria-current", "page")
+    await expect.poll(async () => {
+      const box = await current.boundingBox()
+      return box !== null && box.x >= 0 && box.x + box.width <= 375
+    }).toBe(true)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), "nothing is wider than the phone").toBeLessThanOrEqual(375)
+    await creator.api.dispose()
   })
 })
 

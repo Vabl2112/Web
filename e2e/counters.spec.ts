@@ -70,6 +70,16 @@ test.describe("counters", () => {
     await expect(totals).toContainText("Новые подписчики0")
     await expect(totals).toContainText("в прошлом периоде тоже 0")
     await expect(totals).toContainText("Ответы на диалоги")
+    // The first page of the cabinet sums up four weeks: the same views and presses, and the side menu marks its overview.
+    await page.getByRole("navigation", { name: "Разделы кабинета" }).getByRole("link", { name: "Обзор" }).click()
+    const summary = page.getByRole("region", { name: "За четыре недели" })
+    await expect(summary).toContainText("Просмотры3")
+    await expect(summary).toContainText(`Нажали «Написать»${writes}`)
+    await expect(summary).toContainText("Подписчики0")
+    await expect(page.getByRole("navigation", { name: "Быстрые действия" }).getByRole("link", { name: "Добавить работу" })).toHaveAttribute(
+      "href",
+      "/cabinet/portfolio",
+    )
     await maker.api.dispose()
   })
 

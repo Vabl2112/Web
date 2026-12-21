@@ -1,32 +1,41 @@
 import { describe, expect, it } from "vitest"
 import { accountLinks } from "@/components/header"
-import { cabinetSectionsOf } from "./cabinet-nav"
+import { type CabinetGroup, cabinetGroupsOf } from "./cabinet-nav"
 
 const labels = (items: { label: string }[]) => items.map((item) => item.label)
+const outline = (groups: CabinetGroup[]) =>
+  groups.map((group) => ({ title: group.title, items: labels(group.items), messages: group.messages ?? false }))
 
-describe("cabinetSectionsOf", () => {
-  it("gives a buyer the subscriptions, the settings and the way to become a master, and none of the sections of a showcase", () => {
-    const { items, tail } = cabinetSectionsOf(true, false)
+describe("cabinetGroupsOf", () => {
+  it("gives a buyer the messages, the account and the way to become a master, and none of the sections of a showcase", () => {
+    const groups = cabinetGroupsOf(true, false)
 
-    expect(labels(items)).toEqual(["Подписки"])
-    expect(labels(tail)).toEqual(["Настройки", "Стать мастером"])
-    expect(tail.find((item) => item.label === "Стать мастером")).toMatchObject({ href: "/cabinet", exact: true })
+    expect(outline(groups)).toEqual([
+      { title: undefined, items: [], messages: true },
+      { title: "Аккаунт", items: ["Подписки", "Настройки"], messages: false },
+      { title: undefined, items: ["Стать мастером"], messages: false },
+    ])
+    expect(groups[2]?.items[0]).toMatchObject({ href: "/cabinet", exact: true })
   })
 
-  it("gives a master the sections of the showcase and also the subscriptions and the settings", () => {
-    const { items, tail } = cabinetSectionsOf(true, true)
+  it("gives a master the showcase in a group of its own, its overview first, and also the account", () => {
+    const groups = cabinetGroupsOf(true, true)
 
-    expect(labels(items)).toEqual(["Витрина", "Профиль", "Позиции", "Портфолио", "Посты", "Калькулятор", "Статистика", "Подписки"])
-    expect(labels(tail)).toEqual(["Настройки"])
+    expect(outline(groups)).toEqual([
+      { title: undefined, items: [], messages: true },
+      { title: "Витрина", items: ["Обзор", "Профиль", "Позиции", "Портфолио", "Посты", "Калькулятор", "Статистика"], messages: false },
+      { title: "Аккаунт", items: ["Подписки", "Настройки"], messages: false },
+    ])
+    expect(groups[1]?.items[0]).toMatchObject({ href: "/cabinet", exact: true })
   })
 
-  it("puts the orders first while they are on", () => {
-    expect(labels(cabinetSectionsOf(true, false, true).items)).toEqual(["Заказы", "Подписки"])
-    expect(labels(cabinetSectionsOf(true, true, true).items)[0]).toBe("Заказы")
+  it("puts the orders first, before the messages, while they are on", () => {
+    expect(labels(cabinetGroupsOf(true, false, true)[0]?.items ?? [])).toEqual(["Заказы"])
+    expect(labels(cabinetGroupsOf(true, true, true)[0]?.items ?? [])).toEqual(["Заказы"])
   })
 
   it("shows no sections until the account is read", () => {
-    expect(cabinetSectionsOf(false, false)).toEqual({ items: [], tail: [] })
+    expect(cabinetGroupsOf(false, false)).toEqual([])
   })
 })
 
