@@ -49,6 +49,31 @@ test("a guest gets the landing of the first front page", async ({ page }) => {
   await expect(page.getByRole("contentinfo").getByRole("link", { name: "Условия использования" }).first()).toBeVisible()
 })
 
+// The UI review: on a phone the first screen held only words and two buttons. Now it holds what a buyer came for.
+test("on a phone the first screen of the landing has the search of masters, the categories and works", async ({ page }) => {
+  await prepareCreator("first-screen", { publish: true })
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.goto("/")
+
+  const main = page.getByRole("main")
+  const search = main.getByRole("searchbox", { name: "Имя, занятие или тег" })
+  const categories = main.getByRole("navigation", { name: "Категории мастеров" })
+  const works = main.getByRole("list", { name: "Новые работы" })
+  for (const part of [search, categories, works, main.getByRole("link", { name: "Найти мастера" })]) {
+    const box = await part.boundingBox()
+    expect(box, "on the first screen").not.toBeNull()
+    expect(box!.y + box!.height, "on the first screen").toBeLessThanOrEqual(812)
+  }
+  await expect(categories.getByRole("link").first()).toHaveAttribute("href", /^\/creators\?categoryId=/)
+  await expect(works.getByRole("link").first()).toHaveAttribute("href", /^\/creators\/[0-9a-f-]{36}$/)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth), "nothing is wider than the phone").toBeLessThanOrEqual(375)
+
+  // The search leads to the masters.
+  await search.fill("керамика")
+  await search.press("Enter")
+  await expect(page).toHaveURL(/\/creators\?q=/)
+})
+
 // After the sign-in, as in the first web: a master goes to his or her own page, a buyer gets the feed (ADR 0025).
 test("a signed-in master goes to the own showcase, a buyer gets the feed", async ({ page }) => {
   const creator = await prepareCreator("home-master", { publish: true })
