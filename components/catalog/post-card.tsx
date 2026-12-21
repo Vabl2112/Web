@@ -9,7 +9,7 @@ import { ImageViewer } from "@/components/image-viewer"
 import { WriteButton } from "@/components/messaging/write-button"
 import { usePostImpression } from "@/components/views/view-tracker"
 import { initialsOf } from "@/lib/auth/initials"
-import { formatPriceFrom } from "@/lib/format"
+import { formatListingPrice } from "@/lib/format"
 import { type Post, postDateText, postMessagePrefill, previewOfText } from "@/lib/posts"
 import { cn } from "@/lib/utils"
 
@@ -133,7 +133,7 @@ export function PostCard({ post, aside }: PostCardProps) {
                   )}
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-sm font-medium">{listing.title}</span>
-                    <span className="text-sm text-muted-foreground">{formatPriceFrom(listing.priceFromMinor, listing.currency)}</span>
+                    <span className="text-sm text-muted-foreground">{formatListingPrice(listing)}</span>
                   </span>
                 </Link>
               </li>

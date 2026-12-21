@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { foundListing } from "./support/catalog"
-import { Api, BASE_URL, prepareCreator } from "./support/world"
+import { Api, BASE_URL, messagingIsOn, ordersAreOn, prepareCreator, publishCreator } from "./support/world"
 
 // AC-01, AC-04, AC-05 and AC-32 in the part of the web client.
 test.describe("the public catalog", () => {
@@ -129,6 +129,47 @@ test.describe("the public catalog", () => {
     await expect(page.getByRole("link", { name: new RegExp(`${creator.displayName}.*Открыть витрину`) })).toHaveAttribute("href", `/creators/${creator.creatorId}`)
     await page.getByRole("main").getByRole("link", { name: "Услуги и товары" }).click()
     await expect(page).toHaveURL(/\/listings$/)
+  })
+
+  test("a ready product is sold at its price, «Заказать» comes first, a listing without photos is one column (ADR 0037)", async ({ page }) => {
+    const creator = await prepareCreator("price")
+    const categories = await creator.api.ok<{ items: { id: string }[] }>(creator.api.get("/categories"))
+    const serviceTitle = `Роспись ${creator.person.name}`
+    await creator.api.ok(
+      creator.api.post("/me/listings", {
+        type: "SERVICE",
+        title: serviceTitle,
+        description: "Роспись кружки по вашему эскизу.",
+        categoryId: categories.items[0]!.id,
+        priceFromMinor: 120000,
+        deliveryAvailable: false,
+        durationText: "2 часа",
+      }),
+      201,
+    )
+    await publishCreator(creator)
+    const listings = await creator.api.ok<{ items: { id: string; title: string }[] }>(creator.api.get(`/creators/${creator.creatorId}/listings`))
+    const idOf = (title: string) => listings.items.find((listing) => listing.title === title)!.id
+
+    await page.goto(`/listings/${idOf(creator.listingTitle)}`)
+    const main = page.getByRole("main")
+    // The block of the title: the type, the name and the price; the rails below show other listings with prices of their own.
+    const head = main.getByRole("heading", { level: 1 }).locator("xpath=..")
+    await expect(head.getByText(/^2\s500\s₽$/)).toBeVisible()
+    await expect(head.getByText(/от 2\s500/)).toHaveCount(0)
+    if ((await ordersAreOn()) && (await messagingIsOn())) {
+      const order = await main.getByRole("link", { name: "Заказать" }).boundingBox()
+      const write = await main.getByRole("link", { name: "Написать" }).boundingBox()
+      expect(order!.x, "«Заказать» is the first button").toBeLessThan(write!.x)
+    }
+
+    await page.goto(`/listings/${idOf(serviceTitle)}`)
+    await expect(head.getByText(/^от 1\s200\s₽$/)).toBeVisible()
+    await expect(main.getByRole("button", { name: /Открыть фото/ })).toHaveCount(0)
+    // Without photos the text takes a readable column, not the left half of the page beside an empty right half.
+    const text = await main.getByRole("heading", { name: "Описание" }).locator("..").boundingBox()
+    expect(text!.width).toBeGreaterThan(640)
+    expect(text!.width).toBeLessThanOrEqual(768)
   })
 
   test("services and goods have the filters of the first web in a sidebar, the chips of what is set and the list view", async ({ page }) => {

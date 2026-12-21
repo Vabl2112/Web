@@ -1,24 +1,21 @@
 import { cache } from "react"
 import Link from "next/link"
 import type { Metadata } from "next"
-import { Calculator, ChevronLeft, Clock, MapPin, Package, Truck, type LucideIcon } from "lucide-react"
+import { ChevronLeft, Clock, MapPin, Package, Truck, type LucideIcon } from "lucide-react"
+import { ListingActions } from "@/components/catalog/listing-actions"
 import { RecentlyViewed } from "@/components/catalog/recently-viewed"
-import { ComplaintButton } from "@/components/complaint-button"
 import { ListingsRail } from "@/components/feed/feed-rails"
 import { ListingPhotos } from "@/components/catalog/listing-photos"
-import { WriteButton } from "@/components/messaging/write-button"
-import { OrderButton } from "@/components/orders/order-form"
 import { SiteFrame } from "@/components/site-frame"
 import { ViewBeacon } from "@/components/views/view-tracker"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { initialsOf } from "@/lib/auth/initials"
 import { loadOrNotFound, serverApi } from "@/lib/api/server"
 import { largestSrcOf } from "@/lib/image-srcset"
 import { OPEN_GRAPH } from "@/lib/site"
 import { LISTING_TYPE_LABELS, type Listing, catalogHref } from "@/lib/catalog"
-import { formatPriceFrom } from "@/lib/format"
+import { formatListingPrice } from "@/lib/format"
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -66,7 +63,8 @@ function factsOf(listing: Listing): Fact[] {
 
 /**
  * One listing, with the look of its card in the lists: the photos in rounded frames, the type, the title, the price in bold, the maker as
- * a row with an avatar that leads to the showcase, and the button to write.
+ * a row with an avatar that leads to the showcase, and the buttons to order and to write. A listing without photos is one column of a
+ * readable width, not a half of the page with the other half empty.
  */
 export default async function ListingPage({ params }: Props) {
   const listing = await loadListing((await params).id)
@@ -92,15 +90,15 @@ export default async function ListingPage({ params }: Props) {
           <ChevronLeft aria-hidden className="size-4" />
           Услуги и товары
         </Link>
-        <div className="grid gap-8 lg:grid-cols-2">
-          <ListingPhotos photos={listing.photos} title={listing.title} />
+        <div className={listing.photos.length > 0 ? "grid gap-8 lg:grid-cols-2" : "max-w-3xl"}>
+          {listing.photos.length > 0 ? <ListingPhotos photos={listing.photos} title={listing.title} /> : null}
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-3">
               <Badge variant="outline" className="w-fit">
                 {LISTING_TYPE_LABELS[listing.type]}
               </Badge>
               <h1 className="text-2xl font-bold text-balance text-foreground sm:text-3xl">{listing.title}</h1>
-              <p className="text-3xl font-bold text-foreground">{formatPriceFrom(listing.priceFromMinor, listing.currency)}</p>
+              <p className="text-3xl font-bold text-foreground">{formatListingPrice(listing)}</p>
             </div>
             <Link
               href={`/creators/${listing.creator.id}`}
@@ -114,19 +112,7 @@ export default async function ListingPage({ params }: Props) {
                 <span className="text-sm text-muted-foreground">Открыть витрину</span>
               </span>
             </Link>
-            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-              <WriteButton creatorId={listing.creator.id} listing={{ id: listing.id, title: listing.title }} className="w-full sm:w-fit" />
-              <OrderButton creatorId={listing.creator.id} listing={{ id: listing.id, title: listing.title }} variant="outline" className="w-full sm:w-fit" />
-              {creator?.calculator ? (
-                <Button asChild variant="outline" className="w-full gap-2 sm:w-fit">
-                  <Link href={`/creators/${listing.creator.id}#calculator`}>
-                    <Calculator aria-hidden className="size-4" />
-                    Рассчитать стоимость
-                  </Link>
-                </Button>
-              ) : null}
-              <ComplaintButton targetKind="LISTING" targetId={listing.id} className="self-center sm:ml-auto" />
-            </div>
+            <ListingActions creatorId={listing.creator.id} listing={{ id: listing.id, title: listing.title }} calculator={Boolean(creator?.calculator)} />
             {facts.length > 0 ? (
               <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
                 {facts.map((fact) => (

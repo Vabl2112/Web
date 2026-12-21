@@ -7,7 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { initialsOf } from "@/lib/auth/initials"
 import { LISTING_TYPE_LABELS, type ListingSummary, type ListingType } from "@/lib/catalog"
-import { formatPriceFrom } from "@/lib/format"
+import { formatListingPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 interface ListingCardProps {
@@ -92,7 +92,7 @@ function Details({ listing }: { listing: ListingSummary }) {
 }
 
 function Price({ listing }: { listing: ListingSummary }) {
-  return <p className="text-xl font-bold text-foreground">{formatPriceFrom(listing.priceFromMinor, listing.currency)}</p>
+  return <p className="text-xl font-bold text-foreground">{formatListingPrice(listing)}</p>
 }
 
 function Maker({ listing, className }: { listing: ListingSummary; className?: string }) {

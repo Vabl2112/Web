@@ -30,6 +30,10 @@ test.describe("the cabinet of a creator", () => {
     const dialog = page.getByRole("dialog")
     await dialog.getByLabel("Название").fill("Кружка ручной работы")
     await dialog.getByLabel("Категория").selectOption({ index: 1 })
+    // A ready product has a price of its own, the other types a price they start from (ADR 0037).
+    await dialog.getByLabel("Тип").selectOption("READY_PRODUCT")
+    await expect(dialog.getByLabel("Цена, ₽")).toBeVisible()
+    await dialog.getByLabel("Тип").selectOption("SERVICE")
     await dialog.getByLabel("Цена от, ₽").fill("2 500")
     await dialog.getByRole("button", { name: "Сохранить" }).click()
     await expect(page.getByText("от 2 500 ₽")).toBeVisible()

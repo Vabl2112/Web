@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest"
-import { BY_AGREEMENT, experienceText, experienceYears, feedbackCountText, formatAverage, formatPrice, formatPriceFrom, pluralRu, worksCountText } from "./format"
+import {
+  BY_AGREEMENT,
+  experienceText,
+  experienceYears,
+  feedbackCountText,
+  formatAverage,
+  formatListingPrice,
+  formatPrice,
+  formatPriceFrom,
+  pluralRu,
+  worksCountText,
+} from "./format"
 
 // Intl puts a no-break space between the digits and before the sign; the tests compare with a plain one.
 const plain = (text: string) => text.replace(/\s/g, " ")
@@ -29,6 +40,19 @@ describe("formatPriceFrom", () => {
   it("says 'by agreement' without a price, with no 'from' in front", () => {
     expect(formatPriceFrom(undefined)).toBe(BY_AGREEMENT)
     expect(formatPriceFrom(null)).toBe(BY_AGREEMENT)
+  })
+})
+
+describe("formatListingPrice", () => {
+  it("gives a ready product its price and the other types the price they start from (ADR 0037)", () => {
+    expect(plain(formatListingPrice({ type: "READY_PRODUCT", priceFromMinor: 150000, currency: "RUB" }))).toBe("1 500 ₽")
+    expect(plain(formatListingPrice({ type: "SERVICE", priceFromMinor: 150000, currency: "RUB" }))).toBe("от 1 500 ₽")
+    expect(plain(formatListingPrice({ type: "MADE_TO_ORDER", priceFromMinor: 150000 }))).toBe("от 1 500 ₽")
+  })
+
+  it("says 'by agreement' for any type without a price", () => {
+    expect(formatListingPrice({ type: "READY_PRODUCT" })).toBe(BY_AGREEMENT)
+    expect(formatListingPrice({ type: "SERVICE", priceFromMinor: null })).toBe(BY_AGREEMENT)
   })
 })
 

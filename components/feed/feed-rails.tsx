@@ -4,7 +4,7 @@ import { SubscribeButton } from "@/components/catalog/subscribe-button"
 import { EggImage } from "@/components/egg-image"
 import { initialsOf } from "@/lib/auth/initials"
 import { type CreatorSummary, type ListingSummary, catalogHref } from "@/lib/catalog"
-import { formatPriceFrom } from "@/lib/format"
+import { formatListingPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { ViewSource } from "@/lib/views"
 
@@ -127,7 +127,7 @@ export function ListingsRail({ listings, cityId, head }: { listings: ListingSumm
               )}
               <span className="flex flex-col gap-0.5 p-2">
                 <span className="line-clamp-2 text-xs font-medium">{listing.title}</span>
-                <span className="text-xs font-semibold">{formatPriceFrom(listing.priceFromMinor, listing.currency)}</span>
+                <span className="text-xs font-semibold">{formatListingPrice(listing)}</span>
                 <span className="truncate text-[11px] text-muted-foreground">{listing.creator.displayName}</span>
               </span>
             </Link>

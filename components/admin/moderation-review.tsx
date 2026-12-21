@@ -18,7 +18,7 @@ import { useGet } from "@/lib/api/hooks"
 import { creatorKey, refreshAdmin } from "@/lib/admin-hooks"
 import { type ReviewStatus, SUSPENSION_LABELS } from "@/lib/cabinet"
 import { LISTING_TYPE_LABELS } from "@/lib/catalog"
-import { formatPriceFrom } from "@/lib/format"
+import { formatListingPrice } from "@/lib/format"
 import { type AdminCreatorView, type ContentRef, canDecide, pendingRefsOf, previewOf } from "@/lib/moderation"
 
 type Dialog = { kind: "reject" } | { kind: "suspend" } | { kind: "suspend-user" } | { kind: "reject-content"; ref: ContentRef }
@@ -159,7 +159,7 @@ function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: Cont
                 <h3 className="font-semibold">{listing.title}</h3>
                 <Badge variant="outline">{LISTING_TYPE_LABELS[listing.type]}</Badge>
                 <ReviewBadge status={listing.reviewStatus} />
-                <span className="ml-auto font-medium">{formatPriceFrom(listing.priceFromMinor, listing.currency)}</span>
+                <span className="ml-auto font-medium">{formatListingPrice(listing)}</span>
               </div>
               {listing.description ? <p className="text-sm leading-relaxed whitespace-pre-line">{listing.description}</p> : null}
               <Decision
