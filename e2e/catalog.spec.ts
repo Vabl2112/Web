@@ -201,14 +201,23 @@ test.describe("the public catalog", () => {
     await expect(card).toBeVisible()
     await expect(page.getByText(/^Найдено \d+ позици(я|и|й)$/)).toBeVisible()
     const sidebar = page.getByRole("complementary", { name: "Фильтры" })
-    // The listing costs from 2 500 ₽: a lower bound of 3 000 ₽ leaves it out, of 2 000 ₽ keeps it; the other filters stay.
+    // The column of the filters moves with the page: nothing in it scrolls by itself.
+    expect(
+      await sidebar.evaluate((aside) =>
+        [aside, ...aside.querySelectorAll("*")].some((element) => /auto|scroll/.test(getComputedStyle(element).overflowY)),
+      ),
+      "no scroll inside the scroll of the page",
+    ).toBe(false)
+    // The listing costs 2 500 ₽: a lower bound of 3 000 ₽ leaves it out, of 2 000 ₽ keeps it; the other filters stay. The price applies by
+    // itself, as every other filter, with no button to press.
+    // Its button is there for a screen reader only: one pixel wide, as the one of the search.
+    expect((await sidebar.getByRole("button", { name: "Применить цену" }).boundingBox())?.width ?? 0).toBeLessThanOrEqual(1)
     await sidebar.getByLabel("Цена от, ₽").fill("3000")
-    await sidebar.getByRole("button", { name: "Применить" }).click()
     await expect(page).toHaveURL(/priceMin=3000/)
     await expect(page).toHaveURL(/q=/)
     await expect(card).toHaveCount(0)
     await sidebar.getByLabel("Цена от, ₽").fill("2000")
-    await sidebar.getByRole("button", { name: "Применить" }).click()
+    await sidebar.getByLabel("Цена от, ₽").press("Enter")
     await expect(card).toBeVisible()
     await expect(page.getByRole("link", { name: /Убрать фильтр: от 2.000 ₽/ })).toBeVisible()
 
@@ -221,10 +230,31 @@ test.describe("the public catalog", () => {
     await expect(page).toHaveURL(/sort=PRICE_ASC/)
     await expect(page).toHaveURL(/priceMin=2000/)
     await expect(card).toBeVisible()
+
+    // Its chip takes the price off, and the field follows the address.
+    await page.getByRole("link", { name: /Убрать фильтр: от 2.000 ₽/ }).click()
+    await expect(page).not.toHaveURL(/priceMin=/)
+    await expect(sidebar.getByLabel("Цена от, ₽")).toHaveValue("")
   })
 
   test.describe("on a phone", () => {
     test.use({ viewport: { width: 390, height: 800 } })
+
+    test("the price applies while it is typed and the sheet stays open for the other bound; a chosen filter closes it", async ({ page }) => {
+      await page.goto("/listings")
+      await page.getByRole("button", { name: "Фильтры" }).click()
+      const sheet = page.getByRole("dialog", { name: "Фильтры" })
+      await sheet.getByLabel("Цена от, ₽").fill("1000")
+      await expect(page).toHaveURL(/priceMin=1000/)
+      await expect(sheet).toBeVisible()
+      await sheet.getByLabel("Цена до, ₽").fill("90000")
+      await expect(page).toHaveURL(/priceMax=90000/)
+      await expect(sheet).toBeVisible()
+      await sheet.getByRole("checkbox", { name: "Только в наличии" }).click()
+      await expect(page).toHaveURL(/inStock=true/)
+      await expect(page).toHaveURL(/priceMin=1000&priceMax=90000/)
+      await expect(sheet).toBeHidden()
+    })
 
     test("the filters are behind the button, a chosen filter closes the sheet and is counted on the button", async ({ page }) => {
       await page.goto("/creators")

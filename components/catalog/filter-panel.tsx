@@ -14,6 +14,11 @@ interface FilterPanelProps {
   children: ReactNode
   /** Where the button disappears because the page shows its filters itself: from a tablet (`sm`) or, with a sidebar, from a laptop (`lg`). */
   hiddenFrom?: "sm" | "lg"
+  /**
+   * The filters typed rather than chosen (the bounds of the price): they apply while the person types, and the sheet stays open for the
+   * second field. Any other change of the address closes it.
+   */
+  stayOpenFor?: readonly string[]
 }
 
 /**
@@ -21,8 +26,10 @@ interface FilterPanelProps {
  * everything in it. From a tablet up there is no button: the page shows its filters itself, where the prototype puts them. A filter is a
  * link or changes the address, so the sheet closes by itself when the address changes.
  */
-export function FilterPanel({ active, children, hiddenFrom = "sm" }: FilterPanelProps) {
-  const search = useSearchParams().toString()
+export function FilterPanel({ active, children, hiddenFrom = "sm", stayOpenFor = [] }: FilterPanelProps) {
+  const params = new URLSearchParams(useSearchParams().toString())
+  for (const name of stayOpenFor) params.delete(name)
+  const search = params.toString()
   // The sheet is open for the address it was opened on; another address (a filter was chosen) closes it without an effect.
   const [openedOn, setOpenedOn] = useState<string | null>(null)
   return (
