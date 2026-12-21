@@ -19,6 +19,9 @@ export const metadata: Metadata = { title: "Услуги и товары — EGG
  * the order and the toggle of the view on top, the chips of what is set with the count of what is found, and the cards three on a row.
  * The city is chosen with the button of the header; on a phone, where that button is hidden, it is in the sheet.
  */
+/** The price is typed: on a phone the sheet of the filters stays open while it applies, for the second bound. */
+const PRICE_PARAMS = ["priceMin", "priceMax"] as const
+
 export default async function ListingsPage({ searchParams }: { searchParams: SearchParams }) {
   const query = parseCatalogQuery(await searchParams)
   // The counts of the options of the features are only asked for a chosen category: the features are hers (ADR 0023).
@@ -37,11 +40,9 @@ export default async function ListingsPage({ searchParams }: { searchParams: Sea
   return (
     <PageShell title="Услуги и товары" description="Услуги, готовые вещи и работы на заказ: выберите и напишите мастеру.">
       <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
-        <aside aria-label="Фильтры" className="hidden w-64 shrink-0 lg:block">
-          {/* Sticky, and scrolled by itself when it is taller than the window, so its bottom (the reset) is always reachable. */}
-          <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-1 pb-4">
-            <ListingFilters categories={categories.items} query={query} facets={facets} />
-          </div>
+        {/* The column moves with the page, not on its own: a scroll inside the scroll of the page hid its bottom and caught the wheel. */}
+        <aside aria-label="Фильтры" className="hidden w-64 shrink-0 pb-4 lg:block">
+          <ListingFilters categories={categories.items} query={query} facets={facets} />
         </aside>
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           <div className="flex items-center gap-2">
@@ -53,7 +54,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Sea
               <div className="hidden sm:block">
                 <ViewToggle basePath="/listings" query={query} />
               </div>
-              <FilterPanel active={listingFilterCount(query)} hiddenFrom="lg">
+              <FilterPanel active={listingFilterCount(query)} hiddenFrom="lg" stayOpenFor={PRICE_PARAMS}>
                 <div className="sm:hidden">
                   <ListingSortSelect query={query} className="w-full" />
                 </div>

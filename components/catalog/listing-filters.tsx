@@ -2,9 +2,7 @@ import type { ReactNode } from "react"
 import Link from "next/link"
 import { Check, ChevronDown, ChevronRight, X } from "lucide-react"
 import { CityFilter } from "@/components/catalog/city-filter"
-import { HiddenFilters } from "@/components/catalog/filters"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { PriceFilter } from "@/components/catalog/price-filter"
 import { type CatalogQuery, type Category, type CategoryFeature, LISTING_TYPES, type ListingFacets, catalogHref, toggleOption } from "@/lib/catalog"
 import { cn } from "@/lib/utils"
 
@@ -201,26 +199,6 @@ function CategoryRows({ categories, query }: { categories: Category[]; query: Ca
   )
 }
 
-/** The bounds of the price in roubles: a plain `GET` form that keeps every other filter, so it works without scripts too. */
-function PriceForm({ query }: { query: CatalogQuery }) {
-  return (
-    <form action={BASE} method="get" className="flex flex-col gap-2">
-      <HiddenFilters query={{ ...query, priceMin: undefined, priceMax: undefined }} />
-      <div className="flex items-center gap-2">
-        <Input type="number" name="priceMin" min={0} step={1} inputMode="numeric" placeholder="от" aria-label="Цена от, ₽" defaultValue={query.priceMin} />
-        <span aria-hidden className="text-muted-foreground">
-          –
-        </span>
-        <Input type="number" name="priceMax" min={0} step={1} inputMode="numeric" placeholder="до" aria-label="Цена до, ₽" defaultValue={query.priceMax} />
-      </div>
-      <Button type="submit" variant="outline" size="sm">
-        Применить
-      </Button>
-      <p className="text-xs text-muted-foreground">С ценой «по договорённости» в подборку не попадает.</p>
-    </form>
-  )
-}
-
 /** A yes-or-no filter as a link with a box that is ticked when it is on, as the checkboxes of the first web. */
 function Toggle({ label, on, href }: { label: string; on: boolean; href: string }) {
   return (
@@ -251,7 +229,8 @@ interface ListingFiltersProps {
 /**
  * The filters of the services and goods as the sidebar of the first web: the type, the tree of categories (the subcategories open under
  * the chosen one), the price, "Дополнительно" and the reset with the number of what is set. Every filter is in the address, so a filtered
- * page works without scripts and can be shared; a chosen filter takes itself off again. The features of a category are the next step.
+ * page works without scripts and can be shared; a chosen filter takes itself off again. Each applies by itself, the price too: there is
+ * no button to press. The features of a category are the next step.
  */
 export function ListingFilters({ categories, query, withCity = false, facets }: ListingFiltersProps) {
   const count = listingFilterCount(query)
@@ -272,7 +251,7 @@ export function ListingFilters({ categories, query, withCity = false, facets }: 
         </Section>
       ) : null}
       <Section title="Цена, ₽">
-        <PriceForm query={query} />
+        <PriceFilter basePath={BASE} query={query} />
       </Section>
       {withCity ? (
         <Section title="Город">

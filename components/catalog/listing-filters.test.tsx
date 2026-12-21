@@ -5,6 +5,8 @@ import { ActiveFilters, ListingFilters, VISIBLE_CATEGORIES, activeChipsOf, listi
 
 // The search of a city reads the router; the filters are checked without it.
 vi.mock("@/components/catalog/city-filter", () => ({ CityFilter: () => <div>CITY</div> }))
+// The price applies through the router of the app; a static render has none.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ replace: () => undefined }) }))
 
 const CERAMICS: Category = { id: "0192f1c6-2222-7000-8000-000000000001", slug: "ceramics", name: "Керамика", children: [], features: [] }
 const JEWELRY: Category = { id: "0192f1c6-2222-7000-8000-000000000002", slug: "jewelry", name: "Украшения", children: [], features: [] }
@@ -111,6 +113,8 @@ describe("the tree, the price and the extras", () => {
     expect(html).toContain('<input type="hidden" name="inStock" value="true"/>')
     expect(html).not.toContain('type="hidden" name="priceMin"')
     expect(html).toMatch(/name="priceMin"[^>]*value="1000"/)
+    // The price applies by itself, as the other filters: its button is for a screen reader and a browser without scripts only.
+    expect(html).toContain('<button type="submit" class="sr-only">Применить цену</button>')
     expect(html).toMatch(/role="checkbox" aria-checked="true"[^>]*>[\s\S]*Только в наличии/)
     // The box of the mark adds itself to the filters that are set; the box of the stock, which is on, takes itself off.
     expect(html).toContain('href="/listings?type=SERVICE&priceMin=1000&inStock=true&verified=true&view=list"')
