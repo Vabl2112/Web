@@ -48,8 +48,9 @@ test.describe("posts and subscriptions", () => {
   test("a signed-in person follows a showcase and leaves it; a guest is sent to the login page (AC-55)", async ({ page }) => {
     const creator = await prepareCreator("followed", { publish: true })
     await page.goto(`/creators/${creator.creatorId}`)
-    await expect(page.getByText("0 подписчиков")).toBeVisible()
     await expect(page.getByRole("link", { name: "Подписаться" })).toHaveAttribute("href", /\/login\?returnTo=/)
+    // No subscribers is no number (ADR 0038).
+    await expect(page.getByText("0 подписчиков")).toHaveCount(0)
 
     const reader = newPerson("reader")
     await registerConfirmed(reader)
@@ -62,7 +63,8 @@ test.describe("posts and subscriptions", () => {
     await expect(page.getByRole("button", { name: "Вы подписаны" })).toBeVisible()
     await page.getByRole("button", { name: "Вы подписаны" }).click()
     await expect(page.getByRole("button", { name: "Подписаться" })).toBeVisible()
-    await expect(page.getByText("0 подписчиков")).toBeVisible()
+    await expect(page.getByText("1 подписчик", { exact: true })).toHaveCount(0)
+    await expect(page.getByText("0 подписчиков")).toHaveCount(0)
 
     // The creator sees the number on the own showcase, without a button.
     const own = await creator.api.ok<{ subscribed: boolean }>(creator.api.get(`/creators/${creator.creatorId}/subscription`))
