@@ -9,7 +9,10 @@ import { unwrap } from "@/lib/api/hooks"
 import { type CatalogQuery, type CreatorSummary, creatorSortOf } from "@/lib/catalog"
 import { useMore } from "@/lib/use-more"
 
-/** The showcases of a page: the first page came from the server, "Show more" reads the next ones with the same filters. */
+/**
+ * The showcases of a page: the first page came from the server, "Show more" reads the next ones with the same filters. One on a row on a
+ * phone and a laptop, two on a row of a tablet, where one card on a row was mostly empty space around a large avatar.
+ */
 export function CreatorList({ initial, query }: { initial: Page<CreatorSummary>; query: CatalogQuery }) {
   const { items, hasMore, loading, failure, loadMore } = useMore(initial, (cursor) =>
     unwrap(api.GET("/v1/creators", { params: { query: { categoryId: query.categoryId, cityId: query.cityId, q: query.q, sort: creatorSortOf(query), cursor } } })),
@@ -17,10 +20,10 @@ export function CreatorList({ initial, query }: { initial: Page<CreatorSummary>;
   if (items.length === 0) return <EmptyState>Ничего не нашлось. Попробуйте другой запрос или категорию.</EmptyState>
   return (
     <div className="flex flex-col gap-6">
-      <ul className="flex flex-col gap-4">
+      <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
         {items.map((creator) => (
           <li key={creator.id}>
-            <CreatorCard creator={creator} action={<WriteButton creatorId={creator.id} variant="outline" className="w-full sm:w-auto" />} />
+            <CreatorCard creator={creator} action={<WriteButton creatorId={creator.id} variant="outline" className="w-full @xl:w-auto" />} />
           </li>
         ))}
       </ul>
