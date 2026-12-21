@@ -237,6 +237,23 @@ test.describe("the public catalog", () => {
     await expect(sidebar.getByLabel("Цена от, ₽")).toHaveValue("")
   })
 
+  test("on a tablet the masters stand two on a row, each card in one column", async ({ page }) => {
+    await prepareCreator("tablet", { publish: true })
+    await prepareCreator("tablet", { publish: true })
+    await page.setViewportSize({ width: 768, height: 1024 })
+    await page.goto("/creators")
+
+    const cards = page.getByRole("main").getByRole("article")
+    const first = (await cards.nth(0).boundingBox())!
+    const second = (await cards.nth(1).boundingBox())!
+    expect(second.y, "the second card is beside the first").toBeCloseTo(first.y, 0)
+    expect(second.x).toBeGreaterThanOrEqual(first.x + first.width)
+    // A narrow card keeps its buttons under the text, not squeezed beside it.
+    const profile = (await cards.nth(0).getByRole("link", { name: "Профиль" }).boundingBox())!
+    expect(profile.width).toBeGreaterThan(first.width / 2)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), "nothing is wider than the tablet").toBeLessThanOrEqual(768)
+  })
+
   test.describe("on a phone", () => {
     test.use({ viewport: { width: 390, height: 800 } })
 

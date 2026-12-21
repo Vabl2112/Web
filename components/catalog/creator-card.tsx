@@ -22,17 +22,18 @@ interface CreatorCardProps {
 }
 
 /**
- * A showcase in a list, one on a row as in the first prototype: a large avatar, the name, the category and the city, the tags, and the
- * buttons on the right, and under the text a row of the first works (ADR 0036), so the card shows what the master makes. What the API did
- * not send (city, avatar, tags, works) is not shown, not faked.
+ * A showcase in a list, as in the first prototype: a large avatar, the name, the category and the city, the tags, the buttons, and under
+ * the text a row of the first works (ADR 0036), so the card shows what the master makes. The card takes its layout from its own width,
+ * not the screen's: a wide card (one on a row) has the avatar on the left and the buttons on the right, a narrow one (a phone, two on a
+ * row of a tablet) is one column with the buttons at the bottom. What the API did not send (city, avatar, tags, works) is not shown.
  */
 export function CreatorCard({ creator, action }: CreatorCardProps) {
   const href = `/creators/${creator.id}`
   return (
-    <article className="group rounded-2xl border border-border bg-card p-4 transition-all hover:shadow-lg sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-        <Link href={href} tabIndex={-1} aria-hidden className="shrink-0 self-center sm:self-start">
-          <Avatar className="size-24 shadow-lg ring-4 ring-background transition-transform group-hover:scale-105 sm:size-28">
+    <article className="group @container h-full rounded-2xl border border-border bg-card p-4 transition-all hover:shadow-lg sm:p-6">
+      <div className="flex h-full flex-col gap-4 @xl:flex-row @xl:items-start @xl:gap-6">
+        <Link href={href} tabIndex={-1} aria-hidden className="shrink-0 self-center @xl:self-start">
+          <Avatar className="size-24 shadow-lg ring-4 ring-background transition-transform group-hover:scale-105 @xl:size-28">
             {creator.avatar ? (
               <EggImage image={creator.avatar} alt="" sizes="112px" className="size-full object-cover" />
             ) : (
@@ -40,9 +41,9 @@ export function CreatorCard({ creator, action }: CreatorCardProps) {
             )}
           </Avatar>
         </Link>
-        <div className="flex min-w-0 flex-1 flex-col text-center sm:text-left">
-          <div className="flex flex-col items-center gap-2 sm:flex-row sm:items-start sm:gap-3">
-            <h3 className="text-lg font-semibold text-foreground sm:text-xl">
+        <div className="flex min-w-0 flex-1 flex-col text-center @xl:text-left">
+          <div className="flex flex-col items-center gap-2 @xl:flex-row @xl:items-start @xl:gap-3">
+            <h3 className="text-lg font-semibold text-foreground @xl:text-xl">
               <Link href={href} className="transition-colors hover:text-foreground/80">
                 {creator.displayName}
               </Link>
@@ -50,15 +51,15 @@ export function CreatorCard({ creator, action }: CreatorCardProps) {
             {creator.verified ? <VerifiedBadge /> : null}
           </div>
           <p className="mt-1 text-sm text-muted-foreground">{creator.category.name}</p>
-          <RatingCompact rating={creator.rating} className="mt-2 justify-center sm:justify-start" />
+          <RatingCompact rating={creator.rating} className="mt-2 justify-center @xl:justify-start" />
           {creator.city ? (
-            <p className="mt-2 flex items-center justify-center gap-1 text-sm text-muted-foreground sm:justify-start">
+            <p className="mt-2 flex items-center justify-center gap-1 text-sm text-muted-foreground @xl:justify-start">
               <MapPin aria-hidden className="size-4" />
               {creator.city.name}
             </p>
           ) : null}
           {creator.experienceSinceYear !== undefined || creator.worksCount > 0 ? (
-            <ul className="mt-3 flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground sm:justify-start">
+            <ul className="mt-3 flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground @xl:justify-start">
               {creator.experienceSinceYear !== undefined ? (
                 <li className="flex items-center gap-1">
                   <Clock aria-hidden className="size-4" />
@@ -74,7 +75,7 @@ export function CreatorCard({ creator, action }: CreatorCardProps) {
             </ul>
           ) : null}
           {creator.tags.length > 0 ? (
-            <ul className="mt-3 flex flex-wrap justify-center gap-2 sm:justify-start">
+            <ul className="mt-3 flex flex-wrap justify-center gap-2 @xl:justify-start">
               {creator.tags.slice(0, MAX_TAGS).map((tag) => (
                 <li key={tag}>
                   <Badge variant="outline" className="rounded-full">
@@ -91,7 +92,7 @@ export function CreatorCard({ creator, action }: CreatorCardProps) {
               tabIndex={-1}
               aria-hidden
               data-testid="creator-previews"
-              className="mx-auto mt-4 grid w-full max-w-md grid-cols-4 gap-2 sm:mx-0"
+              className="mx-auto mt-4 grid w-full max-w-md grid-cols-4 gap-2 @xl:mx-0"
             >
               {creator.previews.slice(0, MAX_PREVIEWS).map((work) => (
                 <span key={work.id} className="aspect-square overflow-hidden rounded-lg bg-muted">
@@ -106,8 +107,8 @@ export function CreatorCard({ creator, action }: CreatorCardProps) {
             </Link>
           ) : null}
         </div>
-        <div className="mt-2 flex flex-col gap-2 sm:mt-0 sm:shrink-0">
-          <Button asChild className="w-full sm:w-auto">
+        <div className="mt-auto flex flex-col gap-2 @xl:mt-0 @xl:shrink-0">
+          <Button asChild className="w-full @xl:w-auto">
             <Link href={href}>Профиль</Link>
           </Button>
           {action}
