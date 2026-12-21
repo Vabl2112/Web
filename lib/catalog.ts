@@ -35,7 +35,10 @@ export interface CatalogQuery {
   /** The name of the chosen city, only to show it in the chip of the filter (the API filters by `cityId`). */
   cityName?: string
   q?: string
-  /** The order: absent is the newest first; the masters know `RATING`, the services and goods all three (ADR 0022). */
+  /**
+   * The order: absent is the default, the best matches first while there is a search (ADR 0039) and the newest first otherwise; `NEWEST`
+   * asks the newest first during a search. The masters know `RATING`, the services and goods the prices too (ADR 0022).
+   */
   sort?: CatalogSort
   /** How the services and goods are shown: absent is the grid of cards, `list` one row per listing (the toggle of the first web). */
   view?: "list"
@@ -59,8 +62,10 @@ export type ListingFacets = Schemas["ListingFacets"]
 /** The most options an address carries, as the API takes. */
 const MAX_OPTIONS = 40
 
-export type CatalogSort = "RATING" | "PRICE_ASC" | "PRICE_DESC"
-const SORTS: readonly CatalogSort[] = ["RATING", "PRICE_ASC", "PRICE_DESC"]
+export type CatalogSort = "NEWEST" | "RATING" | "PRICE_ASC" | "PRICE_DESC"
+const SORTS: readonly CatalogSort[] = ["NEWEST", "RATING", "PRICE_ASC", "PRICE_DESC"]
+/** The order a list is shown in: the one of the address or the default, the best matches of a search first (ADR 0039). */
+export type CatalogOrder = CatalogSort | "RELEVANCE"
 /** The highest bound of a price in the address: a billion roubles, far above any price and inside the kopecks of an `int64`. */
 const MAX_PRICE_RUBLES = 1_000_000_000
 
@@ -71,9 +76,21 @@ function priceOf(value: string | undefined): number | undefined {
   return rubles <= MAX_PRICE_RUBLES ? rubles : undefined
 }
 
-/** The order of the list of masters: only the rating is theirs, a price order of the address of goods means the newest. */
+/** The order of services and goods: the one of the address, else the best matches while searching (ADR 0039), else the newest. */
+export function listingOrderOf(query: CatalogQuery): CatalogOrder {
+  return query.sort ?? (query.q ? "RELEVANCE" : "NEWEST")
+}
+
+/** The order of the list of masters: only the rating and the newest are theirs, a price order of the address of goods is the default. */
+export function creatorOrderOf(query: CatalogQuery): CreatorSort {
+  if (query.sort === "RATING" || query.sort === "NEWEST") return query.sort
+  return query.q ? "RELEVANCE" : "NEWEST"
+}
+
+/** The `sort` of `GET /v1/creators`; the newest first is the default of the API and is not sent. */
 export function creatorSortOf(query: CatalogQuery): CreatorSort | undefined {
-  return query.sort === "RATING" ? "RATING" : undefined
+  const order = creatorOrderOf(query)
+  return order === "NEWEST" ? undefined : order
 }
 
 const ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -102,7 +119,8 @@ export function parseCatalogQuery(params: Record<string, string | string[] | und
   const q = firstOf(params.q)?.trim().slice(0, MAX_SEARCH_LENGTH)
   if (q) query.q = q
   const sort = SORTS.find((candidate) => candidate === firstOf(params.sort))
-  if (sort !== undefined) query.sort = sort
+  // The newest first is the default without a search, so then it is no order: one address per list.
+  if (sort !== undefined && (sort !== "NEWEST" || query.q !== undefined)) query.sort = sort
   if (firstOf(params.view) === "list") query.view = "list"
   const priceMin = priceOf(firstOf(params.priceMin))
   if (priceMin !== undefined) query.priceMin = priceMin
@@ -158,18 +176,24 @@ export function listingsApiQuery(query: CatalogQuery) {
     inStock: query.inStock,
     verified: query.verified,
     option: query.options,
-    sort: query.sort,
+    sort: listingSortOf(query),
   }
+}
+
+/** The `sort` of `GET /v1/listings`; the newest first is the default of the API and is not sent. */
+function listingSortOf(query: CatalogQuery) {
+  const order = listingOrderOf(query)
+  return order === "NEWEST" ? undefined : order
 }
 
 /** The query of `GET /v1/listings/facets`: the same filters without the order (ADR 0023). */
 export function facetsApiQuery(query: CatalogQuery) {
-  return listingsApiQuery({ ...query, sort: undefined })
+  return { ...listingsApiQuery(query), sort: undefined }
 }
 
 /** The query of `GET /v1/listings/closest`: the filters of the list without the order; the server drops them step by step (ADR 0032). */
 export function closestApiQuery(query: CatalogQuery) {
-  return listingsApiQuery({ ...query, sort: undefined })
+  return { ...listingsApiQuery(query), sort: undefined }
 }
 
 /** How a dropped group of filters is named after «без учёта» under the closest listings (ADR 0032). */

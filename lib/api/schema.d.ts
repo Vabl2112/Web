@@ -2380,7 +2380,7 @@ export interface components {
          * @default NEWEST
          * @enum {string}
          */
-        CreatorSort: "NEWEST" | "RATING";
+        CreatorSort: "NEWEST" | "RATING" | "RELEVANCE";
         /** @description The stars of a showcase. Omitted while the showcase has no feedback. */
         Rating: {
             /**
@@ -2527,7 +2527,7 @@ export interface components {
          * @default NEWEST
          * @enum {string}
          */
-        ListingSort: "NEWEST" | "PRICE_ASC" | "PRICE_DESC" | "RATING";
+        ListingSort: "NEWEST" | "PRICE_ASC" | "PRICE_DESC" | "RATING" | "RELEVANCE";
         /**
          * @description A listing card in lists. `priceFromMinor` is omitted for "by agreement". `creatorRating` is omitted while the maker has no feedback,
          *     `inStock` for every type but `READY_PRODUCT`, `subcategory` when the maker did not choose one.
@@ -4374,7 +4374,7 @@ export interface components {
         PreferredCityId: string;
         /** @description How many items to suggest at most. */
         SuggestionLimit: number;
-        /** @description Free-text search with Russian morphology; tolerates typos. */
+        /** @description Free-text search with Russian morphology; tolerates typos. It only chooses what is shown; the order is `sort`, and `sort=RELEVANCE` puts the best matches first. */
         SearchQuery: string;
         /**
          * @description Options of features (ADR 0023); repeat the parameter for several. Options of one feature are joined by "or", features by "and".
@@ -4384,6 +4384,7 @@ export interface components {
         /**
          * @description The order of the list of showcases. `NEWEST` (the default) is the order of publication, newest first.
          *     `RATING` puts the best rated first (the stars weighted as if every showcase had five more feedbacks of four stars, ADR 0034, so one feedback of five stars does not outrank many of 4.9; then the number of feedbacks, then the newest); showcases without feedback come last. `Rating.average` stays the plain average.
+         *     `RELEVANCE` puts the best matches of `q` first (ADR 0039): the name equal to `q` (case aside), then the names that start with it, then the matches of the text by their weight (the name above the description, the description above the tags) and then those found by the likeness of trigrams (typos), the closest first; ties newest first. Without `q` it is the newest first. Like `RATING` its cursor is an offset.
          */
         CreatorSort: components["schemas"]["CreatorSort"];
         /** @description Showcase id. */
@@ -4942,11 +4943,12 @@ export interface operations {
                 categoryId?: components["parameters"]["CategoryId"];
                 /** @description City filter. */
                 cityId?: components["parameters"]["CityId"];
-                /** @description Free-text search with Russian morphology; tolerates typos. */
+                /** @description Free-text search with Russian morphology; tolerates typos. It only chooses what is shown; the order is `sort`, and `sort=RELEVANCE` puts the best matches first. */
                 q?: components["parameters"]["SearchQuery"];
                 /**
                  * @description The order of the list of showcases. `NEWEST` (the default) is the order of publication, newest first.
                  *     `RATING` puts the best rated first (the stars weighted as if every showcase had five more feedbacks of four stars, ADR 0034, so one feedback of five stars does not outrank many of 4.9; then the number of feedbacks, then the newest); showcases without feedback come last. `Rating.average` stays the plain average.
+                 *     `RELEVANCE` puts the best matches of `q` first (ADR 0039): the name equal to `q` (case aside), then the names that start with it, then the matches of the text by their weight (the name above the description, the description above the tags) and then those found by the likeness of trigrams (typos), the closest first; ties newest first. Without `q` it is the newest first. Like `RATING` its cursor is an offset.
                  */
                 sort?: components["parameters"]["CreatorSort"];
                 /** @description Opaque cursor from `nextCursor` of the previous page. */
@@ -5425,6 +5427,7 @@ export interface operations {
                 /**
                  * @description The order. `NEWEST` (the default) is the newest first. `PRICE_ASC` and `PRICE_DESC` go by the starting price, listings "by agreement" last.
                  *     `RATING` puts the listings of the best rated makers first (the stars weighted as if every maker had five more feedbacks of four stars, ADR 0034; then the number of feedbacks, then the newest); makers without feedback come last.
+                 *     `RELEVANCE` puts the best matches of `q` first (ADR 0039): the title equal to `q` (case aside), then the titles that start with it, then the matches of the text by their weight (the title above the description) and then those found by the likeness of trigrams (typos), the closest first; ties newest first. Without `q` it is the newest first.
                  */
                 sort?: components["schemas"]["ListingSort"];
                 /**
@@ -5438,7 +5441,7 @@ export interface operations {
                 cityId?: components["parameters"]["CityId"];
                 /** @description Together with `cityId`, also return listings that can be delivered. */
                 includeDelivery?: boolean;
-                /** @description Free-text search with Russian morphology; tolerates typos. */
+                /** @description Free-text search with Russian morphology; tolerates typos. It only chooses what is shown; the order is `sort`, and `sort=RELEVANCE` puts the best matches first. */
                 q?: components["parameters"]["SearchQuery"];
                 /** @description Opaque cursor from `nextCursor` of the previous page. */
                 cursor?: components["parameters"]["Cursor"];
@@ -5492,7 +5495,7 @@ export interface operations {
                 cityId?: components["parameters"]["CityId"];
                 /** @description Together with `cityId`, also count listings that can be delivered. */
                 includeDelivery?: boolean;
-                /** @description Free-text search with Russian morphology; tolerates typos. */
+                /** @description Free-text search with Russian morphology; tolerates typos. It only chooses what is shown; the order is `sort`, and `sort=RELEVANCE` puts the best matches first. */
                 q?: components["parameters"]["SearchQuery"];
             };
             header?: never;
@@ -5540,7 +5543,7 @@ export interface operations {
                 cityId?: components["parameters"]["CityId"];
                 /** @description Together with `cityId`, also return listings that can be delivered. */
                 includeDelivery?: boolean;
-                /** @description Free-text search with Russian morphology; tolerates typos. */
+                /** @description Free-text search with Russian morphology; tolerates typos. It only chooses what is shown; the order is `sort`, and `sort=RELEVANCE` puts the best matches first. */
                 q?: components["parameters"]["SearchQuery"];
                 /** @description How many items to suggest at most. */
                 limit?: components["parameters"]["SuggestionLimit"];

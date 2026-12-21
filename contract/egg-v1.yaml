@@ -965,6 +965,7 @@ paths:
           description: |
             The order. `NEWEST` (the default) is the newest first. `PRICE_ASC` and `PRICE_DESC` go by the starting price, listings "by agreement" last.
             `RATING` puts the listings of the best rated makers first (the stars weighted as if every maker had five more feedbacks of four stars, ADR 0034; then the number of feedbacks, then the newest); makers without feedback come last.
+            `RELEVANCE` puts the best matches of `q` first (ADR 0039): the title equal to `q` (case aside), then the titles that start with it, then the matches of the text by their weight (the title above the description) and then those found by the likeness of trigrams (typos), the closest first; ties newest first. Without `q` it is the newest first.
           schema:
             $ref: '#/components/schemas/ListingSort'
         - $ref: '#/components/parameters/FeatureOptions'
@@ -3689,7 +3690,7 @@ components:
       name: q
       in: query
       required: false
-      description: Free-text search with Russian morphology; tolerates typos.
+      description: Free-text search with Russian morphology; tolerates typos. It only chooses what is shown; the order is `sort`, and `sort=RELEVANCE` puts the best matches first.
       schema:
         type: string
         minLength: 1
@@ -3716,6 +3717,7 @@ components:
       description: |
         The order of the list of showcases. `NEWEST` (the default) is the order of publication, newest first.
         `RATING` puts the best rated first (the stars weighted as if every showcase had five more feedbacks of four stars, ADR 0034, so one feedback of five stars does not outrank many of 4.9; then the number of feedbacks, then the newest); showcases without feedback come last. `Rating.average` stays the plain average.
+        `RELEVANCE` puts the best matches of `q` first (ADR 0039): the name equal to `q` (case aside), then the names that start with it, then the matches of the text by their weight (the name above the description, the description above the tags) and then those found by the likeness of trigrams (typos), the closest first; ties newest first. Without `q` it is the newest first. Like `RATING` its cursor is an offset.
       schema:
         $ref: '#/components/schemas/CreatorSort'
     CreatorId:
@@ -4726,7 +4728,7 @@ components:
           type: string
     CreatorSort:
       type: string
-      enum: [NEWEST, RATING]
+      enum: [NEWEST, RATING, RELEVANCE]
       default: NEWEST
     Rating:
       type: object
@@ -4955,7 +4957,7 @@ components:
       enum: [SERVICE, READY_PRODUCT, MADE_TO_ORDER]
     ListingSort:
       type: string
-      enum: [NEWEST, PRICE_ASC, PRICE_DESC, RATING]
+      enum: [NEWEST, PRICE_ASC, PRICE_DESC, RATING, RELEVANCE]
       default: NEWEST
     ListingSummary:
       type: object

@@ -68,6 +68,21 @@ describe("parseCatalogQuery", () => {
     expect(creatorSortOf(parseCatalogQuery({ sort: "RATING" }))).toBe("RATING")
     expect(creatorSortOf(parseCatalogQuery({ sort: "PRICE_ASC" }))).toBeUndefined()
   })
+
+  it("puts the best matches of a search first unless the newest are asked (ADR 0039)", () => {
+    expect(parseCatalogQuery({ q: "кружка", sort: "NEWEST" })).toEqual({ q: "кружка", sort: "NEWEST" })
+    expect(creatorSortOf(parseCatalogQuery({ q: "анна" }))).toBe("RELEVANCE")
+    expect(creatorSortOf(parseCatalogQuery({ q: "анна", sort: "PRICE_ASC" }))).toBe("RELEVANCE")
+    expect(creatorSortOf(parseCatalogQuery({ q: "анна", sort: "NEWEST" }))).toBeUndefined()
+    expect(creatorSortOf(parseCatalogQuery({ q: "анна", sort: "RATING" }))).toBe("RATING")
+    expect(listingsApiQuery(parseCatalogQuery({ q: "кружка" })).sort).toBe("RELEVANCE")
+    expect(listingsApiQuery(parseCatalogQuery({ q: "кружка", sort: "NEWEST" })).sort).toBeUndefined()
+    expect(listingsApiQuery(parseCatalogQuery({ q: "кружка", sort: "PRICE_ASC" })).sort).toBe("PRICE_ASC")
+    expect(listingsApiQuery({}).sort).toBeUndefined()
+    // The counts of the filters and the closest listings take no order.
+    expect(facetsApiQuery({ q: "кружка" })).not.toHaveProperty("sort", "RELEVANCE")
+    expect(closestApiQuery({ q: "кружка" })).not.toHaveProperty("sort", "RELEVANCE")
+  })
 })
 
 describe("listingsApiQuery", () => {

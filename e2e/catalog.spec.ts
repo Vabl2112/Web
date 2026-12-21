@@ -294,6 +294,34 @@ test.describe("the public catalog", () => {
     })
   })
 
+  test("a search puts the master named exactly first, «Сначала новые» stays a choice (ADR 0039)", async ({ page }) => {
+    // The one named by the query is published first, the one with the query inside its name after it, so the newest first is the opposite.
+    const named = async (prefix: string, name: (word: string) => string, word?: string) => {
+      const creator = await prepareCreator(prefix)
+      const query = word ?? creator.person.name.split(" ").pop()!
+      const categories = await creator.api.ok<{ items: { id: string }[] }>(creator.api.get("/categories"))
+      await creator.api.ok(creator.api.put("/me/creator-profile", { displayName: name(query), categoryId: categories.items[0]!.id }))
+      await publishCreator(creator)
+      return query
+    }
+    const word = await named("exact", (query) => query)
+    await named("inside", (query) => `Студия ${query}`, word)
+
+    await page.goto(`/creators?q=${word}`)
+    // The names of the run differ by a number only, so the other masters of the run stand below as typos: the first two are compared.
+    const names = page.getByRole("main").getByRole("article").getByRole("heading", { level: 3 })
+    await expect(names.nth(0)).toHaveText(word)
+    await expect(names.nth(1)).toHaveText(`Студия ${word}`)
+    const order = page.getByRole("combobox", { name: "Порядок мастеров" })
+    await expect(order).toHaveText("По совпадению")
+
+    await order.click()
+    await page.getByRole("option", { name: "Сначала новые" }).click()
+    await expect(page).toHaveURL(/[?&]sort=NEWEST/)
+    await expect(names.nth(0)).toHaveText(`Студия ${word}`)
+    await expect(names.nth(1)).toHaveText(word)
+  })
+
   test("the search filters while the person types, without a button to press", async ({ page }) => {
     const creator = await prepareCreator("live", { publish: true })
     await page.goto("/creators")
