@@ -23,7 +23,7 @@ test("a buyer orders a listing, the master accepts it with a price, rates the bu
   await form.getByRole("button", { name: "Отправить запрос" }).click()
   const chat = buyerPage.getByRole("dialog", { name: "Сообщения" })
   await expect(chat.getByRole("region", { name: "Заказы" })).toContainText("Ждёт ответа другой стороны")
-  await expect(chat.getByText("Две кружки в синей глазури.", { exact: false })).toBeVisible()
+  await expect(chat.getByRole("list", { name: "Переписка" }).getByText("Две кружки в синей глазури.", { exact: false })).toBeVisible()
 
   // The master finds it in the cabinet, accepts it with a price and later marks it ready.
   const creatorPage = await (await browser.newContext()).newPage()
