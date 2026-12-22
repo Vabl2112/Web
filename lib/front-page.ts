@@ -16,14 +16,17 @@ export const DEFAULT_HERO: FrontPageHero = {
   details: "Художники, керамисты, ювелиры, фотографы и другие мастера — все в одном месте.",
 }
 
-/** What the first front page said about EGG; the claims that were not true of the platform (safe deals, thousands of works) are reworded. */
+/**
+ * What the first front page said about EGG; the claims that were not true of the platform (safe deals, thousands of works) are reworded.
+ * Feedback needs an accepted order, or a conversation while the orders are off (ADR 0029, 0045), so its text names neither.
+ */
 export const DEFAULT_WHY: FrontPageWhy = {
   title: "Почему выбирают EGG",
   description: "Платформа, которая объединяет творческих людей и ценителей ручной работы",
   reasons: [
     { title: "Талантливые мастера", description: "Художники, ремесленники и мастера со всей страны в одном месте" },
     { title: "Уникальные работы", description: "Работы ручной работы: от картин до мебели и украшений" },
-    { title: "Честные отзывы", description: "Отзыв может оставить только тот, кто уже переписывался с мастером" },
+    { title: "Честные отзывы", description: "Отзыв может оставить только тот, кто уже имел дело с мастером" },
     { title: "Проверенные мастера", description: "Витрины проходят модерацию, а отметку «Проверен» ставит команда EGG" },
   ],
 }
