@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ImagePlus, PackagePlus, SquarePen } from "lucide-react"
+import { Check, ImagePlus, PackagePlus, SquarePen } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { ShowcaseStatusBadge, ReviewBadge } from "@/components/cabinet/badges"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
@@ -14,12 +14,13 @@ import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf, messageOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
-import { MISSING_REQUIREMENTS, type MyCreatorProfile, SUSPENSION_LABELS, canSubmit } from "@/lib/cabinet"
-import { refreshCabinet, useChecklist, useMyProfile } from "@/lib/cabinet-hooks"
+import { MISSING_REQUIREMENTS, type MyCreatorProfile, SUSPENSION_LABELS, canSubmit, countedForMinimum, showcaseStepsOf } from "@/lib/cabinet"
+import { refreshCabinet, useChecklist, useMyListings, useMyPortfolio, useMyProfile } from "@/lib/cabinet-hooks"
 import { useFeatures } from "@/lib/features"
 import { useInboxSummary } from "@/lib/messaging-hooks"
 import { useOrderCounters } from "@/lib/orders-hooks"
 import { comparisonOf, totalsOf } from "@/lib/statistics"
+import { cn } from "@/lib/utils"
 
 /** The period of the summary; the statistics page shows any other. */
 const SUMMARY_WEEKS = 4
@@ -88,31 +89,43 @@ function Summary() {
   )
 }
 
-function Checklist() {
-  const { data } = useChecklist()
-  if (data === undefined) return null
-  if (data.ready) return <FormAlert tone="info" message="Всё готово: витрину можно отправить на проверку." />
+function StepMarker({ number, done }: { number: number; done: boolean }) {
   return (
-    <div className="flex flex-col gap-2">
-      <h3 className="font-medium">Чтобы отправить витрину на проверку:</h3>
-      <ul className="flex flex-col gap-1 text-sm">
-        {data.missing.map((item) => (
-          <li key={item}>
-            <Link href={MISSING_REQUIREMENTS[item].href} className="underline underline-offset-4">
-              {MISSING_REQUIREMENTS[item].text}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-7 shrink-0 items-center justify-center rounded-full border text-sm font-medium",
+        done ? "border-primary bg-primary text-primary-foreground" : "border-border text-muted-foreground",
+      )}
+    >
+      {done ? <Check className="size-4" /> : number}
+    </span>
   )
 }
 
-function SubmitBlock({ profile }: { profile: MyCreatorProfile }) {
+/**
+ * The way of a showcase that is not out yet to its review (ADR 0041): the steps in order, each with whether it is done and how far it
+ * came, the button of the nearest step that is not done as the main one, and the submission as the last step. The steps can be done in
+ * any order; what is done comes from the checklist of the API.
+ */
+function ShowcaseSteps({ profile }: { profile: MyCreatorProfile }) {
   const { change } = useMyProfile()
-  const { data } = useChecklist()
+  const { data: checklist } = useChecklist()
+  const { data: portfolio } = useMyPortfolio()
+  const { data: listings } = useMyListings()
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  if (checklist === undefined) return null
+
+  const steps = showcaseStepsOf(checklist.missing, {
+    displayName: profile.displayName,
+    categoryName: profile.category?.name,
+    works: countedForMinimum(portfolio?.items),
+    listings: countedForMinimum(listings?.items),
+  })
+  const next = steps.find((step) => !step.done)?.key
+  const ready = checklist.ready && canSubmit(profile.status)
+  const content = steps.filter((step) => step.key !== "SUBMIT")
 
   const submit = async () => {
     setBusy(true)
@@ -126,19 +139,53 @@ function SubmitBlock({ profile }: { profile: MyCreatorProfile }) {
       setFailure(
         missing.length > 0 ? `${messageOf(error as ApiError)} ${missing.map((item) => MISSING_REQUIREMENTS[item].text).join("; ")}.` : errorTextOf(error),
       )
+      await refreshCabinet()
     } finally {
       setBusy(false)
     }
   }
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-border p-4">
-      <Checklist />
+    <section aria-labelledby="showcase-steps" className="flex flex-col gap-4 rounded-xl border border-border p-4 sm:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 id="showcase-steps" className="font-semibold">
+          Как открыть витрину
+        </h3>
+        <span className="text-sm text-muted-foreground">
+          Сделано {content.filter((step) => step.done).length} из {content.length}
+        </span>
+      </div>
       {failure ? <FormAlert message={failure} /> : null}
-      <Button className="w-fit" onClick={submit} disabled={busy || data?.ready !== true || !canSubmit(profile.status)}>
-        {busy ? "Отправляем…" : "Отправить на проверку"}
-      </Button>
-    </div>
+      <ol className="flex flex-col divide-y divide-border">
+        {steps.map((step, index) => (
+          <li key={step.key} className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              <StepMarker number={index + 1} done={step.done} />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="font-medium">
+                  {step.title}
+                  {step.done ? <span className="sr-only"> (сделано)</span> : null}
+                </span>
+                {step.notes.map((note) => (
+                  <span key={note} className="text-sm break-words text-muted-foreground">
+                    {note}
+                  </span>
+                ))}
+              </div>
+            </div>
+            {step.key === "SUBMIT" ? (
+              <Button className="ml-10 w-fit shrink-0 sm:ml-0" onClick={submit} disabled={busy || !ready}>
+                {busy ? "Отправляем…" : "Отправить на проверку"}
+              </Button>
+            ) : step.href && step.action ? (
+              <Button asChild size="sm" variant={step.key === next ? "default" : "outline"} className="ml-10 w-fit shrink-0 sm:ml-0">
+                <Link href={step.href}>{step.action}</Link>
+              </Button>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </section>
   )
 }
 
@@ -182,16 +229,14 @@ function Overview({ profile }: { profile: MyCreatorProfile }) {
           </div>
         </div>
       ) : null}
-      {canSubmit(profile.status) ? <SubmitBlock profile={profile} /> : null}
-      {/* Until the showcase is out, what it lacks comes first; the quick ways to fill it follow. */}
-      {profile.status !== "PUBLISHED" ? <QuickActions /> : null}
+      {canSubmit(profile.status) ? <ShowcaseSteps profile={profile} /> : null}
     </section>
   )
 }
 
 /**
- * The first page of the cabinet: the state of the showcase, why it was refused, what is missing and the button to send it to review; for a
- * published showcase the summary of four weeks; and the things a master does most often.
+ * The first page of the cabinet: the state of the showcase and why it was refused; for a draft or a refused showcase the steps to its review
+ * (ADR 0041); for a published one the summary of four weeks and the things a master does most often.
  */
 export function ShowcaseOverview() {
   return <CreatorGate>{(profile) => <Overview profile={profile} />}</CreatorGate>

@@ -20,7 +20,8 @@ import { applyFieldErrors } from "@/lib/form-errors"
 export const WORK_FIELD_ERRORS = { categoryId: "categoryId", subcategoryId: "subcategoryId", title: "title" } as const
 
 /** The category, the subcategory (only when the chosen category has some) and the title of a work: a new one and a change use the same. */
-export function WorkFields({ form }: { form: UseFormReturn<PortfolioValues> }) {
+/** The fields of a work; `withTitle: false` leaves the title out for several works added at once, each gets its own later. */
+export function WorkFields({ form, withTitle = true }: { form: UseFormReturn<PortfolioValues>; withTitle?: boolean }) {
   const categories = useCategories()
   const {
     register,
@@ -49,7 +50,7 @@ export function WorkFields({ form }: { form: UseFormReturn<PortfolioValues> }) {
           {...register("subcategoryId")}
         />
       ) : null}
-      <TextField label="Название" hint="Необязательно." error={errors.title?.message} {...register("title")} />
+      {withTitle ? <TextField label="Название" hint="Необязательно." error={errors.title?.message} {...register("title")} /> : null}
     </>
   )
 }

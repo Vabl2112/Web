@@ -29,6 +29,14 @@ describe("cabinetGroupsOf", () => {
     expect(groups[1]?.items[0]).toMatchObject({ href: "/cabinet", exact: true })
   })
 
+  it("gives a master whose showcase has never been out only what is filled before the review (ADR 0041)", () => {
+    expect(outline(cabinetGroupsOf(true, true, false, false))[1]).toEqual({
+      title: "Витрина",
+      items: ["Обзор", "Профиль", "Позиции", "Портфолио"],
+      messages: false,
+    })
+  })
+
   it("puts the orders first, before the messages, while they are on", () => {
     expect(labels(cabinetGroupsOf(true, false, true)[0]?.items ?? [])).toEqual(["Заказы"])
     expect(labels(cabinetGroupsOf(true, true, true)[0]?.items ?? [])).toEqual(["Заказы"])

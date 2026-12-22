@@ -9,21 +9,34 @@ test.describe("the cabinet of a creator", () => {
     await registerConfirmed(person)
     await signIn(page, person, "/cabinet")
 
-    await page.getByRole("button", { name: "Стать мастером" }).click()
-    await expect(page).toHaveURL(/\/cabinet\/profile$/)
+    // The showcase is created with its name, first the name of the account, and its category (ADR 0041).
+    await expect(page.getByLabel("Название витрины")).toHaveValue(person.name)
     await page.getByLabel("Название витрины").fill(`Студия ${person.name}`)
     await page.getByLabel("Категория").selectOption({ index: 1 })
+    await page.getByRole("button", { name: "Создать витрину" }).click()
+
+    // The overview leads on: the first step is done, the others name exactly what is missing and the submission waits (AC-14).
+    const steps = page.getByRole("region", { name: "Как открыть витрину" })
+    await expect(steps.getByRole("listitem").nth(0)).toContainText("Название и категория (сделано)")
+    await expect(steps).toContainText(`Студия ${person.name}`)
+    await expect(steps).toContainText("Добавьте не менее трёх работ в портфолио")
+    await expect(steps).toContainText("Добавьте хотя бы одну позицию")
+    await expect(steps).not.toContainText("Укажите название витрины")
+    await expect(steps).toContainText("Сделано 1 из 3")
+    await expect(page.getByRole("button", { name: "Отправить на проверку" })).toBeDisabled()
+    // Until the showcase is out the menu has only what a new master fills.
+    const sections = page.getByRole("navigation", { name: "Разделы кабинета" })
+    await expect(sections.getByRole("link", { name: "Обзор" })).toHaveAttribute("aria-current", "page")
+    await expect(sections.getByRole("link", { name: "Портфолио" })).toBeVisible()
+    await expect(sections.getByRole("link", { name: "Посты" })).toHaveCount(0)
+    await expect(sections.getByRole("link", { name: "Статистика" })).toHaveCount(0)
+
+    await steps.getByRole("link", { name: "Изменить профиль" }).click()
+    await expect(page).toHaveURL(/\/cabinet\/profile$/)
     await page.getByLabel("О себе").fill("Делаю вещи руками.")
     await page.getByLabel("Теги").fill("кружки, ручная работа")
     await page.getByRole("button", { name: "Сохранить" }).click()
     await expect(page.getByText("Сохранено.")).toBeVisible()
-
-    // Without the minimum the checklist names exactly what is missing and the button is off (AC-14).
-    await page.goto("/cabinet")
-    await expect(page.getByRole("navigation", { name: "Разделы кабинета" }).getByRole("link", { name: "Обзор" })).toHaveAttribute("aria-current", "page")
-    await expect(page.getByRole("link", { name: "Добавьте хотя бы одну позицию" })).toBeVisible()
-    await expect(page.getByRole("link", { name: "Добавьте не менее трёх работ в портфолио" })).toBeVisible()
-    await expect(page.getByRole("button", { name: "Отправить на проверку" })).toBeDisabled()
 
     await page.goto("/cabinet/listings")
     await page.getByRole("button", { name: "Добавить позицию" }).click()
@@ -40,15 +53,19 @@ test.describe("the cabinet of a creator", () => {
     await page.locator('input[type="file"]').first().setInputFiles(solidPng("mug", [47, 111, 143]))
     await expect(page.locator("main ul ul img")).toHaveCount(1)
 
+    // Three works at once, with the category of the showcase; each gets its title later (ADR 0041).
     await page.goto("/cabinet/portfolio")
-    for (const [index, color] of ([[143, 47, 79], [79, 143, 47], [143, 111, 47]] as [number, number, number][]).entries()) {
-      await page.locator('input[type="file"]').first().setInputFiles(solidPng(`work${index}`, color))
-      await page.getByLabel("Категория").selectOption({ index: 1 })
-      await page.getByRole("button", { name: "Добавить", exact: true }).click()
-      await expect(page.locator("main ul img")).toHaveCount(index + 1)
-    }
+    const colors: [number, number, number][] = [[143, 47, 79], [79, 143, 47], [143, 111, 47]]
+    await page.locator('input[type="file"]').first().setInputFiles(colors.map((color, index) => solidPng(`work${index}`, color)))
+    await expect(page.getByRole("list", { name: "Выбранные изображения" }).getByRole("listitem")).toHaveCount(3)
+    await expect(page.getByLabel("Категория", { exact: true })).not.toHaveValue("")
+    await expect(page.getByLabel("Название")).toHaveCount(0)
+    await page.getByRole("button", { name: "Добавить", exact: true }).click()
+    await expect(page.locator("main ul img")).toHaveCount(3)
+    await expect(page.getByRole("list", { name: "Выбранные изображения" })).toHaveCount(0)
 
     await page.goto("/cabinet")
+    await expect(steps).toContainText("Сделано 3 из 3")
     await expect(page.getByText("Всё готово: витрину можно отправить на проверку.")).toBeVisible()
     await page.getByRole("button", { name: "Отправить на проверку" }).click()
     await expect(page.getByText("Витрина на проверке")).toBeVisible()
@@ -99,7 +116,7 @@ test.describe("the cabinet of a creator", () => {
 
 test.describe("the menu of the cabinet", () => {
   test("is a side menu in groups on a wide screen and a row on a phone that shows the current section", async ({ page }) => {
-    const creator = await prepareCreator("menu")
+    const creator = await prepareCreator("menu", { publish: true })
     await signIn(page, creator.person, "/cabinet/statistics")
     const sections = page.getByRole("navigation", { name: "Разделы кабинета" })
     const current = sections.getByRole("link", { name: "Статистика" })

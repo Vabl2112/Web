@@ -15,15 +15,24 @@ import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
 import type { MyPortfolioItem } from "@/lib/cabinet"
 import { type PortfolioValues, portfolioFields, portfolioSchema } from "@/lib/cabinet-schemas"
-import { refreshCabinet, useMyPortfolio } from "@/lib/cabinet-hooks"
+import { refreshCabinet, useCategories, useMyPortfolio } from "@/lib/cabinet-hooks"
 import { applyFieldErrors } from "@/lib/form-errors"
 import { imageFileProblem, uploadImage } from "@/lib/media"
 
-/** A new work: the image is chosen first, the category (and optionally the subcategory and the title) is filled in, then it is sent. */
-function AddWork() {
-  const [file, setFile] = useState<File | null>(null)
+/** How many works are added at once: a portfolio starts with three, and the API takes 60 images an hour from an account. */
+export const WORKS_AT_ONCE = 10
+
+/**
+ * New works (ADR 0041): several images are chosen at once, one category (first the one of the showcase) goes to all of them, a title only
+ * to a single one. They are sent one after another; a sent one leaves the list, so after a failure only the rest is sent again.
+ */
+function AddWorks({ categoryId }: { categoryId?: string }) {
+  const categories = useCategories()
+  const [files, setFiles] = useState<File[]>([])
   const [failure, setFailure] = useState<string | null>(null)
-  const form = useForm<PortfolioValues>({ resolver: zodResolver(portfolioSchema), defaultValues: { title: "", categoryId: "", subcategoryId: "" } })
+  const [sent, setSent] = useState<number | null>(null)
+  const empty = { title: "", categoryId: categoryId ?? "", subcategoryId: "" }
+  const form = useForm<PortfolioValues>({ resolver: zodResolver(portfolioSchema), defaultValues: empty })
   const {
     handleSubmit,
     reset,
@@ -31,38 +40,77 @@ function AddWork() {
     formState: { isSubmitting },
   } = form
 
-  const choose = (chosen: File) => {
-    const problem = imageFileProblem(chosen)
-    setFailure(problem)
-    setFile(problem ? null : chosen)
+  const choose = (chosen: File[]) => {
+    const problems = chosen.flatMap((file) => {
+      const problem = imageFileProblem(file)
+      return problem ? [`${file.name}: ${problem}`] : []
+    })
+    const good = chosen.filter((file) => imageFileProblem(file) === null)
+    if (good.length > WORKS_AT_ONCE) problems.push(`За один раз можно добавить до ${WORKS_AT_ONCE} работ, выбраны первые ${WORKS_AT_ONCE}.`)
+    setFailure(problems.length > 0 ? problems.join(" ") : null)
+    setFiles(good.slice(0, WORKS_AT_ONCE))
   }
 
   const add = handleSubmit(async (values) => {
-    if (file === null) return setFailure("Выберите изображение.")
+    if (files.length === 0) return setFailure("Выберите изображения.")
     setFailure(null)
+    const fields = portfolioFields(files.length === 1 ? values : { ...values, title: "" })
+    let left = files
+    setSent(0)
     try {
-      const media = await uploadImage(file)
-      await unwrap(api.POST("/v1/me/portfolio-items", { body: { mediaId: media.id, ...portfolioFields(values) } }))
-      await refreshCabinet()
-      reset()
-      setFile(null)
+      for (const file of files) {
+        const media = await uploadImage(file)
+        await unwrap(api.POST("/v1/me/portfolio-items", { body: { mediaId: media.id, ...fields } }))
+        left = left.slice(1)
+        setFiles(left)
+        setSent((count) => (count ?? 0) + 1)
+      }
+      // The next works are often of the same kind: the category stays.
+      reset({ ...empty, categoryId: values.categoryId, subcategoryId: values.subcategoryId })
     } catch (error) {
       const shown = error instanceof ApiError && applyFieldErrors(error, setError, WORK_FIELD_ERRORS)
-      setFailure(shown ? null : errorTextOf(error))
+      if (!shown) setFailure(left.length < files.length ? `${errorTextOf(error)} Не добавлено: ${left.length}, их можно отправить снова.` : errorTextOf(error))
+    } finally {
+      setSent(null)
+      await refreshCabinet()
     }
   })
 
+  // The category of the showcase is chosen at once, so the select waits until the list of categories is there to hold it.
+  if (categories.length === 0) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   return (
     <form onSubmit={add} noValidate className="flex max-w-xl flex-col gap-4 rounded-xl border border-border p-4">
-      <h3 className="font-semibold">Добавить работу</h3>
+      <h3 className="font-semibold">Добавить работы</h3>
       {failure ? <FormAlert message={failure} /> : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <UploadButton label={file ? "Выбрать другое изображение" : "Выбрать изображение"} onFile={choose} />
-        {file ? <span className="truncate text-sm text-muted-foreground">{file.name}</span> : null}
+      <div className="flex flex-col gap-2">
+        <div>
+          <UploadButton label={files.length > 0 ? "Выбрать другие изображения" : "Выбрать изображения"} disabled={isSubmitting} onFiles={choose} />
+        </div>
+        <p className="text-sm text-muted-foreground">До {WORKS_AT_ONCE} изображений за раз: JPEG, PNG или WebP, каждое до 10 МБ.</p>
+        {files.length > 0 ? (
+          <ul aria-label="Выбранные изображения" className="flex flex-col gap-1 text-sm">
+            {files.map((file, index) => (
+              <li key={`${file.name}-${index}`} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 truncate">{file.name}</span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={isSubmitting}
+                  aria-label={`Убрать ${file.name}`}
+                  onClick={() => setFiles((current) => current.filter((_, at) => at !== index))}
+                >
+                  Убрать
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
-      <WorkFields form={form} />
-      <Button type="submit" className="w-fit" disabled={isSubmitting || file === null}>
-        {isSubmitting ? "Загружаем…" : "Добавить"}
+      <WorkFields form={form} withTitle={files.length <= 1} />
+      {files.length > 1 ? <p className="text-sm text-muted-foreground">Категория будет у всех; название каждой работы можно задать потом.</p> : null}
+      <Button type="submit" className="w-fit" disabled={isSubmitting || files.length === 0}>
+        {sent !== null ? `Загружаем ${Math.min(sent + 1, sent + files.length)} из ${sent + files.length}…` : "Добавить"}
       </Button>
     </form>
   )
@@ -103,7 +151,7 @@ function WorkTile({ item, index, count, busy, onMove, onRemove }: WorkTileProps)
   )
 }
 
-function PortfolioBody() {
+function PortfolioBody({ categoryId }: { categoryId?: string }) {
   const { data, error, isLoading } = useMyPortfolio()
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -146,11 +194,11 @@ function PortfolioBody() {
           <WorkTile key={item.id} item={item} index={index} count={items.length} busy={busy} onMove={move} onRemove={() => remove(item)} />
         ))}
       </ul>
-      <AddWork />
+      <AddWorks categoryId={categoryId} />
     </section>
   )
 }
 
 export function PortfolioManager() {
-  return <CreatorGate>{() => <PortfolioBody />}</CreatorGate>
+  return <CreatorGate>{(profile) => <PortfolioBody categoryId={profile.category?.id} />}</CreatorGate>
 }
