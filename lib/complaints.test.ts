@@ -20,11 +20,12 @@ describe("complaints", () => {
     expect(parseComplaintState(undefined)).toBe("OPEN")
   })
 
-  it("links the showcase, the listing and the showcase of a post; a conversation stays closed", () => {
+  it("links the showcase, the listing and the showcase of a post and the request of the board; a conversation stays closed", () => {
     expect(targetHref({ targetKind: "CREATOR", targetId: "c" })).toBe("/creators/c")
     expect(targetHref({ targetKind: "LISTING", targetId: "l" })).toBe("/listings/l")
     expect(targetHref({ targetKind: "POST", targetId: "p", creatorId: "c" })).toBe("/creators/c")
     expect(targetHref({ targetKind: "POST", targetId: "p" })).toBeNull()
     expect(targetHref({ targetKind: "CONVERSATION", targetId: "x" })).toBeNull()
+    expect(targetHref({ targetKind: "TENDER", targetId: "t" })).toBe("/cabinet/tenders/t")
   })
 })

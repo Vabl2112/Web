@@ -11,12 +11,13 @@ import { Button } from "@/components/ui/button"
 import { errorTextOf } from "@/lib/api/errors"
 import { useFeatures } from "@/lib/features"
 import { counterpartName } from "@/lib/messaging"
-import { formatOrderMoment, historyOf, waitingText } from "@/lib/orders"
+import { formatOrderMoment, historyOf, orderTitleOf, waitingText } from "@/lib/orders"
 import { useOrder } from "@/lib/orders-hooks"
+import { TENDERS_PATH } from "@/lib/tenders"
 
 /** The card of an order (ADR 0029): the state, the other side, the terms, the history, the rating of the buyer and the caller's steps. */
 export function OrderCard({ id }: { id: string }) {
-  const { orders, messaging } = useFeatures()
+  const { orders, messaging, tenders } = useFeatures()
   const chat = useChat()
   const { data: order, error } = useOrder(orders ? id : null)
   if (!orders) return <p className="text-sm text-muted-foreground">Заказы пока недоступны.</p>
@@ -33,7 +34,7 @@ export function OrderCard({ id }: { id: string }) {
         ← Все заказы
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-2xl font-semibold">{order.initiator === "BUYER" ? "Запрос заказа" : "Предложение заказа"}</h2>
+        <h2 className="text-2xl font-semibold">{orderTitleOf(order)}</h2>
         <OrderStateBadge state={order.state} />
       </div>
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
@@ -53,6 +54,16 @@ export function OrderCard({ id }: { id: string }) {
             <dd>
               <Link href={`/listings/${order.listing.id}`} className="underline underline-offset-4">
                 {order.listing.title}
+              </Link>
+            </dd>
+          </>
+        ) : null}
+        {order.tenderId && tenders ? (
+          <>
+            <dt className="text-muted-foreground">Заявка</dt>
+            <dd>
+              <Link href={`${TENDERS_PATH}/${order.tenderId}`} className="underline underline-offset-4">
+                Открыть заявку на бирже
               </Link>
             </dd>
           </>

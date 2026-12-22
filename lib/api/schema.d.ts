@@ -1254,8 +1254,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Complain about a showcase, a listing, a post or the other side of a conversation
-         * @description A person with a confirmed address tells the administrators that something is wrong (ADR 0028). A showcase, a listing or a post must be public; a conversation must be one of the caller's. Complaining about one's own showcase or its content is `422 OWN_TARGET`; an open complaint of the caller about the same target is `409 COMPLAINT_EXISTS`. `OTHER` needs a text. At most 10 per day per person (`429`).
+         * Complain about a showcase, a listing, a post, the other side of a conversation or a request of the board
+         * @description A person with a confirmed address tells the administrators that something is wrong (ADR 0028). A showcase, a listing or a post must be public; a conversation must be one of the caller's; a request of the board one that the caller can read (`getTender`). Complaining about one's own showcase, its content or one's own request is `422 OWN_TARGET`; an open complaint of the caller about the same target is `409 COMPLAINT_EXISTS`. `OTHER` needs a text. At most 10 per day per person (`429`).
          */
         post: operations["fileComplaint"];
         delete?: never;
@@ -1972,7 +1972,7 @@ export interface paths {
         /**
          * Upload an image
          * @description JPEG, PNG or WebP up to 10 MB and 40 megapixels. The server strips EXIF/GPS and stores 320/640/1280 px JPEG variants.
-         *     The image is private to the uploader until it is attached to the showcase (avatar, listing photo, portfolio item) and, for a published showcase, approved. Unattached uploads are deleted after 24 hours.
+         *     The image is private to the uploader until it is attached to the showcase (avatar, listing photo, portfolio item) and, for a published showcase, approved, or to a request of the board (ADR 0047). Unattached uploads are deleted after 24 hours.
          *     Other types answer `415`; larger files `413`; more than 40 megapixels `422 IMAGE_TOO_LARGE` (checked from the header, without decoding); a busy converter `503` with `Retry-After`.
          */
         post: operations["uploadMedia"];
@@ -2211,6 +2211,214 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/tenders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the open requests of the board
+         * @description For masters (ADR 0047): the open requests of other people, the newest first. Only for a caller whose showcase is published and not suspended; otherwise `403 PUBLIC_SHOWCASE_REQUIRED`. With `cityId` the list has the requests of that city and those without a city.
+         */
+        get: operations["listTenders"];
+        put?: never;
+        /**
+         * Publish a request on the board
+         * @description The buyer describes what they need, and masters answer with a price (ADR 0047). The request is open at once and for 30 days; it is not edited afterwards. `photoMediaIds` are the caller's own unused uploads (`404` otherwise). A category that is hidden or unknown, an unknown city and a date in the past are `400`. At most 5 new requests a day per person (`429`).
+         */
+        post: operations["createTender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenders/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the requests of the caller
+         * @description `state=OPEN` (the default) lists the caller's requests that wait for a choice, `CLOSED` the rest (ADR 0047). The newest first.
+         */
+        get: operations["listMyTenders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenders/answered": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the requests the caller's showcase has answered
+         * @description The requests with `myBid` in every state, the latest answer first (ADR 0047). A request that ended without the caller's showcase stays in the list: its `state` is `CHOSEN` and `myBid.chosen` is false.
+         */
+        get: operations["listAnsweredTenders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenders/counters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count the requests of the caller that have answers
+         * @description For the bell (ADR 0047): the caller's open requests that have at least one answer to choose from.
+         */
+        get: operations["getTenderCounters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read a request of the board
+         * @description An open request is read by its author, the masters with a published showcase, those who have answered it and an administrator (ADR 0047). A closed one is read by its author, those who have answered it and an administrator. To anybody else it does not exist (`404`).
+         */
+        get: operations["getTender"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenders/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a request without a choice
+         * @description Only the author closes an open request (ADR 0047); for anybody else it is `404`, and one that is not open is `409 TENDER_STATE`. The answers stay with their masters.
+         */
+        post: operations["closeTender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenders/{id}/bid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer a request
+         * @description The master names a price, a date and a few words (ADR 0047). A showcase has one answer to a request; a new one replaces it and gets a new id, so the buyer cannot choose terms that have changed. Only for a caller whose showcase is published and not suspended (`403 PUBLIC_SHOWCASE_REQUIRED`); one's own request is `422 OWN_TARGET`, one that is not open `409 TENDER_STATE`. At most 50 answers and replacements a day per person (`429`).
+         */
+        put: operations["placeBid"];
+        post?: never;
+        /**
+         * Withdraw the answer to a request
+         * @description The master takes the answer back while the request is open (ADR 0047), otherwise `409 TENDER_STATE`. Without an answer of the caller it is `404`.
+         */
+        delete: operations["withdrawBid"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenders/{id}/bids": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the answers to a request of the caller
+         * @description Only the author of the request reads the answers (ADR 0047); for anybody else it is `404`. The newest first. An answer of a showcase that is not public now has no `creator` and cannot be chosen.
+         */
+        get: operations["listTenderBids"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenders/{id}/choose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Choose a master
+         * @description The author chooses one answer (ADR 0047): the request becomes `CHOSEN` and an accepted order with the price and the date of the answer appears (`orderId`), in one transaction. The terms go to the conversation of the pair as a message of the buyer, and the conversation is created when there is none; the limits of messages apply (`429`). An answer that was replaced or withdrawn is `409 BID_GONE`, one of a showcase that is not public now `409 BID_UNAVAILABLE`, a request that is not open `409 TENDER_STATE`.
+         */
+        post: operations["chooseBid"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/tenders/{id}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a request off the board
+         * @description An administrator removes a request with a reason (ADR 0047): its photos are deleted, the author gets a mail with the reason, the audit log an entry. One that has led to an order or is removed already is `409 TENDER_STATE`.
+         */
+        post: operations["removeTender"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/views": {
         parameters: {
             query?: never;
@@ -2322,7 +2530,8 @@ export interface components {
          *       "features": {
          *         "messaging": false,
          *         "siteFeedback": false,
-         *         "orders": false
+         *         "orders": false,
+         *         "tenders": false
          *       }
          *     }
          */
@@ -2352,6 +2561,8 @@ export interface components {
             siteFeedback: boolean;
             /** @description Whether orders are enabled (ADR 0029); when false every `orders` operation answers `404`. */
             orders: boolean;
+            /** @description Whether the board of requests is enabled (ADR 0047); never without the orders. When false every `tenders` operation answers `404`. */
+            tenders: boolean;
         };
         /** @enum {string} */
         Role: "BUYER" | "CREATOR" | "ADMIN";
@@ -2758,12 +2969,12 @@ export interface components {
          * @description A feature that an administrator switches on and off (ADR 0045).
          * @enum {string}
          */
-        SwitchName: "MESSAGING" | "ORDERS" | "SITE_FEEDBACK";
+        SwitchName: "MESSAGING" | "ORDERS" | "TENDERS" | "SITE_FEEDBACK";
         AdminSwitch: {
             name: components["schemas"]["SwitchName"];
             /** @description Whether the feature works now. */
             enabled: boolean;
-            /** @description Whether the server has what the feature needs; `false` for `SITE_FEEDBACK` without the mailbox of the team. */
+            /** @description Whether the server has what the feature needs; `false` for `SITE_FEEDBACK` without the mailbox of the team and for `TENDERS` while `ORDERS` is off. */
             ready: boolean;
         };
         AdminSwitchList: {
@@ -3866,10 +4077,10 @@ export interface components {
             itemIds: string[];
         };
         /**
-         * @description A showcase, a listing, a post, or the other side of a conversation of the caller.
+         * @description A showcase, a listing, a post, the other side of a conversation of the caller, or a request of the board (ADR 0047).
          * @enum {string}
          */
-        ComplaintTargetKind: "CREATOR" | "LISTING" | "POST" | "CONVERSATION";
+        ComplaintTargetKind: "CREATOR" | "LISTING" | "POST" | "CONVERSATION" | "TENDER";
         /**
          * @description Spam, fraud, prohibited goods or services, insults, works of somebody else, something else (needs a text).
          * @enum {string}
@@ -3909,7 +4120,7 @@ export interface components {
              * @description The showcase of a `CREATOR`, `LISTING` or `POST` target, for a link to its preview; omitted for a conversation and a target that is gone.
              */
             creatorId?: string;
-            /** @description The name of the showcase, the title of the listing or the beginning of the post; omitted for a conversation and a target that is gone. */
+            /** @description The name of the showcase, the title of the listing or the request, or the beginning of the post; omitted for a conversation and a target that is gone. */
             targetTitle?: string;
             accused?: components["schemas"]["AdminUserRef"];
             reporter: components["schemas"]["AdminUserRef"];
@@ -4518,6 +4729,11 @@ export interface components {
             creatorId: string;
             /** Format: uuid */
             conversationId: string;
+            /**
+             * Format: uuid
+             * @description The request of the board the order comes from (ADR 0047); the request has the photos.
+             */
+            tenderId?: string;
             listing?: components["schemas"]["OrderListing"];
             /** @description The wishes of the buyer or the terms of the master's offer. */
             text: string;
@@ -4639,6 +4855,181 @@ export interface components {
          */
         OrderReasonInput: {
             reason?: string;
+        };
+        /**
+         * @description `OPEN` - waits for a choice; `CHOSEN` - a master is chosen and there is an order; `CLOSED` - closed by its author; `EXPIRED` - 30 days without a choice; `REMOVED` - taken down by an administrator.
+         * @enum {string}
+         */
+        TenderState: "OPEN" | "CHOSEN" | "CLOSED" | "EXPIRED" | "REMOVED";
+        /**
+         * @description `OPEN` - `OPEN` only; `CLOSED` - the rest.
+         * @enum {string}
+         */
+        TenderListState: "OPEN" | "CLOSED";
+        /** @description The author of a request as the masters see them. For a deleted account `deleted` is true and the rest is omitted. */
+        TenderBuyer: {
+            name?: string;
+            rating?: components["schemas"]["BuyerRating"];
+            deleted: boolean;
+        };
+        /**
+         * @description A request of a buyer on the board (ADR 0047). Masters see how many answers there are, never their prices or texts.
+         * @example {
+         *       "id": "0192f1c6-aaaa-7000-8000-00000000000a",
+         *       "state": "OPEN",
+         *       "mine": false,
+         *       "buyer": {
+         *         "name": "Maria",
+         *         "deleted": false
+         *       },
+         *       "title": "Six plates for a wedding",
+         *       "text": "White, 25 cm, with a thin blue line along the edge.",
+         *       "category": {
+         *         "id": "0192f1c6-1111-7000-8000-000000000001",
+         *         "slug": "ceramics",
+         *         "name": "Ceramics"
+         *       },
+         *       "budgetMinor": 1500000,
+         *       "currency": "RUB",
+         *       "photos": [],
+         *       "bidCount": 2,
+         *       "createdAt": "2026-12-22T10:00:00Z",
+         *       "closesAt": "2027-01-21T10:00:00Z"
+         *     }
+         */
+        Tender: {
+            /** Format: uuid */
+            id: string;
+            state: components["schemas"]["TenderState"];
+            /** @description Whether the caller is the author. */
+            mine: boolean;
+            buyer: components["schemas"]["TenderBuyer"];
+            title: string;
+            text: string;
+            category: components["schemas"]["CategoryRef"];
+            city?: components["schemas"]["City"];
+            /**
+             * Format: int64
+             * @description The most the buyer is ready to pay, in minor units (kopecks); omitted when the buyer named none.
+             */
+            budgetMinor?: number;
+            /** @example RUB */
+            currency: string;
+            /**
+             * Format: date
+             * @description The date the buyer would like it by.
+             */
+            wantedBy?: string;
+            /** @description Examples the buyer has added, in their order; empty after an administrator removed the request. */
+            photos: components["schemas"]["ImageRef"][];
+            /** Format: int32 */
+            bidCount: number;
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When an open request closes itself; omitted in the other states. It counts anew when an administrator switches the board on again (ADR 0045).
+             */
+            closesAt?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            /** @description The reason of the administrator; only for the author and the administrators. */
+            closeReason?: string;
+            myBid?: components["schemas"]["Bid"];
+            /**
+             * Format: uuid
+             * @description The order the choice has led to; only for its two sides.
+             */
+            orderId?: string;
+        };
+        TenderPage: components["schemas"]["CursorPage"] & {
+            items: components["schemas"]["Tender"][];
+        };
+        /**
+         * @example {
+         *       "title": "Six plates for a wedding",
+         *       "text": "White, 25 cm, with a thin blue line along the edge.",
+         *       "categoryId": "0192f1c6-1111-7000-8000-000000000001",
+         *       "budgetMinor": 1500000
+         *     }
+         */
+        TenderInput: {
+            /** @description One line. */
+            title: string;
+            text: string;
+            /**
+             * Format: uuid
+             * @description A category of the first level that is shown.
+             */
+            categoryId: string;
+            /**
+             * Format: uuid
+             * @description Omitted when any city will do.
+             */
+            cityId?: string;
+            /** Format: int64 */
+            budgetMinor?: number;
+            /** Format: date */
+            wantedBy?: string;
+            /** @description Media ids from `uploadMedia`, in the order to show them. */
+            photoMediaIds?: string[];
+        };
+        /** @description The answer of a master to a request of the board (ADR 0047). */
+        Bid: {
+            /**
+             * Format: uuid
+             * @description Changes when the master replaces the answer.
+             */
+            id: string;
+            creator?: components["schemas"]["CreatorSummary"];
+            /** Format: int64 */
+            priceMinor: number;
+            /** @example RUB */
+            currency: string;
+            /**
+             * Format: date
+             * @description The date the master promises.
+             */
+            dueDate?: string;
+            text: string;
+            /** Format: date-time */
+            createdAt: string;
+            chosen: boolean;
+        };
+        BidPage: components["schemas"]["CursorPage"] & {
+            items: components["schemas"]["Bid"][];
+        };
+        /**
+         * @example {
+         *       "priceMinor": 1400000,
+         *       "dueDate": "2027-01-20",
+         *       "text": "I have made such a set before, the photos are in my works."
+         *     }
+         */
+        BidInput: {
+            /** Format: int64 */
+            priceMinor: number;
+            /** Format: date */
+            dueDate?: string;
+            text: string;
+        };
+        /**
+         * @example {
+         *       "bidId": "0192f1c6-bbbb-7000-8000-00000000000b"
+         *     }
+         */
+        ChooseBidInput: {
+            /** Format: uuid */
+            bidId: string;
+        };
+        /**
+         * @example {
+         *       "withBids": 1
+         *     }
+         */
+        TenderCounters: {
+            /** Format: int32 */
+            withBids: number;
         };
         /**
          * @example {
@@ -4947,6 +5338,8 @@ export interface components {
         ConversationId: string;
         /** @description Order id. */
         OrderId: string;
+        /** @description Id of a request of the board. */
+        TenderId: string;
         /** @description First day of the period (inclusive); defaults to the first day of the month three months before `to`. */
         MetricsFrom: string;
         /** @description Last day of the period (inclusive); defaults to today. */
@@ -9277,6 +9670,464 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["OrderState"];
+        };
+    };
+    listTenders: {
+        parameters: {
+            query?: {
+                /** @description Only the requests of this category. */
+                categoryId?: string;
+                /** @description Only the requests of this city and those that fit any city. */
+                cityId?: string;
+                /** @description Opaque cursor from `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenderPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createTender: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenderInput"];
+            };
+        };
+        responses: {
+            /** @description The request is on the board. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tender"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listMyTenders: {
+        parameters: {
+            query?: {
+                /** @description Which requests to list. */
+                state?: components["schemas"]["TenderListState"];
+                /** @description Opaque cursor from `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenderPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    listAnsweredTenders: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenderPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getTenderCounters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counters. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenderCounters"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getTender: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Id of a request of the board. */
+                id: components["parameters"]["TenderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tender"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    closeTender: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Id of a request of the board. */
+                id: components["parameters"]["TenderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request is closed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tender"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The request is not open any more. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Tender state",
+                     *       "status": 409,
+                     *       "code": "TENDER_STATE"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    placeBid: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Id of a request of the board. */
+                id: components["parameters"]["TenderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BidInput"];
+            };
+        };
+        responses: {
+            /** @description The answer waits for the buyer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tender"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The request is not open any more. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Tender state",
+                     *       "status": 409,
+                     *       "code": "TENDER_STATE"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description The request is the caller's own. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Own target",
+                     *       "status": 422,
+                     *       "code": "OWN_TARGET"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    withdrawBid: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Id of a request of the board. */
+                id: components["parameters"]["TenderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer is gone. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The request is not open any more. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Tender state",
+                     *       "status": 409,
+                     *       "code": "TENDER_STATE"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    listTenderBids: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description Id of a request of the board. */
+                id: components["parameters"]["TenderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of answers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BidPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    chooseBid: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Id of a request of the board. */
+                id: components["parameters"]["TenderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseBidInput"];
+            };
+        };
+        responses: {
+            /** @description The master is chosen. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tender"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The answer or the request is not what it was. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Bid gone",
+                     *       "status": 409,
+                     *       "code": "BID_GONE"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    removeTender: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Id of a request of the board. */
+                id: components["parameters"]["TenderId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description The request is removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tender"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The request has led to an order or is removed already. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Tender state",
+                     *       "status": 409,
+                     *       "code": "TENDER_STATE"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     countView: {

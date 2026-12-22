@@ -30,6 +30,7 @@ const DESCRIPTIONS: Record<ComplaintTargetKind, string> = {
   LISTING: "Что не так с этой позицией?",
   POST: "Что не так с этим постом?",
   CONVERSATION: "Что не так в этой переписке? Сообщения администраторы не читают — опишите, что случилось.",
+  TENDER: "Что не так с этой заявкой?",
 }
 
 function ComplaintForm({ targetKind, targetId, onDone }: { targetKind: ComplaintTargetKind; targetId: string; onDone(): void }) {
