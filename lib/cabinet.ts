@@ -12,6 +12,36 @@ export type CreatorProfileInput = Schemas["CreatorProfileInput"]
 export type ListingInput = Schemas["ListingInput"]
 export type PortfolioItemInput = Schemas["PortfolioItemInput"]
 
+type Category = Schemas["Category"]
+type CategoryRef = Schemas["CategoryRef"]
+
+/** The category, the subcategory and the options that something of the showcase has already. */
+export interface OwnCategory {
+  category?: CategoryRef
+  subcategory?: CategoryRef
+  features?: MyListing["features"]
+}
+
+/**
+ * The categories to choose from in the form of what has `own`: the administrator may have hidden its category or subcategory since
+ * (ADR 0044), and it stays valid there, so it is put back at the end of its list. A hidden category comes with the options it has.
+ */
+export function withOwnCategory(categories: Category[], own: OwnCategory | undefined): Category[] {
+  const { category, subcategory, features = [] } = own ?? {}
+  if (!category || categories.length === 0) return categories
+  const known = categories.some((candidate) => candidate.id === category.id)
+  const hidden: Category = {
+    ...category,
+    children: [],
+    features: features.map((feature) => ({ ...feature, kind: "MANY", listingTypes: [] })),
+  }
+  return (known ? categories : [...categories, hidden]).map((candidate) =>
+    candidate.id !== category.id || !subcategory || candidate.children.some((child) => child.id === subcategory.id)
+      ? candidate
+      : { ...candidate, children: [...candidate.children, subcategory] },
+  )
+}
+
 export const SHOWCASE_STATUS_LABELS: Record<ShowcaseStatus, string> = {
   DRAFT: "Черновик",
   PENDING_REVIEW: "На проверке",

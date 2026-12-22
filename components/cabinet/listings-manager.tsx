@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf, fieldTextOf } from "@/lib/api/errors"
-import type { MyListing } from "@/lib/cabinet"
+import { type MyListing, withOwnCategory } from "@/lib/cabinet"
 import { EMPTY_LISTING, type ListingValues, listingRequest, listingSchema, listingValuesOf } from "@/lib/cabinet-schemas"
 import { refreshCabinet, useCategories, useMyListings } from "@/lib/cabinet-hooks"
 import { type City, LISTING_TYPES, LISTING_TYPE_LABELS } from "@/lib/catalog"
@@ -38,7 +38,7 @@ const FIELD_NAMES = {
 
 /** The form of one listing, to create or to change. The type is chosen once: the API does not let it change afterwards. */
 function ListingForm({ listing, onSaved }: { listing: MyListing | null; onSaved(): void }) {
-  const categories = useCategories()
+  const categories = withOwnCategory(useCategories(), listing ?? undefined)
   const [failure, setFailure] = useState<string | null>(null)
   const [city, setCity] = useState<City | null>(listing?.city ?? null)
   const {

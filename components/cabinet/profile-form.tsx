@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
-import type { MyCreatorProfile } from "@/lib/cabinet"
+import { type MyCreatorProfile, withOwnCategory } from "@/lib/cabinet"
 import type { City } from "@/lib/catalog"
 import { type ProfileValues, profileRequest, profileSchema, profileValuesOf } from "@/lib/cabinet-schemas"
 import { refreshCabinet, useCategories, useMyProfile } from "@/lib/cabinet-hooks"
@@ -63,7 +63,7 @@ function Avatar({
 }
 
 function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
-  const categories = useCategories()
+  const categories = withOwnCategory(useCategories(), profile)
   const { change } = useMyProfile()
   const [note, setNote] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)

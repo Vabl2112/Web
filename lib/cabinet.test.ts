@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canSubmit, countedForMinimum, minorOfRubles, rublesOfMinor, showcaseStepsOf, tagsOfText, textOfTags, wasPublished } from "./cabinet"
+import { canSubmit, countedForMinimum, minorOfRubles, rublesOfMinor, showcaseStepsOf, tagsOfText, textOfTags, wasPublished, withOwnCategory } from "./cabinet"
 
 describe("minorOfRubles", () => {
   it("turns rubles into kopecks", () => {
@@ -109,5 +109,33 @@ describe("wasPublished", () => {
     expect(wasPublished({ status: "DRAFT" })).toBe(false)
     expect(wasPublished({ status: "PENDING_REVIEW" })).toBe(false)
     expect(wasPublished({ status: "REJECTED" })).toBe(false)
+  })
+})
+
+describe("withOwnCategory", () => {
+  const child = { id: "c1", slug: "c1", name: "Реализм" }
+  const offered = [{ id: "a", slug: "a", name: "Тату", children: [child], features: [] }]
+  const ref = (id: string) => ({ id, slug: id, name: id })
+
+  it("changes nothing for a thing without a category or with an offered one", () => {
+    expect(withOwnCategory(offered, undefined)).toEqual(offered)
+    expect(withOwnCategory(offered, { category: ref("a"), subcategory: child })).toEqual(offered)
+  })
+
+  it("waits for the list: no form is shown with the hidden category alone", () => {
+    expect(withOwnCategory([], { category: ref("b") })).toEqual([])
+  })
+
+  it("puts a hidden category back with its subcategory and the options of the listing", () => {
+    const features = [{ id: "f", name: "Размер", options: [{ id: "o", name: "Большой" }] }]
+    const result = withOwnCategory(offered, { category: ref("b"), subcategory: ref("b1"), features })
+    expect(result.map((category) => category.id)).toEqual(["a", "b"])
+    expect(result[1]?.children).toEqual([ref("b1")])
+    expect(result[1]?.features).toEqual([{ ...features[0], kind: "MANY", listingTypes: [] }])
+  })
+
+  it("puts a hidden subcategory back into an offered category", () => {
+    const result = withOwnCategory(offered, { category: ref("a"), subcategory: ref("c2") })
+    expect(result[0]?.children.map((entry) => entry.id)).toEqual(["c1", "c2"])
   })
 })

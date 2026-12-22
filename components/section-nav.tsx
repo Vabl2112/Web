@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { type ReactNode, useEffect, useRef } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { cn } from "@/lib/utils"
@@ -34,10 +34,19 @@ interface SectionNavProps {
 
 /**
  * The tabs of a part of the site (the cabinet, the administration) as underlined links with the current one marked. Filters are pills
- * (`Chip`), sections are tabs. On a narrow screen the row scrolls sideways instead of breaking into lines.
+ * (`Chip`), sections are tabs. On a narrow screen the row scrolls sideways instead of breaking into lines, and the current tab is brought
+ * into its middle, so a section from the end of the row does not open with its tab out of sight.
  */
 export function SectionNav({ label, items, children, tail = [] }: SectionNavProps) {
   const pathname = usePathname()
+  const row = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const current = row.current?.querySelector('[aria-current="page"]')
+    if (!row.current || !current) return
+    const outer = row.current.getBoundingClientRect()
+    const inner = current.getBoundingClientRect()
+    row.current.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2
+  }, [pathname])
   const link = (item: SectionNavItem) => {
     const active = item.exact ? pathname === item.href : pathname.startsWith(item.href)
     return (
@@ -51,7 +60,7 @@ export function SectionNav({ label, items, children, tail = [] }: SectionNavProp
   }
   return (
     <div className="border-b border-border">
-      <nav aria-label={label} className="-mb-px flex gap-1 overflow-x-auto">
+      <nav ref={row} aria-label={label} className="-mb-px flex gap-1 overflow-x-auto">
         {items.map(link)}
         {children}
         {tail.map(link)}

@@ -1464,6 +1464,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the tree of categories, hidden ones included
+         * @description The tree the administrator keeps (ADR 0044), in the order of display.
+         */
+        get: operations["getAdminCategories"];
+        put?: never;
+        /**
+         * Add a category or a subcategory
+         * @description It comes last among its siblings. With `parentId` it is a subcategory of that top category; an unknown one or a subcategory is `404`. A name taken among the siblings (any case) is `400` with `NAME_TAKEN`. Written to the audit log.
+         */
+        post: operations["createCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Rename, move, hide or show a category or a subcategory
+         * @description A hidden one is no longer offered or filtered by, its subcategories go with it, but it stays on the showcases, listings and works that have it, and those can still be saved with it. Written to the audit log.
+         */
+        put: operations["updateCategory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/categories/{id}/features": {
         parameters: {
             query?: never;
@@ -2457,6 +2501,57 @@ export interface components {
             optionId: string;
             /** Format: int32 */
             count: number;
+        };
+        AdminSubcategory: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int32 */
+            position: number;
+            hidden: boolean;
+        };
+        /** @description A category as the administrator keeps it, hidden subcategories included. */
+        AdminCategory: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: int32
+             * @description The place among the siblings, the smallest first.
+             */
+            position: number;
+            /** @description No longer offered, but still on what already uses it. */
+            hidden: boolean;
+            children: components["schemas"]["AdminSubcategory"][];
+        };
+        AdminCategoryList: {
+            items: components["schemas"]["AdminCategory"][];
+        };
+        /**
+         * @example {
+         *       "name": "Каллиграфия"
+         *     }
+         */
+        CategoryInput: {
+            name: string;
+            /**
+             * Format: uuid
+             * @description The top category of a new subcategory; omitted for a top category.
+             */
+            parentId?: string;
+        };
+        /**
+         * @example {
+         *       "name": "Каллиграфия и леттеринг",
+         *       "position": 130,
+         *       "hidden": false
+         *     }
+         */
+        CategoryUpdate: {
+            name: string;
+            /** Format: int32 */
+            position: number;
+            hidden: boolean;
         };
         AdminFeatureOption: {
             /** Format: uuid */
@@ -7644,6 +7739,93 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getAdminCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The categories with their subcategories. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCategoryList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryInput"];
+            };
+        };
+        responses: {
+            /** @description The category, without subcategories yet. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCategory"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    updateCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Category or subcategory id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryUpdate"];
+            };
+        };
+        responses: {
+            /** @description The category as it is now; a subcategory has no `children` in it. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCategory"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     createCategoryFeature: {

@@ -2785,6 +2785,90 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/admin/categories:
+    get:
+      tags: [catalog]
+      operationId: getAdminCategories
+      summary: Get the tree of categories, hidden ones included
+      description: The tree the administrator keeps (ADR 0044), in the order of display.
+      x-egg-auth: admin
+      responses:
+        '200':
+          description: The categories with their subcategories.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      tags: [catalog]
+      operationId: createCategory
+      summary: Add a category or a subcategory
+      description: It comes last among its siblings. With `parentId` it is a subcategory of that top category; an unknown one or a subcategory is `404`. A name taken among the siblings (any case) is `400` with `NAME_TAKEN`. Written to the audit log.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryInput'
+      responses:
+        '201':
+          description: The category, without subcategories yet.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategory'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/categories/{id}:
+    put:
+      tags: [catalog]
+      operationId: updateCategory
+      summary: Rename, move, hide or show a category or a subcategory
+      description: A hidden one is no longer offered or filtered by, its subcategories go with it, but it stays on the showcases, listings and works that have it, and those can still be saved with it. Written to the audit log.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - name: id
+          in: path
+          required: true
+          description: Category or subcategory id.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryUpdate'
+      responses:
+        '200':
+          description: The category as it is now; a subcategory has no `children` in it.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategory'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/admin/categories/{id}/features:
     post:
       tags: [catalog]
@@ -4849,6 +4933,82 @@ components:
           type: integer
           format: int32
           minimum: 0
+    AdminSubcategory:
+      type: object
+      required: [id, name, position, hidden]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        position:
+          type: integer
+          format: int32
+        hidden:
+          type: boolean
+    AdminCategory:
+      type: object
+      description: A category as the administrator keeps it, hidden subcategories included.
+      required: [id, name, position, hidden, children]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        position:
+          type: integer
+          format: int32
+          description: The place among the siblings, the smallest first.
+        hidden:
+          type: boolean
+          description: No longer offered, but still on what already uses it.
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSubcategory'
+    AdminCategoryList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminCategory'
+    CategoryInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        parentId:
+          type: string
+          format: uuid
+          description: The top category of a new subcategory; omitted for a top category.
+      example:
+        name: Каллиграфия
+    CategoryUpdate:
+      type: object
+      required: [name, position, hidden]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        position:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 1000000
+        hidden:
+          type: boolean
+      example:
+        name: Каллиграфия и леттеринг
+        position: 130
+        hidden: false
     AdminFeatureOption:
       type: object
       required: [id, name, position, archived]
