@@ -1,0 +1,165 @@
+"use client"
+
+import { type FormEvent, useState } from "react"
+import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Pencil, Plus } from "lucide-react"
+import { CategoryFeatures, SmallButton, askName, useChange } from "@/components/admin/category-features"
+import { NoAccess } from "@/components/admin/no-access"
+import { FormAlert } from "@/components/auth/form-alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { ADMIN_PREFIX } from "@/lib/admin-hooks"
+import { unwrap } from "@/lib/api/answers"
+import { api } from "@/lib/api/client"
+import { fieldTextOf } from "@/lib/api/errors"
+import { useGet } from "@/lib/api/hooks"
+import type { components } from "@/lib/api/schema"
+import { pluralRu } from "@/lib/format"
+import { cn } from "@/lib/utils"
+
+type AdminCategory = components["schemas"]["AdminCategory"]
+/** A category or a subcategory: they are renamed, moved and hidden in the same way. */
+type Node = components["schemas"]["AdminSubcategory"]
+
+const MAX_NAME = 80
+const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
+
+const putCategory = (node: Node, change: Partial<Pick<Node, "name" | "position" | "hidden">>) =>
+  unwrap(
+    api.PUT("/v1/admin/categories/{id}", {
+      params: { path: { id: node.id } },
+      body: { name: change.name ?? node.name, position: change.position ?? node.position, hidden: change.hidden ?? node.hidden },
+    }),
+  )
+
+interface NodeActionsProps {
+  node: Node
+  up?: Node
+  down?: Node
+  change: ReturnType<typeof useChange>
+}
+
+/** Up, down, rename, hide: what the administrator does with one name of the tree. */
+function NodeActions({ node, up, down, change: { busy, run } }: NodeActionsProps) {
+  const swapWith = (other: Node) =>
+    run(async () => {
+      await putCategory(node, { position: other.position })
+      await putCategory(other, { position: node.position })
+    })
+  return (
+    <div className="ml-auto flex items-center">
+      <SmallButton label="Выше" disabled={busy || !up} onClick={() => up && void swapWith(up)}>
+        <ArrowUp aria-hidden className="size-4" />
+      </SmallButton>
+      <SmallButton label="Ниже" disabled={busy || !down} onClick={() => down && void swapWith(down)}>
+        <ArrowDown aria-hidden className="size-4" />
+      </SmallButton>
+      <SmallButton
+        label="Переименовать"
+        disabled={busy}
+        onClick={() => {
+          const name = askName(node.name)
+          if (name) void run(() => putCategory(node, { name }))
+        }}
+      >
+        <Pencil aria-hidden className="size-4" />
+      </SmallButton>
+      <SmallButton label={node.hidden ? "Показать" : "Скрыть"} disabled={busy} onClick={() => void run(() => putCategory(node, { hidden: !node.hidden }))}>
+        {node.hidden ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
+      </SmallButton>
+    </div>
+  )
+}
+
+/** The form of a new category, or of a new subcategory of `parent`. */
+function AddCategory({ parent }: { parent?: AdminCategory }) {
+  const [name, setName] = useState("")
+  const { failure, busy, run } = useChange()
+  const label = parent ? `Новая подкатегория: ${parent.name}` : "Новая категория"
+  const add = async (event: FormEvent) => {
+    event.preventDefault()
+    if (name.trim() === "") return
+    const done = await run(() =>
+      unwrap(api.POST("/v1/admin/categories", { body: { name: name.trim(), ...(parent ? { parentId: parent.id } : {}) } })),
+    )
+    if (done) setName("")
+  }
+  return (
+    <form onSubmit={add} aria-label={label} className="flex flex-col gap-1">
+      <div className="flex max-w-md gap-2">
+        <Input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={MAX_NAME}
+          placeholder={parent ? "Новая подкатегория" : "Новая категория"}
+          aria-label={label}
+          className="h-9"
+        />
+        <Button type="submit" size="sm" variant="outline" className="h-9" disabled={busy}>
+          <Plus aria-hidden className="size-4" />
+          Добавить
+        </Button>
+      </div>
+      {failure ? <p className="text-sm text-destructive">{failure}</p> : null}
+    </form>
+  )
+}
+
+function CategoryCard({ category, up, down }: { category: AdminCategory; up?: Node; down?: Node }) {
+  const change = useChange()
+  const shown = category.children.filter((child) => !child.hidden).length
+  return (
+    <details className={cn("group rounded-2xl border border-border bg-card", category.hidden && "bg-muted/40")}>
+      <summary className="flex cursor-pointer list-none items-center gap-2 p-4 [&::-webkit-details-marker]:hidden">
+        <span className={cn("min-w-0 text-lg font-semibold break-words", category.hidden && "text-muted-foreground")}>{category.name}</span>
+        {category.hidden ? <Badge variant="outline">скрыта</Badge> : null}
+        <span className="ml-auto shrink-0 text-sm text-muted-foreground">
+          {shown === 0 ? "без подкатегорий" : `${shown} ${pluralRu(shown, ["подкатегория", "подкатегории", "подкатегорий"])}`}
+        </span>
+        <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+      </summary>
+      <div className="flex flex-col gap-6 border-t border-border p-4">
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          {category.hidden ? "Категорию нельзя выбрать. Там, где она уже стоит, она остаётся." : "Место, название и видимость категории"}
+          <NodeActions node={category} up={up} down={down} change={change} />
+        </div>
+        {change.failure ? <FormAlert message={change.failure} /> : null}
+        <section className="flex flex-col gap-3" aria-label={`Подкатегории: ${category.name}`}>
+          <h2 className="font-semibold">Подкатегории</h2>
+          {category.children.length > 0 ? (
+            <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
+              {category.children.map((child, index) => (
+                <li key={child.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
+                  <span className={cn(child.hidden && "text-muted-foreground")}>{child.name}</span>
+                  {child.hidden ? <Badge variant="outline">скрыта</Badge> : null}
+                  <NodeActions node={child} up={category.children[index - 1]} down={category.children[index + 1]} change={change} />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          <AddCategory parent={category} />
+        </section>
+        {category.hidden ? null : <CategoryFeatures categoryId={category.id} categoryName={category.name} />}
+      </div>
+    </details>
+  )
+}
+
+/**
+ * The tree of categories the administrator keeps (ADR 0044), each with its subcategories and features. Nothing is deleted: a hidden
+ * category is no longer offered, but stays on the showcases, listings and works that have it.
+ */
+export function CategoryTree() {
+  const { data, error } = useGet(`${ADMIN_PREFIX}categories`, () => api.GET("/v1/admin/categories"), QUIET)
+  if (error?.status === 403) return <NoAccess />
+  if (error) return <FormAlert message={fieldTextOf(error)} />
+  if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
+  return (
+    <div className="flex flex-col gap-4">
+      {data.items.map((category, index) => (
+        <CategoryCard key={category.id} category={category} up={data.items[index - 1]} down={data.items[index + 1]} />
+      ))}
+      <AddCategory />
+    </div>
+  )
+}

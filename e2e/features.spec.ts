@@ -48,7 +48,7 @@ test("a master chooses a feature of a listing in the cabinet, and a buyer finds 
 test("the administrator adds a feature and an option and sends the feature to the archive", async ({ page }) => {
   const name = `Проба ${Date.now()}`
   await signIn(page, ADMIN, "/admin/categories")
-  await expect(page.getByRole("heading", { name: "Характеристики категорий", level: 1 })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Категории", level: 1 })).toBeVisible()
 
   const other = page.locator("details").filter({ hasText: "Другое" })
   await other.locator("summary").click()
@@ -68,4 +68,43 @@ test("the administrator adds a feature and an option and sends the feature to th
 
   await card.getByRole("button", { name: "В архив" }).first().click()
   await expect(card.getByText("в архиве").first()).toBeVisible()
+})
+
+test("the administrator adds a category, and a hidden one stays with the master who has it (ADR 0044)", async ({ page, browser }) => {
+  const name = `Каллиграфия ${Date.now()}`
+  await signIn(page, ADMIN, "/admin/categories")
+  const form = page.getByRole("form", { name: "Новая категория", exact: true })
+  // The same name in any case is refused.
+  await form.getByRole("textbox").fill("тату")
+  await form.getByRole("button", { name: "Добавить" }).click()
+  await expect(form.getByText("Такое название уже есть.")).toBeVisible()
+  await form.getByRole("textbox").fill(name)
+  await form.getByRole("button", { name: "Добавить" }).click()
+
+  const card = page.locator("details").filter({ hasText: name })
+  await card.locator("summary").click()
+  await card.getByRole("textbox", { name: `Новая подкатегория: ${name}` }).fill("Вывески")
+  await card.getByRole("form", { name: `Новая подкатегория: ${name}` }).getByRole("button", { name: "Добавить" }).click()
+  await expect(card.getByRole("region", { name: `Подкатегории: ${name}` }).getByRole("listitem")).toContainText("Вывески")
+
+  // A master chooses it, then the administrator hides it.
+  const creator = await prepareCreator("category")
+  const mine = await (await browser.newContext()).newPage()
+  await signIn(mine, creator.person, "/cabinet/profile")
+  await mine.getByLabel("Категория").selectOption({ label: name })
+  await mine.getByRole("button", { name: "Сохранить" }).click()
+  await expect(mine.getByText("Сохранено.")).toBeVisible()
+  await card.getByRole("button", { name: "Скрыть" }).first().click()
+  await expect(card.locator("summary").getByText("скрыта")).toBeVisible()
+
+  // The form of the master still has it and saves; the others are not offered it.
+  await mine.reload()
+  await expect(mine.getByLabel("Категория").locator("option:checked")).toHaveText(name)
+  await mine.getByLabel("О себе").fill("Пишу вывески кистью.")
+  await mine.getByRole("button", { name: "Сохранить" }).click()
+  await expect(mine.getByText("Сохранено.")).toBeVisible()
+  const categories = await creator.api.ok<{ items: { name: string }[] }>(creator.api.get("/categories"))
+  expect(categories.items.map((category) => category.name)).not.toContain(name)
+  await mine.context().close()
+  await creator.api.dispose()
 })

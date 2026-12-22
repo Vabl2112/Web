@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
-import type { MyPortfolioItem } from "@/lib/cabinet"
+import { type MyPortfolioItem, type OwnCategory, withOwnCategory } from "@/lib/cabinet"
 import { refreshCabinet, useCategories } from "@/lib/cabinet-hooks"
 import { type PortfolioValues, portfolioFields, portfolioSchema, portfolioValuesOf } from "@/lib/cabinet-schemas"
 import { applyFieldErrors } from "@/lib/form-errors"
@@ -21,8 +21,8 @@ export const WORK_FIELD_ERRORS = { categoryId: "categoryId", subcategoryId: "sub
 
 /** The category, the subcategory (only when the chosen category has some) and the title of a work: a new one and a change use the same. */
 /** The fields of a work; `withTitle: false` leaves the title out for several works added at once, each gets its own later. */
-export function WorkFields({ form, withTitle = true }: { form: UseFormReturn<PortfolioValues>; withTitle?: boolean }) {
-  const categories = useCategories()
+export function WorkFields({ form, own, withTitle = true }: { form: UseFormReturn<PortfolioValues>; own?: OwnCategory; withTitle?: boolean }) {
+  const categories = withOwnCategory(useCategories(), own)
   const {
     register,
     control,
@@ -82,7 +82,7 @@ function EditWorkForm({ item, onDone }: { item: MyPortfolioItem; onDone(): void 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-4">
       {failure ? <FormAlert message={failure} /> : null}
-      <WorkFields form={form} />
+      <WorkFields form={form} own={item} />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onDone}>
           Отмена

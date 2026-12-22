@@ -2,8 +2,6 @@
 
 import { type FormEvent, useState } from "react"
 import { ArrowDown, ArrowUp, Archive, ArchiveRestore, Pencil, Plus } from "lucide-react"
-import { mutate } from "swr"
-import { NoAccess } from "@/components/admin/no-access"
 import { FormAlert } from "@/components/auth/form-alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -12,7 +10,7 @@ import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { fieldTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
-import { ADMIN_PREFIX } from "@/lib/admin-hooks"
+import { ADMIN_PREFIX, refreshAdmin } from "@/lib/admin-hooks"
 import type { components } from "@/lib/api/schema"
 import { LISTING_TYPES, type ListingType } from "@/lib/catalog"
 import { cn } from "@/lib/utils"
@@ -27,8 +25,8 @@ const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
 const KIND_LABELS: Record<FeatureKind, string> = { ONE: "один вариант", MANY: "несколько вариантов" }
 const TYPE_LABELS: Record<ListingType, string> = { SERVICE: "Услуги", READY_PRODUCT: "Готовые товары", MADE_TO_ORDER: "На заказ" }
 
-/** Runs a change of the list and reads it again; the failure is given back as words for the person. */
-function useChange() {
+/** Runs a change of the categories or their features and reads them again; the failure is given back as words for the person. */
+export function useChange() {
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const run = async (change: () => Promise<unknown>) => {
@@ -36,7 +34,7 @@ function useChange() {
     setFailure(null)
     try {
       await change()
-      await mutate(KEY)
+      await refreshAdmin()
       return true
     } catch (error) {
       setFailure(fieldTextOf(error))
@@ -68,12 +66,12 @@ const putOption = (option: AdminFeatureOption, change: Parameters<typeof optionB
   unwrap(api.PUT("/v1/admin/feature-options/{id}", { params: { path: { id: option.id } }, body: optionBody(option, change) }))
 
 /** A new name asked in the dialog of the browser; nothing when the person cancels or leaves it as it was. */
-function askName(current: string): string | null {
+export function askName(current: string): string | null {
   const name = window.prompt("Новое название", current)?.trim()
   return name && name !== current ? name : null
 }
 
-function SmallButton({ label, onClick, disabled, children }: { label: string; onClick(): void; disabled?: boolean; children: React.ReactNode }) {
+export function SmallButton({ label, onClick, disabled, children }: { label: string; onClick(): void; disabled?: boolean; children: React.ReactNode }) {
   return (
     <Button type="button" variant="ghost" size="icon" className="size-7" aria-label={label} title={label} onClick={onClick} disabled={disabled}>
       {children}
@@ -248,36 +246,26 @@ function AddFeature({ categoryId, categoryName }: { categoryId: string; category
 }
 
 /**
- * The list of features the administrator keeps (ADR 0023): per top category its features and their options, archived ones too (struck
- * out). Nothing is deleted: an archived feature or option is no longer offered, but stays on the listings that have it.
+ * The features of one category the administrator keeps (ADR 0023) and their options, archived ones too (struck out). Nothing is deleted:
+ * an archived feature or option is no longer offered, but stays on the listings that have it.
  */
-export function CategoryFeaturesAdmin() {
+export function CategoryFeatures({ categoryId, categoryName }: { categoryId: string; categoryName: string }) {
   const { data, error } = useGet(KEY, () => api.GET("/v1/admin/category-features"), QUIET)
-  if (error?.status === 403) return <NoAccess />
-  if (error) return <FormAlert message={fieldTextOf(error)} />
-  if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
+  const category = data?.items.find((candidate) => candidate.id === categoryId)
+  const features = [...(category?.features ?? [])].sort((a, b) => a.position - b.position)
   return (
-    <div className="flex flex-col gap-4">
-      {data.items.map((category) => {
-        const features = [...category.features].sort((a, b) => a.position - b.position)
-        const active = features.filter((feature) => !feature.archived).length
-        return (
-          <details key={category.id} className="group rounded-2xl border border-border bg-card">
-            <summary className="flex cursor-pointer list-none items-center justify-between gap-2 p-4 [&::-webkit-details-marker]:hidden">
-              <span className="text-lg font-semibold">{category.name}</span>
-              <span className="text-sm text-muted-foreground">{active === 0 ? "без характеристик" : `характеристик: ${active}`}</span>
-            </summary>
-            <div className="flex flex-col gap-3 border-t border-border p-4">
-              <ul className="flex flex-col gap-3">
-                {features.map((feature, index) => (
-                  <FeatureCard key={feature.id} feature={feature} neighbours={{ up: features[index - 1], down: features[index + 1] }} />
-                ))}
-              </ul>
-              <AddFeature categoryId={category.id} categoryName={category.name} />
-            </div>
-          </details>
-        )
-      })}
-    </div>
+    <section className="flex flex-col gap-3" aria-label={`Характеристики: ${categoryName}`}>
+      <h2 className="font-semibold">Характеристики позиций</h2>
+      {error ? <FormAlert message={fieldTextOf(error)} /> : null}
+      {!data && !error ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
+      {features.length > 0 ? (
+        <ul className="flex flex-col gap-3">
+          {features.map((feature, index) => (
+            <FeatureCard key={feature.id} feature={feature} neighbours={{ up: features[index - 1], down: features[index + 1] }} />
+          ))}
+        </ul>
+      ) : null}
+      <AddFeature categoryId={categoryId} categoryName={categoryName} />
+    </section>
   )
 }
