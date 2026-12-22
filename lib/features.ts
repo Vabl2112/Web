@@ -1,5 +1,6 @@
 "use client"
 
+import { useSWRConfig } from "swr"
 import { api } from "@/lib/api/client"
 import { useGet } from "@/lib/api/hooks"
 import type { components } from "@/lib/api/schema"
@@ -9,11 +10,19 @@ export type Features = components["schemas"]["Features"]
 /** While the answer has not come (or failed) every feature counts as off, so no page shows a part that the backend may refuse with `404`. */
 const OFF: Features = { messaging: false, siteFeedback: false, orders: false }
 
+const KEY = "features"
+
 /** The feature flags of the deployed backend (`GET /v1/meta/client-versions`), read once and shared by every component. */
 export function useFeatures(): Features {
-  const { data } = useGet("features", () => api.GET("/v1/meta/client-versions"), {
+  const { data } = useGet(KEY, () => api.GET("/v1/meta/client-versions"), {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
   })
   return data?.features ?? OFF
+}
+
+/** Reads the features again after an administrator has switched one (ADR 0045), for the header and the menus of the open page. */
+export function useRefreshFeatures() {
+  const { mutate } = useSWRConfig()
+  return () => mutate(KEY)
 }
