@@ -1,14 +1,17 @@
 import Link from "next/link"
 import { ModerationReview } from "@/components/admin/moderation-review"
+import { knownQueue, parseQueueState, queueHref } from "@/lib/moderation"
+import { firstOf, type SearchParams } from "@/lib/search-params"
 
-export default async function ModerationReviewPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ModerationReviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params
+  const state = firstOf((await searchParams).state)
   return (
     <>
-      <Link href="/admin/moderation" className="w-fit text-sm text-muted-foreground underline underline-offset-4">
+      <Link href={queueHref(parseQueueState(state))} className="w-fit text-sm text-muted-foreground underline underline-offset-4">
         ← К очередям
       </Link>
-      <ModerationReview creatorId={id} />
+      <ModerationReview key={id} creatorId={id} queue={knownQueue(state)} />
     </>
   )
 }

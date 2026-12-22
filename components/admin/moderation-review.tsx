@@ -2,6 +2,9 @@
 
 import { useState } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { ChevronDown } from "lucide-react"
+import { useDecisionNotice } from "@/components/admin/decision-notice"
 import { NoAccess } from "@/components/admin/no-access"
 import { ReasonDialog } from "@/components/admin/reason-dialog"
 import { FormAlert } from "@/components/auth/form-alert"
@@ -10,6 +13,7 @@ import { CreatorProfileHeader } from "@/components/catalog/creator-profile-heade
 import { EggImage } from "@/components/egg-image"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { VerifiedBadge } from "@/components/catalog/verified-badge"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
@@ -19,7 +23,18 @@ import { creatorKey, refreshAdmin } from "@/lib/admin-hooks"
 import { type ReviewStatus, SUSPENSION_LABELS } from "@/lib/cabinet"
 import { LISTING_TYPE_LABELS } from "@/lib/catalog"
 import { formatListingPrice } from "@/lib/format"
-import { type AdminCreatorView, type ContentRef, canDecide, pendingRefsOf, previewOf } from "@/lib/moderation"
+import {
+  type AdminCreatorView,
+  type ContentRef,
+  type ModerationQueueState,
+  mainDecisionOf,
+  nextInQueue,
+  pendingRefsOf,
+  previewOf,
+  queueHref,
+  queueOf,
+  reviewHref,
+} from "@/lib/moderation"
 
 type Dialog = { kind: "reject" } | { kind: "suspend" } | { kind: "suspend-user" } | { kind: "reject-content"; ref: ContentRef }
 
@@ -192,15 +207,78 @@ function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: Cont
   )
 }
 
-function Review({ view }: { view: AdminCreatorView }) {
+/** The showcase to go on with after the one decided; the queue itself when nothing else waits in it or it cannot be read. */
+async function pageAfter(queue: ModerationQueueState, decidedId: string): Promise<{ path: string; href: string }> {
+  const page = await unwrap(api.GET("/v1/admin/moderation/queue", { params: { query: { state: queue, limit: 2 } } })).catch(() => null)
+  const next = page ? nextInQueue(page.items, decidedId) : undefined
+  return next ? { path: `/admin/moderation/${next.creatorId}`, href: reviewHref(next.creatorId, queue) } : { path: "/admin/moderation", href: queueHref(queue) }
+}
+
+interface MoreActionsProps {
+  view: AdminCreatorView
+  busy: boolean
+  act(decision: () => Promise<unknown>): void
+  ask(dialog: Dialog): void
+}
+
+/** What is not the decision on the showcase: the mark "Проверен" and the suspensions (ADR 0042). */
+function MoreActions({ view: { profile, owner }, busy, act, ask }: MoreActionsProps) {
+  const showcase = { params: { path: { id: profile.id } } }
+  const account = { params: { path: { id: owner.id } } }
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" disabled={busy}>
+          Ещё
+          <ChevronDown aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuItem onSelect={() => act(() => unwrap(api.PUT("/v1/admin/creators/{id}/verified", { ...showcase, body: { verified: !profile.verified } })))}>
+          {profile.verified ? "Снять отметку «Проверен»" : "Отметить как проверенного"}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        {profile.suspensionReasons.includes("ADMIN") ? (
+          <DropdownMenuItem onSelect={() => act(() => unwrap(api.POST("/v1/admin/creators/{id}/unsuspend", showcase)))}>
+            Снять приостановку витрины
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem variant="destructive" onSelect={() => ask({ kind: "suspend" })}>
+            Приостановить витрину…
+          </DropdownMenuItem>
+        )}
+        {owner.status === "SUSPENDED" ? (
+          <DropdownMenuItem onSelect={() => act(() => unwrap(api.POST("/v1/admin/users/{id}/unsuspend", account)))}>
+            Снять приостановку аккаунта
+          </DropdownMenuItem>
+        ) : (
+          <DropdownMenuItem variant="destructive" disabled={owner.status === "DELETED"} onSelect={() => ask({ kind: "suspend-user" })}>
+            Приостановить аккаунт…
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueueState }) {
   const { profile, owner } = view
   const id = profile.id
+  const name = profile.displayName ?? "Без названия"
+  const router = useRouter()
+  const leaveNotice = useDecisionNotice()
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
-  const pending = pendingRefsOf(view)
+  const main = mainDecisionOf(view)
   const path = { params: { path: { id } } }
-  const adminSuspended = profile.suspensionReasons.includes("ADMIN")
+
+  /** The decision on the whole showcase is made: opens the next one of the queue and says there what happened to this one. */
+  const goOn = async (text: string) => {
+    const next = await pageAfter(queue, id)
+    leaveNotice({ text, href: reviewHref(id, queue), shownAt: next.path })
+    router.push(next.href)
+  }
 
   /** Runs a decision that needs no reason; the page and the queues are read again after it. */
   const act = async (decision: () => Promise<unknown>) => {
@@ -216,11 +294,21 @@ function Review({ view }: { view: AdminCreatorView }) {
     }
   }
 
+  const approve = (text: string, decision: () => Promise<unknown>) =>
+    act(async () => {
+      await decision()
+      await goOn(text)
+    })
+
+  /** Without a list everything that waits is approved, and the edited text counts as seen. */
+  const approveAll = () => expectOk(api.POST("/v1/admin/creators/{id}/content/approve", path))
+
   const confirm = async (reason: string) => {
     if (dialog === null) return
     switch (dialog.kind) {
       case "reject":
         await unwrap(api.POST("/v1/admin/creators/{id}/reject", { ...path, body: { reason } }))
+        await goOn(`Витрина «${name}» отклонена.`)
         break
       case "suspend":
         await unwrap(api.POST("/v1/admin/creators/{id}/suspend", { ...path, body: { reason } }))
@@ -247,6 +335,7 @@ function Review({ view }: { view: AdminCreatorView }) {
       <section className="flex flex-col gap-3 rounded-xl border border-border p-4">
         <div className="flex flex-wrap items-center gap-3">
           <ShowcaseStatusBadge status={profile.status} />
+          {profile.verified ? <VerifiedBadge /> : null}
           {profile.changedSinceReview ? <Badge variant="outline">Текст изменён после проверки</Badge> : null}
           {profile.status === "PUBLISHED" ? (
             <Link href={`/creators/${id}`} className="text-sm underline underline-offset-4">
@@ -257,60 +346,33 @@ function Review({ view }: { view: AdminCreatorView }) {
         <p className="text-sm text-muted-foreground">
           Владелец: {owner.name}, {owner.email} ({ACCOUNT_STATUS_LABELS[owner.status]})
         </p>
-        <div className="flex flex-wrap items-center gap-3">
-          {profile.verified ? <VerifiedBadge /> : <span className="text-sm text-muted-foreground">Отметки «Проверен» нет.</span>}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={busy}
-            onClick={() => void act(() => unwrap(api.PUT("/v1/admin/creators/{id}/verified", { ...path, body: { verified: !profile.verified } })))}
-          >
-            {profile.verified ? "Снять отметку" : "Отметить как проверенного"}
-          </Button>
-        </div>
         {profile.suspensionReasons.map((reason) => (
           <FormAlert key={reason} tone="info" message={SUSPENSION_LABELS[reason]} />
         ))}
         {profile.rejectionReason ? <FormAlert tone="info" message={`Причина отказа: ${profile.rejectionReason}`} /> : null}
         {failure ? <FormAlert message={failure} /> : null}
-        <div className="flex flex-wrap gap-2">
-          {canDecide(profile.status) ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {main === "showcase" ? (
             <>
-              <Button disabled={busy} onClick={() => void act(() => unwrap(api.POST("/v1/admin/creators/{id}/approve", path)))}>
+              <Button disabled={busy} onClick={() => void approve(`Витрина «${name}» одобрена.`, () => unwrap(api.POST("/v1/admin/creators/{id}/approve", path)))}>
                 Одобрить витрину
               </Button>
-              <Button variant="outline" disabled={busy} onClick={() => setDialog({ kind: "reject" })}>
+              <Button variant="destructive" disabled={busy} onClick={() => setDialog({ kind: "reject" })}>
                 Отклонить…
               </Button>
             </>
           ) : null}
-          {pending.length > 0 ? (
-            <Button variant="outline" disabled={busy} onClick={() => void act(() => expectOk(api.POST("/v1/admin/creators/{id}/content/approve", path)))}>
-              Одобрить всё ожидающее ({pending.length})
+          {main === "content" ? (
+            <Button disabled={busy} onClick={() => void approve(`Материалы витрины «${name}» одобрены.`, approveAll)}>
+              Одобрить всё ожидающее ({pendingRefsOf(view).length})
             </Button>
           ) : null}
-          {adminSuspended ? (
-            <Button variant="outline" disabled={busy} onClick={() => void act(() => unwrap(api.POST("/v1/admin/creators/{id}/unsuspend", path)))}>
-              Снять приостановку витрины
+          {main === "text" ? (
+            <Button disabled={busy} onClick={() => void approve(`Текст витрины «${name}» проверен.`, approveAll)}>
+              Текст в порядке
             </Button>
-          ) : (
-            <Button variant="ghost" disabled={busy} onClick={() => setDialog({ kind: "suspend" })}>
-              Приостановить витрину…
-            </Button>
-          )}
-          {owner.status === "SUSPENDED" ? (
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onClick={() => void act(() => unwrap(api.POST("/v1/admin/users/{id}/unsuspend", { params: { path: { id: owner.id } } })))}
-            >
-              Снять приостановку аккаунта
-            </Button>
-          ) : (
-            <Button variant="ghost" disabled={busy || owner.status === "DELETED"} onClick={() => setDialog({ kind: "suspend-user" })}>
-              Приостановить аккаунт…
-            </Button>
-          )}
+          ) : null}
+          <MoreActions view={view} busy={busy} act={(decision) => void act(decision)} ask={setDialog} />
         </div>
       </section>
       <ReviewBody
@@ -334,7 +396,7 @@ function Review({ view }: { view: AdminCreatorView }) {
 }
 
 /** The card of one showcase for the moderator: the preview as a visitor would see it, with what still waits for approval next to it. */
-export function ModerationReview({ creatorId }: { creatorId: string }) {
+export function ModerationReview({ creatorId, queue }: { creatorId: string; queue?: ModerationQueueState }) {
   const { data, error, isLoading } = useGet(creatorKey(creatorId), () => api.GET("/v1/admin/creators/{id}", { params: { path: { id: creatorId } } }), {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
@@ -343,5 +405,5 @@ export function ModerationReview({ creatorId }: { creatorId: string }) {
   if (error?.status === 404) return <FormAlert message="Витрина не найдена." />
   if (error) return <FormAlert message={errorTextOf(error)} />
   if (isLoading || !data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
-  return <Review view={data} />
+  return <Review view={data} queue={queue ?? queueOf(data)} />
 }

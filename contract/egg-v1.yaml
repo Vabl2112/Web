@@ -2367,6 +2367,25 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/admin/moderation/counters:
+    get:
+      tags: [moderation]
+      operationId: getModerationCounters
+      summary: Count what waits for an administrator
+      description: |
+        How many entries `listModerationQueue` lists in each of its states and how many complaints are `OPEN` (ADR 0042). A published showcase with new content and an edited text is in two queues and counts in both.
+      x-egg-auth: admin
+      responses:
+        '200':
+          description: The counters.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ModerationCounters'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/complaints:
     post:
       tags: [moderation]
@@ -6506,6 +6525,35 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ModerationQueueItem'
+    ModerationCounters:
+      type: object
+      required: [pendingReview, newContent, changed, openComplaints]
+      properties:
+        pendingReview:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Showcases in the queue `PENDING_REVIEW`.
+        newContent:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Showcases in the queue `NEW_CONTENT`.
+        changed:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Showcases in the queue `CHANGED`.
+        openComplaints:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Complaints that wait for a decision.
+      example:
+        pendingReview: 3
+        newContent: 5
+        changed: 1
+        openComplaints: 2
     AccountStatus:
       type: string
       enum: [ACTIVE, SUSPENDED, DELETED]

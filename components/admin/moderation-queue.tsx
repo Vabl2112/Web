@@ -3,14 +3,26 @@
 import Link from "next/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { NoAccess } from "@/components/admin/no-access"
+import { WaitingCount } from "@/components/admin/waiting-count"
 import { ShowcaseStatusBadge } from "@/components/cabinet/badges"
 import { Chip } from "@/components/catalog/filters"
 import { Badge } from "@/components/ui/badge"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
-import { queueKey } from "@/lib/admin-hooks"
-import { QUEUE_LABELS, QUEUE_STATES, SLA_HOURS, type ModerationQueueState, formatWaiting, isOverdue, oldestWaiting } from "@/lib/moderation"
+import { queueKey, useModerationCounters } from "@/lib/admin-hooks"
+import {
+  QUEUE_LABELS,
+  QUEUE_STATES,
+  SLA_HOURS,
+  type ModerationQueueState,
+  formatWaiting,
+  isOverdue,
+  oldestWaiting,
+  queueHref,
+  reviewHref,
+  waitingIn,
+} from "@/lib/moderation"
 import { useNow } from "@/lib/use-now"
 import { cn } from "@/lib/utils"
 
@@ -19,6 +31,7 @@ const QUEUE_PAGE = 60
 /** One of the three queues of moderation, oldest request in plain view: the team answers within 48 hours. */
 export function ModerationQueue({ state }: { state: ModerationQueueState }) {
   const now = useNow()
+  const { data: counters } = useModerationCounters()
   const { data, error, isLoading } = useGet(queueKey(state), () => api.GET("/v1/admin/moderation/queue", { params: { query: { state, limit: QUEUE_PAGE } } }), {
     shouldRetryOnError: false,
     revalidateOnFocus: true,
@@ -27,12 +40,14 @@ export function ModerationQueue({ state }: { state: ModerationQueueState }) {
   if (error?.status === 403) return <NoAccess />
 
   const oldest = data ? oldestWaiting(data.items) : undefined
+  const waiting = counters ? waitingIn(counters, state) : 0
   return (
     <section className="flex flex-col gap-4">
       <nav aria-label="Очереди" className="flex flex-wrap gap-2">
         {QUEUE_STATES.map((queue) => (
-          <Chip key={queue} href={`/admin/moderation?state=${queue}`} active={queue === state}>
+          <Chip key={queue} href={queueHref(queue)} active={queue === state}>
             {QUEUE_LABELS[queue]}
+            <WaitingCount count={counters && waitingIn(counters, queue)} />
           </Chip>
         ))}
       </nav>
@@ -50,7 +65,7 @@ export function ModerationQueue({ state }: { state: ModerationQueueState }) {
       <ul className="flex flex-col divide-y divide-border rounded-xl border border-border">
         {data?.items.map((item) => (
           <li key={item.creatorId}>
-            <Link href={`/admin/moderation/${item.creatorId}`} className="flex flex-wrap items-center gap-3 p-4 transition-colors hover:bg-muted">
+            <Link href={reviewHref(item.creatorId, state)} className="flex flex-wrap items-center gap-3 p-4 transition-colors hover:bg-muted">
               <span className="font-medium">{item.displayName ?? "Без названия"}</span>
               {item.category ? <span className="text-sm text-muted-foreground">{item.category.name}</span> : null}
               <ShowcaseStatusBadge status={item.status} />
@@ -63,6 +78,11 @@ export function ModerationQueue({ state }: { state: ModerationQueueState }) {
           </li>
         ))}
       </ul>
+      {data && waiting > data.items.length ? (
+        <p className="text-sm text-muted-foreground">
+          Показаны самые старые: {data.items.length} из {waiting}.
+        </p>
+      ) : null}
     </section>
   )
 }
