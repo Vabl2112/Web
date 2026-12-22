@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Регистрация — EGG" }
 /** What the dark side of the page promises; the first prototype also promised favourites, which the platform does not have. */
 const POINTS = [
   { title: "Уникальные работы", text: "Картины, керамика, украшения, мебель и многое другое" },
-  { title: "Прямой контакт", text: "Общайтесь с мастерами и договаривайтесь напрямую" },
+  { title: "Без посредников", text: "О работе, сроках и цене договариваетесь с мастером напрямую" },
   { title: "Своя витрина", text: "Покажите свои работы, услуги и товары, когда будете готовы" },
 ]
 
@@ -19,7 +19,7 @@ export default function RegisterPage() {
       pitchText="Создайте аккаунт и откройте для себя мир творческих людей и уникальных работ"
       points={POINTS}
       title="Создать аккаунт"
-      description="Аккаунт нужен, чтобы писать мастерам. Создать свою витрину можно потом."
+      description="Аккаунт нужен, чтобы подписываться на мастеров и договариваться с ними. Создать свою витрину можно потом."
       aside={
         <>
           Уже есть аккаунт?{" "}

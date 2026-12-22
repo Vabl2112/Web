@@ -20,7 +20,7 @@ export default async function CreatorsPage({ searchParams }: { searchParams: Sea
     unwrap(serverApi.GET("/v1/creators", { params: { query: { categoryId: query.categoryId, cityId: query.cityId, q: query.q, sort: creatorSortOf(query) } } })),
   ])
   return (
-    <PageShell title="Мастера" description="Найдите своего мастера: смотрите работы и пишите напрямую.">
+    <PageShell title="Мастера" description="Найдите своего мастера: смотрите работы и отзывы.">
       {/* As the list of masters of the first prototype: the search and the order in one row, the categories as small badges under it. The
           city is chosen with the button of the header; on a phone, where that button is hidden, it is in the sheet of the filters. */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

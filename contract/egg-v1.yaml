@@ -3115,6 +3115,105 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/admin/categories/{id}/move:
+    post:
+      tags: [catalog]
+      operationId: moveCategory
+      summary: Move a category or a subcategory one place up or down
+      description: Swaps it with its neighbour in one step, archived and hidden ones count too. At the end of the list nothing changes. Written to the audit log.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - name: id
+          in: path
+          required: true
+          description: Category or subcategory id.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListMove'
+      responses:
+        '204':
+          description: It stands there now.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/category-features/{id}/move:
+    post:
+      tags: [catalog]
+      operationId: moveCategoryFeature
+      summary: Move a feature one place up or down in its category
+      description: Swaps it with its neighbour in one step, archived and hidden ones count too. At the end of the list nothing changes. Written to the audit log.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - name: id
+          in: path
+          required: true
+          description: Feature id.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListMove'
+      responses:
+        '204':
+          description: It stands there now.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/admin/feature-options/{id}/move:
+    post:
+      tags: [catalog]
+      operationId: moveFeatureOption
+      summary: Move an option one place up or down in its feature
+      description: Swaps it with its neighbour in one step, archived and hidden ones count too. At the end of the list nothing changes. Written to the audit log.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - name: id
+          in: path
+          required: true
+          description: Option id.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ListMove'
+      responses:
+        '204':
+          description: It stands there now.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/admin/users:
     get:
       tags: [admin]
@@ -5133,6 +5232,18 @@ components:
           format: int32
         archived:
           type: boolean
+    MoveDirection:
+      type: string
+      description: Towards the beginning of the list or towards its end.
+      enum: [UP, DOWN]
+    ListMove:
+      type: object
+      required: [direction]
+      properties:
+        direction:
+          $ref: '#/components/schemas/MoveDirection'
+      example:
+        direction: UP
     FrontPageSection:
       type: string
       description: A section of the front page that may be hidden - the numbers of the platform, the reasons to choose EGG, the popular listings, the best masters, the gallery and the invitation to join.
@@ -7634,7 +7745,7 @@ components:
         autoCloseAt:
           type: string
           format: date-time
-          description: When a waiting request expires or a ready order completes itself; omitted in the other states.
+          description: When a waiting request expires or a ready order completes itself; omitted in the other states. It counts anew when an administrator switches the orders on again (ADR 0045).
         actions:
           type: array
           items:

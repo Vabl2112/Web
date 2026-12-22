@@ -17,6 +17,12 @@ export function peopleQueryOf(text: string): string | undefined {
   return query.length < MIN_PEOPLE_QUERY ? undefined : query
 }
 
+/** Why the list does not follow what is typed; nothing when it does. */
+export function tooShortText(text: string): string | null {
+  const { length } = text.trim()
+  return length > 0 && length < MIN_PEOPLE_QUERY ? `Введите хотя бы ${MIN_PEOPLE_QUERY} знака.` : null
+}
+
 /** Why the list is empty. */
 export function nobodyText(query: string | undefined, suspendedOnly: boolean): string {
   if (query !== undefined) return suspendedOnly ? "Среди приостановленных никого не нашлось." : "Никого не нашлось. Проверьте почту или имя."

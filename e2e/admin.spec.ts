@@ -146,7 +146,10 @@ test.describe("moderation", () => {
     // Before any query the list holds the last registrations.
     await expect(page.getByRole("list", { name: "Аккаунты" }).getByRole("listitem").first()).toBeVisible()
 
+    await page.getByRole("searchbox", { name: "Найти человека" }).fill("a")
+    await expect(page.getByText("Введите хотя бы 2 знака.")).toBeVisible()
     await page.getByRole("searchbox", { name: "Найти человека" }).fill(creator.person.email.toUpperCase())
+    await expect(page.getByText("Введите хотя бы 2 знака.")).toHaveCount(0)
     const person = page.getByRole("listitem", { name: creator.person.email })
     await expect(person).toBeVisible()
     await expect(page.getByRole("list", { name: "Аккаунты" }).getByRole("listitem")).toHaveCount(1)
@@ -250,10 +253,24 @@ test("an administrator changes the front page, looks at it first and brings the 
     await expect(preview.getByText("Найди своего керамиста")).toBeVisible()
     await expect(preview.getByText("Почему выбирают EGG")).toBeVisible()
     await expect(preview.getByText("Присоединяйтесь к EGG")).toHaveCount(0)
+    // The way out stays on the screen at the end of the page too.
+    await preview.evaluate((dialog) => dialog.scrollTo(0, dialog.scrollHeight))
+    await expect(preview.getByRole("button", { name: "Закрыть" })).toBeInViewport()
     await guest.goto("/")
     await expect(guest.getByRole("heading", { name: "Найди своего мастера", level: 1 })).toBeVisible()
-    await page.keyboard.press("Escape")
+    await preview.getByRole("button", { name: "Закрыть" }).click()
     await expect(preview).toBeHidden()
+
+    // A link asks first while the texts are not saved; "no" keeps the page and the texts.
+    const questions: string[] = []
+    page.once("dialog", (dialog) => {
+      questions.push(dialog.message())
+      void dialog.dismiss()
+    })
+    await page.getByRole("navigation", { name: "Администрирование" }).getByRole("link", { name: "Люди" }).click()
+    expect(questions).toEqual(["Изменения не сохранены. Уйти без сохранения?"])
+    await expect(highlight).toHaveValue("керамиста")
+    await expect(page).toHaveURL(/\/admin\/front-page$/)
 
     await form.getByRole("button", { name: "Сохранить" }).click()
     await expect(form.getByText("Сохранено.")).toBeVisible()
@@ -272,4 +289,39 @@ test("an administrator changes the front page, looks at it first and brings the 
   const anonymous = await Api.anonymous()
   expect(await anonymous.ok(anonymous.get("/front-page"))).toEqual({ hiddenSections: [] })
   await anonymous.dispose()
+})
+
+test("an administrator puts a category in order and hides it; what has it says so (ADR 0044)", async ({ page }) => {
+  const creator = await prepareCreator("hidden", { publish: true })
+  const admin = await adminApi()
+  const name = `Скрытая ${creator.person.name}`
+  const category = await admin.ok<{ id: string }>(admin.post("/admin/categories", { name }), 201)
+  for (const child of ["Первая", "Вторая"]) await admin.ok(admin.post("/admin/categories", { name: child, parentId: category.id }), 201)
+  await creator.api.ok(creator.api.put("/me/creator-profile", { displayName: creator.displayName, categoryId: category.id, tags: [] }))
+
+  await signIn(page, ADMIN, "/admin/categories")
+  await page.locator("summary", { hasText: name }).click()
+  const children = page.getByRole("region", { name: `Подкатегории: ${name}` })
+  await expect(children.getByRole("button", { name: "Выше: Первая" })).toBeDisabled()
+  await children.getByRole("button", { name: "Выше: Вторая" }).click()
+  await expect(children.getByRole("listitem").first()).toContainText("Вторая")
+  await expect(children.getByRole("button", { name: "Ниже: Первая" })).toBeDisabled()
+  await page.getByRole("button", { name: `Скрыть: ${name}` }).click()
+  await expect(page.getByRole("button", { name: `Показать: ${name}` })).toBeVisible()
+
+  // An old link with the category still filters, so the filters show it as the chosen one.
+  await page.goto(`/creators?categoryId=${category.id}`)
+  const chips = page.getByRole("navigation", { name: "Категории" }).filter({ visible: true })
+  await expect(chips.getByRole("link", { name: "Категория из ссылки" })).toHaveAttribute("aria-current", "true")
+  await expect(chips.getByRole("link", { name: "Все", exact: true })).not.toHaveAttribute("aria-current", "true")
+
+  // The creator is told why the category of the showcase is not chosen for new works.
+  const cabinet = await page.context().browser()!.newContext()
+  const portfolio = await cabinet.newPage()
+  await signIn(portfolio, creator.person, "/cabinet/portfolio")
+  await expect(portfolio.getByText("Категорию вашей витрины больше нельзя выбрать для новых работ", { exact: false })).toBeVisible()
+  await expect(portfolio.getByLabel("Категория", { exact: true })).toHaveValue("")
+  await cabinet.close()
+  await admin.dispose()
+  await creator.api.dispose()
 })

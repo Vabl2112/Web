@@ -26,6 +26,7 @@ import {
   heroValuesOf,
   pageOfValues,
 } from "@/lib/front-page"
+import { useUnsavedWarning } from "@/lib/unsaved"
 
 /** A block of the form with the way back to the texts of the web. */
 function Block({ title, hint, onReset, children }: { title: string; hint?: string; onReset?(): void; children: ReactNode }) {
@@ -54,6 +55,7 @@ function Editor({ stored, onSaved }: { stored: FrontPage; onSaved(page: FrontPag
     reset,
     formState: { errors, isSubmitting, isDirty },
   } = useForm<FrontPageValues>({ resolver: zodResolver(frontPageSchema), defaultValues: frontPageValuesOf(stored) })
+  useUnsavedWarning(isDirty)
 
   const save = handleSubmit(async (values) => {
     setNote(null)

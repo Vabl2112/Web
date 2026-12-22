@@ -293,6 +293,23 @@ describe("CategoryChips", () => {
   })
 })
 
+describe("a category of the address that is not offered any more", () => {
+  const hidden = "0192f1c6-1111-7000-8000-0000000000ff"
+
+  it("is the chosen one instead of 'all'", () => {
+    const html = renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={{ categoryId: hidden }} withSubcategories />)
+
+    expect(html.match(/aria-current="true"[^>]*>[^<]*/g)).toEqual([expect.stringContaining("Категория из ссылки")])
+  })
+
+  it("is nowhere while another one, or none, is chosen", () => {
+    expect(renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={{}} />)).not.toContain("Категория из ссылки")
+    expect(renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={{ categoryId: CERAMICS.id }} />)).not.toContain(
+      "Категория из ссылки",
+    )
+  })
+})
+
 describe("Chip sizes", () => {
   it("draws a filter in the size of the prototype page it belongs to: a small badge, a pill, a big pill", () => {
     const chips = (size: "badge" | "md" | "lg") => renderToStaticMarkup(<CategoryChips categories={categories} basePath="/creators" query={{}} size={size} />)

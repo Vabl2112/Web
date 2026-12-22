@@ -38,7 +38,7 @@ export default async function ListingsPage({ searchParams }: { searchParams: Sea
       : undefined
   const nearby = closest && closest.items.length > 0 ? closest : undefined
   return (
-    <PageShell title="Услуги и товары" description="Услуги, готовые вещи и работы на заказ: выберите и напишите мастеру.">
+    <PageShell title="Услуги и товары" description="Услуги, готовые вещи и работы на заказ напрямую от мастеров.">
       <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
         {/* The column moves with the page, not on its own: a scroll inside the scroll of the page hid its bottom and caught the wheel. */}
         <aside aria-label="Фильтры" className="hidden w-64 shrink-0 pb-4 lg:block">

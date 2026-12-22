@@ -3,7 +3,7 @@ import Link from "next/link"
 import { Search } from "lucide-react"
 import { badgeVariants } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { type CatalogQuery, type Category, LISTING_TYPES, LISTING_TYPE_LABELS, catalogHref } from "@/lib/catalog"
+import { type CatalogQuery, type Category, LISTING_TYPES, LISTING_TYPE_LABELS, catalogHref, withLinkedCategory } from "@/lib/catalog"
 import { cn } from "@/lib/utils"
 
 /**
@@ -54,7 +54,8 @@ interface CategoryChipsProps {
 }
 
 /** "All" and every category as links: the filter is in the address, so it works without scripts and a filtered page can be shared. */
-export function CategoryChips({ categories, basePath, query, size = "lg", withSubcategories = false }: CategoryChipsProps) {
+export function CategoryChips({ categories: offered, basePath, query, size = "lg", withSubcategories = false }: CategoryChipsProps) {
+  const categories = withLinkedCategory(offered, query.categoryId)
   const active = categories.find((category) => category.id === query.categoryId)
   const withoutCategory = { ...query, categoryId: undefined, subcategoryId: undefined }
   return (

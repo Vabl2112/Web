@@ -14,11 +14,16 @@ const KEY = "features"
 
 /** The feature flags of the deployed backend (`GET /v1/meta/client-versions`), read once and shared by every component. */
 export function useFeatures(): Features {
+  return useKnownFeatures() ?? OFF
+}
+
+/** The same, and `undefined` until the answer has come: for a text that would otherwise say that something is off. */
+export function useKnownFeatures(): Features | undefined {
   const { data } = useGet(KEY, () => api.GET("/v1/meta/client-versions"), {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
   })
-  return data?.features ?? OFF
+  return data?.features
 }
 
 /** Reads the features again after an administrator has switched one (ADR 0045), for the header and the menus of the open page. */
