@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: 'EGG — витрины творческих людей',
-  description: 'Находите мастеров, смотрите их работы и пишите им напрямую.',
+  description: 'Находите мастеров, смотрите их работы и договаривайтесь напрямую.',
   openGraph: { ...OPEN_GRAPH, type: 'website' },
   icons: {
     icon: [

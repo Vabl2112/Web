@@ -3,7 +3,7 @@ import Link from "next/link"
 import { Check, ChevronDown, ChevronRight, X } from "lucide-react"
 import { CityFilter } from "@/components/catalog/city-filter"
 import { PriceFilter } from "@/components/catalog/price-filter"
-import { type CatalogQuery, type Category, type CategoryFeature, LISTING_TYPES, type ListingFacets, catalogHref, toggleOption } from "@/lib/catalog"
+import { type CatalogQuery, type Category, type CategoryFeature, LISTING_TYPES, type ListingFacets, catalogHref, toggleOption, withLinkedCategory } from "@/lib/catalog"
 import { cn } from "@/lib/utils"
 
 const BASE = "/listings"
@@ -173,7 +173,8 @@ function CategoryRow({ category, query }: { category: Category; query: CatalogQu
 }
 
 /** The categories as rows; the ones after the first few fold under "Показать ещё", and stay open when the chosen one is among them. */
-function CategoryRows({ categories, query }: { categories: Category[]; query: CatalogQuery }) {
+function CategoryRows({ categories: offered, query }: { categories: Category[]; query: CatalogQuery }) {
+  const categories = withLinkedCategory(offered, query.categoryId)
   const shown = categories.slice(0, VISIBLE_CATEGORIES)
   const rest = categories.slice(VISIBLE_CATEGORIES)
   return (

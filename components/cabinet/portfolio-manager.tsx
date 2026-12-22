@@ -26,12 +26,11 @@ export const WORKS_AT_ONCE = 10
  * New works (ADR 0041): several images are chosen at once, one category (first the one of the showcase) goes to all of them, a title only
  * to a single one. They are sent one after another; a sent one leaves the list, so after a failure only the rest is sent again.
  */
-function AddWorks({ categoryId }: { categoryId?: string }) {
-  const categories = useCategories()
+function AddWorksForm({ categoryId, hidden }: { categoryId: string; hidden: boolean }) {
   const [files, setFiles] = useState<File[]>([])
   const [failure, setFailure] = useState<string | null>(null)
   const [sent, setSent] = useState<number | null>(null)
-  const empty = { title: "", categoryId: categoryId ?? "", subcategoryId: "" }
+  const empty = { title: "", categoryId, subcategoryId: "" }
   const form = useForm<PortfolioValues>({ resolver: zodResolver(portfolioSchema), defaultValues: empty })
   const {
     handleSubmit,
@@ -76,8 +75,6 @@ function AddWorks({ categoryId }: { categoryId?: string }) {
     }
   })
 
-  // The category of the showcase is chosen at once, so the select waits until the list of categories is there to hold it.
-  if (categories.length === 0) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   return (
     <form onSubmit={add} noValidate className="flex max-w-xl flex-col gap-4 rounded-xl border border-border p-4">
       <h3 className="font-semibold">Добавить работы</h3>
@@ -108,12 +105,23 @@ function AddWorks({ categoryId }: { categoryId?: string }) {
         ) : null}
       </div>
       <WorkFields form={form} withTitle={files.length <= 1} />
+      {hidden ? (
+        <p className="text-sm text-muted-foreground">Категорию вашей витрины больше нельзя выбрать для новых работ, поэтому выберите другую. Витрина остаётся в прежней.</p>
+      ) : null}
       {files.length > 1 ? <p className="text-sm text-muted-foreground">Категория будет у всех; название каждой работы можно задать потом.</p> : null}
       <Button type="submit" className="w-fit" disabled={isSubmitting || files.length === 0}>
         {sent !== null ? `Загружаем ${Math.min(sent + 1, sent + files.length)} из ${sent + files.length}…` : "Добавить"}
       </Button>
     </form>
   )
+}
+
+/** The category of the showcase is chosen at once, so the form waits for the list of categories: it may be hidden by now (ADR 0044). */
+function AddWorks({ categoryId = "" }: { categoryId?: string }) {
+  const categories = useCategories()
+  if (categories.length === 0) return <p className="text-sm text-muted-foreground">Загружаем…</p>
+  const offered = categories.some((category) => category.id === categoryId)
+  return <AddWorksForm categoryId={offered ? categoryId : ""} hidden={categoryId !== "" && !offered} />
 }
 
 interface WorkTileProps {

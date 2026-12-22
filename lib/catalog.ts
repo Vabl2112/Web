@@ -218,3 +218,12 @@ export function droppedText(dropped: readonly RelaxedFilter[]): string {
 export function filterCount(query: CatalogQuery): number {
   return (["categoryId", "subcategoryId", "type", "cityId", "sort"] as const).filter((key) => query[key] !== undefined).length
 }
+
+/**
+ * The categories to choose from, with the one of the address first when it is not among them: an old link may hold a category that an
+ * administrator has hidden since (ADR 0044). The list is filtered by it, so the filters have to show it and let it be taken off.
+ */
+export function withLinkedCategory(categories: Category[], categoryId: string | undefined): Category[] {
+  if (categoryId === undefined || categories.some((category) => category.id === categoryId)) return categories
+  return [{ id: categoryId, slug: "", name: "Категория из ссылки", children: [], features: [] }, ...categories]
+}

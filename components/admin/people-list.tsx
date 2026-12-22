@@ -15,7 +15,7 @@ import { refreshAdmin } from "@/lib/admin-hooks"
 import { type Page, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { type ApiError, errorTextOf } from "@/lib/api/errors"
-import { ACCOUNT_STATUS_LABELS, type AdminUser, MAX_PEOPLE_QUERY, PEOPLE_PAGE, nobodyText, peopleQueryOf } from "@/lib/people"
+import { ACCOUNT_STATUS_LABELS, type AdminUser, MAX_PEOPLE_QUERY, PEOPLE_PAGE, nobodyText, peopleQueryOf, tooShortText } from "@/lib/people"
 
 const PAUSE_MS = 350
 const registeredAt = new Intl.DateTimeFormat("ru-RU", { dateStyle: "short" })
@@ -155,6 +155,9 @@ export function PeopleList() {
           Только приостановленные
         </label>
       </form>
+      <p role="status" className="text-sm text-muted-foreground empty:hidden">
+        {tooShortText(text)}
+      </p>
       {failure ? <FormAlert message={failure} /> : null}
       {error && !data ? <FormAlert message={errorTextOf(error)} /> : null}
       {isLoading && !data ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}

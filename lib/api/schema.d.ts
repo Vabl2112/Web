@@ -1669,6 +1669,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/categories/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a category or a subcategory one place up or down
+         * @description Swaps it with its neighbour in one step, archived and hidden ones count too. At the end of the list nothing changes. Written to the audit log.
+         */
+        post: operations["moveCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/category-features/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a feature one place up or down in its category
+         * @description Swaps it with its neighbour in one step, archived and hidden ones count too. At the end of the list nothing changes. Written to the audit log.
+         */
+        post: operations["moveCategoryFeature"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/feature-options/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move an option one place up or down in its feature
+         * @description Swaps it with its neighbour in one step, archived and hidden ones count too. At the end of the list nothing changes. Written to the audit log.
+         */
+        post: operations["moveFeatureOption"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/users": {
         parameters: {
             query?: never;
@@ -2641,6 +2701,19 @@ export interface components {
             /** Format: int32 */
             position: number;
             archived: boolean;
+        };
+        /**
+         * @description Towards the beginning of the list or towards its end.
+         * @enum {string}
+         */
+        MoveDirection: "UP" | "DOWN";
+        /**
+         * @example {
+         *       "direction": "UP"
+         *     }
+         */
+        ListMove: {
+            direction: components["schemas"]["MoveDirection"];
         };
         /**
          * @description A section of the front page that may be hidden - the numbers of the platform, the reasons to choose EGG, the popular listings, the best masters, the gallery and the invitation to join.
@@ -4477,7 +4550,7 @@ export interface components {
             closeReason?: string;
             /**
              * Format: date-time
-             * @description When a waiting request expires or a ready order completes itself; omitted in the other states.
+             * @description When a waiting request expires or a ready order completes itself; omitted in the other states. It counts anew when an administrator switches the orders on again (ADR 0045).
              */
             autoCloseAt?: string;
             actions: components["schemas"]["OrderAction"][];
@@ -8217,6 +8290,102 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminFeatureOption"];
                 };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    moveCategory: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Category or subcategory id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListMove"];
+            };
+        };
+        responses: {
+            /** @description It stands there now. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    moveCategoryFeature: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Feature id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListMove"];
+            };
+        };
+        responses: {
+            /** @description It stands there now. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    moveFeatureOption: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Option id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListMove"];
+            };
+        };
+        responses: {
+            /** @description It stands there now. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];

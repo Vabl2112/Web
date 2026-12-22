@@ -1,6 +1,6 @@
 "use client"
 
-import { type FormEvent, useState } from "react"
+import { type FormEvent, type ReactNode, useState } from "react"
 import { ArrowDown, ArrowUp, Archive, ArchiveRestore, Pencil, Plus } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { Badge } from "@/components/ui/badge"
@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils"
 type AdminFeature = components["schemas"]["AdminFeature"]
 type AdminFeatureOption = components["schemas"]["AdminFeatureOption"]
 type FeatureKind = components["schemas"]["FeatureKind"]
+type MoveDirection = components["schemas"]["MoveDirection"]
 
 const KEY = `${ADMIN_PREFIX}category-features`
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
@@ -46,16 +47,16 @@ export function useChange() {
   return { failure, busy, run }
 }
 
-const featureBody = (feature: AdminFeature, change: Partial<Pick<AdminFeature, "name" | "position" | "archived">>) => ({
+const featureBody = (feature: AdminFeature, change: Partial<Pick<AdminFeature, "name" | "archived">>) => ({
   name: change.name ?? feature.name,
   listingTypes: feature.listingTypes,
-  position: change.position ?? feature.position,
+  position: feature.position,
   archived: change.archived ?? feature.archived,
 })
 
-const optionBody = (option: AdminFeatureOption, change: Partial<Pick<AdminFeatureOption, "name" | "position" | "archived">>) => ({
+const optionBody = (option: AdminFeatureOption, change: Partial<Pick<AdminFeatureOption, "name" | "archived">>) => ({
   name: change.name ?? option.name,
-  position: change.position ?? option.position,
+  position: option.position,
   archived: change.archived ?? option.archived,
 })
 
@@ -65,17 +66,55 @@ const putFeature = (feature: AdminFeature, change: Parameters<typeof featureBody
 const putOption = (option: AdminFeatureOption, change: Parameters<typeof optionBody>[1]) =>
   unwrap(api.PUT("/v1/admin/feature-options/{id}", { params: { path: { id: option.id } }, body: optionBody(option, change) }))
 
+const moveFeature = (id: string, direction: MoveDirection) =>
+  unwrap(api.POST("/v1/admin/category-features/{id}/move", { params: { path: { id } }, body: { direction } }))
+
+const moveOption = (id: string, direction: MoveDirection) =>
+  unwrap(api.POST("/v1/admin/feature-options/{id}/move", { params: { path: { id } }, body: { direction } }))
+
 /** A new name asked in the dialog of the browser; nothing when the person cancels or leaves it as it was. */
 export function askName(current: string): string | null {
   const name = window.prompt("Новое название", current)?.trim()
   return name && name !== current ? name : null
 }
 
-export function SmallButton({ label, onClick, disabled, children }: { label: string; onClick(): void; disabled?: boolean; children: React.ReactNode }) {
+interface SmallButtonProps {
+  label: string
+  /** The name of the row the button belongs to: a page has many buttons "Выше", and a screen reader tells them apart by it. */
+  of: string
+  onClick(): void
+  disabled?: boolean
+  children: ReactNode
+}
+
+export function SmallButton({ label, of, onClick, disabled, children }: SmallButtonProps) {
   return (
-    <Button type="button" variant="ghost" size="icon" className="size-7" aria-label={label} title={label} onClick={onClick} disabled={disabled}>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="size-7"
+      aria-label={`${label}: ${of}`}
+      title={label}
+      onClick={onClick}
+      disabled={disabled}
+    >
       {children}
     </Button>
+  )
+}
+
+/** One place up or down among the neighbours; at an end of the list its arrow is off. */
+export function MoveButtons({ of, first, last, busy, onMove }: { of: string; first: boolean; last: boolean; busy: boolean; onMove(direction: MoveDirection): void }) {
+  return (
+    <>
+      <SmallButton label="Выше" of={of} disabled={busy || first} onClick={() => onMove("UP")}>
+        <ArrowUp aria-hidden className="size-4" />
+      </SmallButton>
+      <SmallButton label="Ниже" of={of} disabled={busy || last} onClick={() => onMove("DOWN")}>
+        <ArrowDown aria-hidden className="size-4" />
+      </SmallButton>
+    </>
   )
 }
 
@@ -104,16 +143,8 @@ function AddOption({ feature }: { feature: AdminFeature }) {
   )
 }
 
-function FeatureCard({ feature, neighbours }: { feature: AdminFeature; neighbours: { up?: AdminFeature; down?: AdminFeature } }) {
+function FeatureCard({ feature, first, last }: { feature: AdminFeature; first: boolean; last: boolean }) {
   const { failure, busy, run } = useChange()
-  const swapFeature = (other: AdminFeature) => run(async () => {
-    await putFeature(feature, { position: other.position })
-    await putFeature(other, { position: feature.position })
-  })
-  const swapOption = (option: AdminFeatureOption, other: AdminFeatureOption) => run(async () => {
-    await putOption(option, { position: other.position })
-    await putOption(other, { position: option.position })
-  })
   const options = [...feature.options].sort((a, b) => a.position - b.position)
   return (
     <li className={cn("flex flex-col gap-3 rounded-xl border border-border p-4", feature.archived && "bg-muted/40")}>
@@ -125,14 +156,10 @@ function FeatureCard({ feature, neighbours }: { feature: AdminFeature; neighbour
         </span>
         {feature.archived ? <Badge variant="outline">в архиве</Badge> : null}
         <div className="ml-auto flex items-center">
-          <SmallButton label="Выше" disabled={busy || !neighbours.up} onClick={() => neighbours.up && void swapFeature(neighbours.up)}>
-            <ArrowUp aria-hidden className="size-4" />
-          </SmallButton>
-          <SmallButton label="Ниже" disabled={busy || !neighbours.down} onClick={() => neighbours.down && void swapFeature(neighbours.down)}>
-            <ArrowDown aria-hidden className="size-4" />
-          </SmallButton>
+          <MoveButtons of={feature.name} first={first} last={last} busy={busy} onMove={(direction) => void run(() => moveFeature(feature.id, direction))} />
           <SmallButton
             label="Переименовать"
+            of={feature.name}
             disabled={busy}
             onClick={() => {
               const name = askName(feature.name)
@@ -143,6 +170,7 @@ function FeatureCard({ feature, neighbours }: { feature: AdminFeature; neighbour
           </SmallButton>
           <SmallButton
             label={feature.archived ? "Вернуть из архива" : "В архив"}
+            of={feature.name}
             disabled={busy}
             onClick={() => void run(() => putFeature(feature, { archived: !feature.archived }))}
           >
@@ -157,14 +185,16 @@ function FeatureCard({ feature, neighbours }: { feature: AdminFeature; neighbour
             <span className={cn(option.archived && "text-muted-foreground line-through")}>{option.name}</span>
             {option.archived ? <Badge variant="outline">в архиве</Badge> : null}
             <div className="ml-auto flex items-center">
-              <SmallButton label="Выше" disabled={busy || index === 0} onClick={() => void swapOption(option, options[index - 1])}>
-                <ArrowUp aria-hidden className="size-4" />
-              </SmallButton>
-              <SmallButton label="Ниже" disabled={busy || index === options.length - 1} onClick={() => void swapOption(option, options[index + 1])}>
-                <ArrowDown aria-hidden className="size-4" />
-              </SmallButton>
+              <MoveButtons
+                of={option.name}
+                first={index === 0}
+                last={index === options.length - 1}
+                busy={busy}
+                onMove={(direction) => void run(() => moveOption(option.id, direction))}
+              />
               <SmallButton
                 label="Переименовать"
+                of={option.name}
                 disabled={busy}
                 onClick={() => {
                   const name = askName(option.name)
@@ -175,6 +205,7 @@ function FeatureCard({ feature, neighbours }: { feature: AdminFeature; neighbour
               </SmallButton>
               <SmallButton
                 label={option.archived ? "Вернуть из архива" : "В архив"}
+                of={option.name}
                 disabled={busy}
                 onClick={() => void run(() => putOption(option, { archived: !option.archived }))}
               >
@@ -261,7 +292,7 @@ export function CategoryFeatures({ categoryId, categoryName }: { categoryId: str
       {features.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {features.map((feature, index) => (
-            <FeatureCard key={feature.id} feature={feature} neighbours={{ up: features[index - 1], down: features[index + 1] }} />
+            <FeatureCard key={feature.id} feature={feature} first={index === 0} last={index === features.length - 1} />
           ))}
         </ul>
       ) : null}

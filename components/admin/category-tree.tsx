@@ -1,8 +1,8 @@
 "use client"
 
 import { type FormEvent, useState } from "react"
-import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Pencil, Plus } from "lucide-react"
-import { CategoryFeatures, SmallButton, askName, useChange } from "@/components/admin/category-features"
+import { ChevronDown, Eye, EyeOff, Pencil, Plus } from "lucide-react"
+import { CategoryFeatures, MoveButtons, SmallButton, askName, useChange } from "@/components/admin/category-features"
 import { NoAccess } from "@/components/admin/no-access"
 import { FormAlert } from "@/components/auth/form-alert"
 import { Badge } from "@/components/ui/badge"
@@ -24,38 +24,35 @@ type Node = components["schemas"]["AdminSubcategory"]
 const MAX_NAME = 80
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
 
-const putCategory = (node: Node, change: Partial<Pick<Node, "name" | "position" | "hidden">>) =>
+const putCategory = (node: Node, change: Partial<Pick<Node, "name" | "hidden">>) =>
   unwrap(
     api.PUT("/v1/admin/categories/{id}", {
       params: { path: { id: node.id } },
-      body: { name: change.name ?? node.name, position: change.position ?? node.position, hidden: change.hidden ?? node.hidden },
+      body: { name: change.name ?? node.name, position: node.position, hidden: change.hidden ?? node.hidden },
     }),
   )
 
 interface NodeActionsProps {
   node: Node
-  up?: Node
-  down?: Node
+  first: boolean
+  last: boolean
   change: ReturnType<typeof useChange>
 }
 
 /** Up, down, rename, hide: what the administrator does with one name of the tree. */
-function NodeActions({ node, up, down, change: { busy, run } }: NodeActionsProps) {
-  const swapWith = (other: Node) =>
-    run(async () => {
-      await putCategory(node, { position: other.position })
-      await putCategory(other, { position: node.position })
-    })
+function NodeActions({ node, first, last, change: { busy, run } }: NodeActionsProps) {
   return (
     <div className="ml-auto flex items-center">
-      <SmallButton label="Выше" disabled={busy || !up} onClick={() => up && void swapWith(up)}>
-        <ArrowUp aria-hidden className="size-4" />
-      </SmallButton>
-      <SmallButton label="Ниже" disabled={busy || !down} onClick={() => down && void swapWith(down)}>
-        <ArrowDown aria-hidden className="size-4" />
-      </SmallButton>
+      <MoveButtons
+        of={node.name}
+        first={first}
+        last={last}
+        busy={busy}
+        onMove={(direction) => void run(() => unwrap(api.POST("/v1/admin/categories/{id}/move", { params: { path: { id: node.id } }, body: { direction } })))}
+      />
       <SmallButton
         label="Переименовать"
+        of={node.name}
         disabled={busy}
         onClick={() => {
           const name = askName(node.name)
@@ -64,8 +61,14 @@ function NodeActions({ node, up, down, change: { busy, run } }: NodeActionsProps
       >
         <Pencil aria-hidden className="size-4" />
       </SmallButton>
-      <SmallButton label={node.hidden ? "Показать" : "Скрыть"} disabled={busy} onClick={() => void run(() => putCategory(node, { hidden: !node.hidden }))}>
-        {node.hidden ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
+      <SmallButton
+        label={node.hidden ? "Показать" : "Скрыть"}
+        of={node.name}
+        disabled={busy}
+        onClick={() => void run(() => putCategory(node, { hidden: !node.hidden }))}
+      >
+        {/* The eye says how it is now; the name of the button says what a press does. */}
+        {node.hidden ? <EyeOff aria-hidden className="size-4" /> : <Eye aria-hidden className="size-4" />}
       </SmallButton>
     </div>
   )
@@ -105,7 +108,7 @@ function AddCategory({ parent }: { parent?: AdminCategory }) {
   )
 }
 
-function CategoryCard({ category, up, down }: { category: AdminCategory; up?: Node; down?: Node }) {
+function CategoryCard({ category, first, last }: { category: AdminCategory; first: boolean; last: boolean }) {
   const change = useChange()
   const shown = category.children.filter((child) => !child.hidden).length
   return (
@@ -121,7 +124,7 @@ function CategoryCard({ category, up, down }: { category: AdminCategory; up?: No
       <div className="flex flex-col gap-6 border-t border-border p-4">
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {category.hidden ? "Категорию нельзя выбрать. Там, где она уже стоит, она остаётся." : "Место, название и видимость категории"}
-          <NodeActions node={category} up={up} down={down} change={change} />
+          <NodeActions node={category} first={first} last={last} change={change} />
         </div>
         {change.failure ? <FormAlert message={change.failure} /> : null}
         <section className="flex flex-col gap-3" aria-label={`Подкатегории: ${category.name}`}>
@@ -132,7 +135,7 @@ function CategoryCard({ category, up, down }: { category: AdminCategory; up?: No
                 <li key={child.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
                   <span className={cn(child.hidden && "text-muted-foreground")}>{child.name}</span>
                   {child.hidden ? <Badge variant="outline">скрыта</Badge> : null}
-                  <NodeActions node={child} up={category.children[index - 1]} down={category.children[index + 1]} change={change} />
+                  <NodeActions node={child} first={index === 0} last={index === category.children.length - 1} change={change} />
                 </li>
               ))}
             </ul>
@@ -157,7 +160,7 @@ export function CategoryTree() {
   return (
     <div className="flex flex-col gap-4">
       {data.items.map((category, index) => (
-        <CategoryCard key={category.id} category={category} up={data.items[index - 1]} down={data.items[index + 1]} />
+        <CategoryCard key={category.id} category={category} first={index === 0} last={index === data.items.length - 1} />
       ))}
       <AddCategory />
     </div>

@@ -8,10 +8,10 @@ export const metadata: Metadata = { title: "Вход — EGG" }
 
 /**
  * What the dark side of the page says. The first web had three numbers and a review of a buyer there, both made up; these are what the
- * platform really does.
+ * platform really does, with the messages switched off by an administrator (ADR 0045) as well.
  */
 const POINTS = [
-  { title: "Переписка с мастерами", text: "Спросите о работе, сроках и цене напрямую, без посредников" },
+  { title: "Без посредников", text: "О работе, сроках и цене договариваетесь с мастером напрямую" },
   { title: "Ваша витрина", text: "Работы, услуги и товары в одном месте — когда будете готовы показать свои" },
   { title: "Честные отзывы", text: "Отзыв оставляет только тот, кто уже имел дело с мастером" },
 ]

@@ -376,14 +376,28 @@ export function previewOf(works: GalleryItem[]): GalleryItem[] {
   return after.length === PREVIEW_SIZE ? after : works.slice(0, PREVIEW_SIZE)
 }
 
+interface LandingSectionsProps extends LandingProps {
+  /** The row of what this very browser has looked at; the preview of the administrator is without it, a guest would not see that row. */
+  personal?: boolean
+}
+
 /** What stands between the header and the footer; the preview of the administrator draws it too (ADR 0046). */
-export function LandingSections({ works, creators, stats, popular = [], city, categories = [], page = shownFrontPage() }: LandingProps) {
+export function LandingSections({
+  works,
+  creators,
+  stats,
+  popular = [],
+  city,
+  categories = [],
+  page = shownFrontPage(),
+  personal = true,
+}: LandingSectionsProps) {
   const preview = previewOf(works)
   const shown = (section: ShownFrontPage["hiddenSections"][number]) => !page.hiddenSections.includes(section)
   return (
     <>
       <Hero texts={page.hero} works={works.slice(0, COLLAGE_SIZE)} stats={shown("STATS") ? stats : []} categories={categories} />
-      <RecentlyViewed className={SUGGESTION_ROW} />
+      {personal ? <RecentlyViewed className={SUGGESTION_ROW} /> : null}
       {shown("WHY") ? <Reasons texts={page.why} /> : null}
       {shown("POPULAR") && popular.length > 0 ? (
         <div className={SUGGESTION_ROW}>

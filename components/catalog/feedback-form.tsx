@@ -15,7 +15,8 @@ import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
-import { useFeatures } from "@/lib/features"
+import { useKnownFeatures } from "@/lib/features"
+import { guestFeedbackHint, noContactHint } from "@/lib/feedback"
 import { cn } from "@/lib/utils"
 
 const MAX_TEXT = 2000
@@ -45,7 +46,7 @@ interface FeedbackFormProps {
  */
 export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
   const { account, isLoading } = useSession()
-  const { orders } = useFeatures()
+  const features = useKnownFeatures()
   const pathname = usePathname()
   const [rating, setRating] = useState(0)
   const [text, setText] = useState("")
@@ -55,13 +56,20 @@ export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
 
   if (isLoading) return null
   if (account === null) {
+    if (features === undefined) return null
+    const { text: hint, goal } = guestFeedbackHint(features)
     return (
       <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-        {orders ? "Оставить отзыв можно после заказа у мастера." : "Оставить отзыв можно после переписки с мастером."}{" "}
-        <Link href={`/login?returnTo=${encodeURIComponent(pathname)}`} className="underline underline-offset-4">
-          Войдите
-        </Link>
-        {orders ? ", чтобы заказать." : ", чтобы написать ему."}
+        {hint}
+        {goal ? (
+          <>
+            {" "}
+            <Link href={`/login?returnTo=${encodeURIComponent(pathname)}`} className="underline underline-offset-4">
+              Войдите
+            </Link>
+            , {goal}.
+          </>
+        ) : null}
       </p>
     )
   }
@@ -86,12 +94,8 @@ export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
   }
 
   if (!mine.canLeave) {
-    return mine.reason === "NO_CONTACT" ? (
-      <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
-        {orders
-          ? "Оставить отзыв можно после заказа, который мастер принял в работу: нажмите «Заказать» на позиции или «Оформить заказ» в переписке."
-          : "Оставить отзыв можно после переписки с мастером: напишите ему, и когда он ответит, здесь появится форма."}
-      </p>
+    return mine.reason === "NO_CONTACT" && features !== undefined ? (
+      <p className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">{noContactHint(features)}</p>
     ) : null
   }
 
