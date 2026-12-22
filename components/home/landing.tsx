@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { initialsOf } from "@/lib/auth/initials"
 import { type Category, type CreatorSummary, type GalleryItem, type ListingSummary, catalogHref } from "@/lib/catalog"
 import { formatAverage, feedbackCountText } from "@/lib/format"
+import { type FrontPageHero, type FrontPageWhy, type ShownFrontPage, shownFrontPage } from "@/lib/front-page"
 import type { ImageRef } from "@/lib/image-srcset"
 import type { StatItem } from "@/lib/stats"
 import { cn } from "@/lib/utils"
@@ -32,13 +33,8 @@ const COLLAGE = [
   { indexes: [1, 3], shapes: ["aspect-square", "aspect-[3/4]"], className: "space-y-4 pt-8" },
 ]
 
-/** What the first front page said about EGG; the claims that were not true of the platform (safe deals, thousands of works) are reworded. */
-const FEATURES = [
-  { icon: Users, title: "Талантливые мастера", description: "Художники, ремесленники и мастера со всей страны в одном месте" },
-  { icon: ImageIcon, title: "Уникальные работы", description: "Работы ручной работы: от картин до мебели и украшений" },
-  { icon: Star, title: "Честные отзывы", description: "Отзыв может оставить только тот, кто уже переписывался с мастером" },
-  { icon: BadgeCheck, title: "Проверенные мастера", description: "Витрины проходят модерацию, а отметку «Проверен» ставит команда EGG" },
-]
+/** The pictures of the reasons to choose EGG, in their order; the texts are of the administrator (ADR 0046). */
+const REASON_ICONS = [Users, ImageIcon, Star, BadgeCheck]
 
 /** The place of a row of suggestions between the sections of the landing. */
 const SUGGESTION_ROW = "mx-auto max-w-6xl px-4 py-8"
@@ -56,6 +52,8 @@ interface LandingProps {
   stats: StatItem[]
   /** The categories of the catalog, as ways into the masters; none when the API did not answer. */
   categories?: Pick<Category, "id" | "name">[]
+  /** The texts and the hidden sections (ADR 0046); the texts of the web when they are not given. */
+  page?: ShownFrontPage
 }
 
 function Collage({ works }: { works: GalleryItem[] }) {
@@ -145,21 +143,21 @@ function WorkStrip({ works }: { works: GalleryItem[] }) {
  * The opening block. On a phone the first screen holds what a buyer came for, not only words: the search of masters, the categories and
  * a row of works, then the two buttons; the long description, the badge and the collage wait for a wider screen.
  */
-function Hero({ works, stats, categories }: { works: GalleryItem[]; stats: StatItem[]; categories: Pick<Category, "id" | "name">[] }) {
+function Hero({ texts, works, stats, categories }: { texts: FrontPageHero; works: GalleryItem[]; stats: StatItem[]; categories: Pick<Category, "id" | "name">[] }) {
   return (
     <section className="relative overflow-hidden border-b border-border bg-gradient-to-b from-amber-50/50 to-background py-6 sm:py-16 lg:py-24 dark:from-amber-950/20">
       <div className="mx-auto max-w-7xl px-4">
         <div className="grid items-center gap-12 lg:grid-cols-2">
           <div className="flex min-w-0 flex-col items-start">
             <Badge variant="secondary" className="mb-4 hidden rounded-full px-4 py-1 sm:inline-flex">
-              Платформа для творческих людей
+              {texts.badge}
             </Badge>
-            <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-              Найди своего <span className="text-amber-500">мастера</span>
+            <h1 className="max-w-full text-4xl font-bold break-words tracking-tight text-balance sm:text-5xl lg:text-6xl">
+              {texts.title} <span className="text-amber-500">{texts.highlight}</span>
             </h1>
             <p className="mt-3 max-w-lg text-base text-pretty text-muted-foreground sm:mt-6 sm:text-lg">
-              EGG — маркетплейс, где творческие люди продают свои работы, услуги и товары ручной работы.
-              <span className="hidden sm:inline"> Художники, керамисты, ювелиры, фотографы и другие мастера — все в одном месте.</span>
+              {texts.description}
+              {texts.details ? <span className="hidden sm:inline"> {texts.details}</span> : null}
             </p>
             <div className="mt-5 flex w-full sm:mt-8">
               <SearchForm action="/creators" query={{}} placeholder="Имя, занятие или тег" />
@@ -186,24 +184,27 @@ function Hero({ works, stats, categories }: { works: GalleryItem[]; stats: StatI
   )
 }
 
-function Features() {
+function Reasons({ texts }: { texts: FrontPageWhy }) {
   return (
     <section className="border-b border-border py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4">
         <div className="text-center">
-          <h2 className="text-3xl font-bold sm:text-4xl">Почему выбирают EGG</h2>
-          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">Платформа, которая объединяет творческих людей и ценителей ручной работы</p>
+          <h2 className="text-3xl font-bold sm:text-4xl">{texts.title}</h2>
+          <p className="mx-auto mt-4 max-w-2xl text-muted-foreground">{texts.description}</p>
         </div>
         <ul className="mt-12 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((feature) => (
-            <li key={feature.title} className="flex flex-col items-center text-center">
-              <div className="flex size-14 items-center justify-center rounded-2xl bg-amber-500/10">
-                <feature.icon aria-hidden className="size-7 text-amber-500" />
-              </div>
-              <h3 className="mt-4 text-lg font-semibold">{feature.title}</h3>
-              <p className="mt-2 text-sm text-muted-foreground">{feature.description}</p>
-            </li>
-          ))}
+          {texts.reasons.map((reason, at) => {
+            const Icon = REASON_ICONS[at] ?? Star
+            return (
+              <li key={at} className="flex flex-col items-center text-center">
+                <div className="flex size-14 items-center justify-center rounded-2xl bg-amber-500/10">
+                  <Icon aria-hidden className="size-7 text-amber-500" />
+                </div>
+                <h3 className="mt-4 text-lg font-semibold">{reason.title}</h3>
+                <p className="mt-2 text-sm text-muted-foreground">{reason.description}</p>
+              </li>
+            )
+          })}
         </ul>
       </div>
     </section>
@@ -375,34 +376,45 @@ export function previewOf(works: GalleryItem[]): GalleryItem[] {
   return after.length === PREVIEW_SIZE ? after : works.slice(0, PREVIEW_SIZE)
 }
 
+/** What stands between the header and the footer; the preview of the administrator draws it too (ADR 0046). */
+export function LandingSections({ works, creators, stats, popular = [], city, categories = [], page = shownFrontPage() }: LandingProps) {
+  const preview = previewOf(works)
+  const shown = (section: ShownFrontPage["hiddenSections"][number]) => !page.hiddenSections.includes(section)
+  return (
+    <>
+      <Hero texts={page.hero} works={works.slice(0, COLLAGE_SIZE)} stats={shown("STATS") ? stats : []} categories={categories} />
+      <RecentlyViewed className={SUGGESTION_ROW} />
+      {shown("WHY") ? <Reasons texts={page.why} /> : null}
+      {shown("POPULAR") && popular.length > 0 ? (
+        <div className={SUGGESTION_ROW}>
+          <ListingsRail
+            listings={popular}
+            head={{
+              title: city?.name ? `Популярное за неделю · ${city.name}` : "Популярное за неделю",
+              href: catalogHref("/listings", { cityId: city?.id, cityName: city?.name }),
+              more: "Смотреть все",
+            }}
+          />
+        </div>
+      ) : null}
+      {shown("MASTERS") && creators.length > 0 ? <BestMasters creators={creators} works={works} /> : null}
+      {shown("GALLERY") && preview.length > 0 ? <GalleryPreview works={preview} /> : null}
+      {shown("INVITATION") ? <Invitation /> : null}
+    </>
+  )
+}
+
 /**
  * The front page for a guest, as the first front page had it: the opening block with the collage, why EGG, the best masters, the
- * gallery, the invitation to join and the footer. Every picture, master and number is real; a section with nothing to show is left out.
+ * gallery, the invitation to join and the footer. Every picture, master and number is real; a section with nothing to show is left out,
+ * and so is one that the administrator has hidden.
  */
-export function Landing({ works, creators, stats, popular = [], city, categories = [] }: LandingProps) {
-  const preview = previewOf(works)
+export function Landing(props: LandingProps) {
   return (
     <div className="min-h-screen bg-background">
       <Header />
       <main>
-        <Hero works={works.slice(0, COLLAGE_SIZE)} stats={stats} categories={categories} />
-        <RecentlyViewed className={SUGGESTION_ROW} />
-        <Features />
-        {popular.length > 0 ? (
-          <div className={SUGGESTION_ROW}>
-            <ListingsRail
-              listings={popular}
-              head={{
-                title: city?.name ? `Популярное за неделю · ${city.name}` : "Популярное за неделю",
-                href: catalogHref("/listings", { cityId: city?.id, cityName: city?.name }),
-                more: "Смотреть все",
-              }}
-            />
-          </div>
-        ) : null}
-        {creators.length > 0 ? <BestMasters creators={creators} works={works} /> : null}
-        {preview.length > 0 ? <GalleryPreview works={preview} /> : null}
-        <Invitation />
+        <LandingSections {...props} />
       </main>
       <Footer />
     </div>

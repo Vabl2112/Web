@@ -14,6 +14,7 @@ export function AdminNav() {
     { href: "/admin/people", label: "Люди" },
     { href: "/admin/categories", label: "Категории" },
     { href: "/admin/switches", label: "Функции" },
+    { href: "/admin/front-page", label: "Главная" },
     { href: "/admin/metrics", label: "Метрики" },
     { href: "/admin/search", label: "Поиск" },
   ]

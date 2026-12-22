@@ -1537,6 +1537,24 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '429':
           $ref: '#/components/responses/TooManyRequests'
+  /v1/front-page:
+    get:
+      tags: [meta]
+      operationId: getFrontPage
+      summary: Get what the administrator has changed on the front page
+      description: |
+        The texts of the opening block and of the reasons to choose EGG, and the hidden sections (ADR 0046). A part that is missing was not changed: the client shows its own texts, as it does when this read fails.
+      x-egg-auth: public
+      security: []
+      responses:
+        '200':
+          description: The changes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrontPage'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/stats:
     get:
       tags: [catalog]
@@ -2767,6 +2785,34 @@ paths:
                 code: CONTENT_NOT_PENDING
 
   # --------------------------------------------------------------- admin
+  /v1/admin/front-page:
+    put:
+      tags: [meta]
+      operationId: updateFrontPage
+      summary: Change the front page
+      description: Replaces the whole document at once for everybody; a part that is left out goes back to the texts of the client. A blank text is `400` with `BLANK`. Written to the audit log.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FrontPage'
+      responses:
+        '200':
+          description: The changes as they are stored.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FrontPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/admin/switches:
     get:
       tags: [meta]
@@ -5087,6 +5133,89 @@ components:
           format: int32
         archived:
           type: boolean
+    FrontPageSection:
+      type: string
+      description: A section of the front page that may be hidden - the numbers of the platform, the reasons to choose EGG, the popular listings, the best masters, the gallery and the invitation to join.
+      enum: [STATS, WHY, POPULAR, MASTERS, GALLERY, INVITATION]
+    FrontPageHero:
+      type: object
+      description: The opening block; every text is one line.
+      required: [badge, title, highlight, description]
+      properties:
+        badge:
+          type: string
+          description: The small label above the heading.
+          minLength: 1
+          maxLength: 60
+        title:
+          type: string
+          description: The beginning of the heading.
+          minLength: 1
+          maxLength: 40
+        highlight:
+          type: string
+          description: The end of the heading, in the colour of the brand.
+          minLength: 1
+          maxLength: 24
+        description:
+          type: string
+          description: The first sentence under the heading.
+          minLength: 1
+          maxLength: 140
+        details:
+          type: string
+          description: The rest of the text under the heading, only for a wide screen.
+          maxLength: 200
+    FrontPageReason:
+      type: object
+      required: [title, description]
+      properties:
+        title:
+          type: string
+          description: The reason in a few words.
+          minLength: 1
+          maxLength: 40
+        description:
+          type: string
+          description: What stands behind it.
+          minLength: 1
+          maxLength: 140
+    FrontPageWhy:
+      type: object
+      description: The reasons to choose EGG.
+      required: [title, description, reasons]
+      properties:
+        title:
+          type: string
+          description: The heading.
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          description: The line under the heading.
+          minLength: 1
+          maxLength: 160
+        reasons:
+          type: array
+          description: Always four; the pictures stay.
+          minItems: 4
+          maxItems: 4
+          items:
+            $ref: '#/components/schemas/FrontPageReason'
+    FrontPage:
+      type: object
+      description: What the administrator has changed on the front page of a guest (ADR 0046).
+      required: [hiddenSections]
+      properties:
+        hero:
+          $ref: '#/components/schemas/FrontPageHero'
+        why:
+          $ref: '#/components/schemas/FrontPageWhy'
+        hiddenSections:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/FrontPageSection'
     SwitchName:
       type: string
       description: A feature that an administrator switches on and off (ADR 0045).

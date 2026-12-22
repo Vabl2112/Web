@@ -231,3 +231,45 @@ test("an administrator switches the orders off for everybody, after a question, 
     await anonymous.dispose()
   }
 })
+
+test("an administrator changes the front page, looks at it first and brings the texts back (ADR 0046)", async ({ page, browser }) => {
+  await signIn(page, ADMIN, "/admin/front-page")
+  const form = page.getByRole("form", { name: "Главная страница" })
+  const highlight = form.getByLabel("Конец заголовка, выделен цветом")
+  const guest = await (await browser.newContext()).newPage()
+  try {
+    await highlight.fill("")
+    await form.getByRole("button", { name: "Сохранить" }).click()
+    await expect(form.getByText("Поле не может быть пустым.")).toBeVisible()
+    await highlight.fill("керамиста")
+    await form.getByLabel("Приглашение «Присоединяйтесь к EGG»").uncheck()
+
+    // The preview shows what is not saved; a guest still sees the page as it was.
+    await form.getByRole("button", { name: "Предпросмотр" }).click()
+    const preview = page.getByRole("dialog", { name: "Предпросмотр главной" })
+    await expect(preview.getByText("Найди своего керамиста")).toBeVisible()
+    await expect(preview.getByText("Почему выбирают EGG")).toBeVisible()
+    await expect(preview.getByText("Присоединяйтесь к EGG")).toHaveCount(0)
+    await guest.goto("/")
+    await expect(guest.getByRole("heading", { name: "Найди своего мастера", level: 1 })).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(preview).toBeHidden()
+
+    await form.getByRole("button", { name: "Сохранить" }).click()
+    await expect(form.getByText("Сохранено.")).toBeVisible()
+    await guest.reload()
+    await expect(guest.getByRole("heading", { name: "Найди своего керамиста", level: 1 })).toBeVisible()
+    await expect(guest.getByRole("heading", { name: "Присоединяйтесь к EGG" })).toHaveCount(0)
+  } finally {
+    // The other tests read the front page as it was.
+    await page.goto("/admin/front-page")
+    await form.getByRole("button", { name: "Вернуть исходные тексты" }).first().click()
+    await form.getByLabel("Приглашение «Присоединяйтесь к EGG»").check()
+    await form.getByRole("button", { name: "Сохранить" }).click()
+    await expect(form.getByText("Сохранено.")).toBeVisible()
+    await guest.context().close()
+  }
+  const anonymous = await Api.anonymous()
+  expect(await anonymous.ok(anonymous.get("/front-page"))).toEqual({ hiddenSections: [] })
+  await anonymous.dispose()
+})
