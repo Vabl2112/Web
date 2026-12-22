@@ -76,12 +76,16 @@ test.describe("moderation", () => {
     await expect(dialog).toBeHidden()
     // A suspension is no decision of the queue: the card stays open.
     await expect(page).toHaveURL(new RegExp(creator.creatorId))
+    // The card is read again after each decision; the line about the suspension says when that is done.
+    const suspended = page.getByText("Витрина скрыта администрацией сервиса.")
+    await expect(suspended).toBeVisible()
     await more.click()
     const lift = page.getByRole("menuitem", { name: "Снять приостановку витрины" })
     await expect(lift).toBeVisible()
     expect((await anonymous.get(`/creators/${creator.creatorId}`)).status()).toBe(404)
 
     await lift.click()
+    await expect(suspended).toHaveCount(0)
     await expect(more).toBeEnabled()
     await more.click()
     await expect(page.getByRole("menuitem", { name: "Приостановить витрину…" })).toBeVisible()
@@ -132,6 +136,39 @@ test.describe("moderation", () => {
 
     const after = await creator.api.ok<{ changedSinceReview: boolean }>(creator.api.get("/me/creator-profile"))
     expect(after.changedSinceReview).toBe(false)
+    await creator.api.dispose()
+  })
+
+  test("an administrator finds a person by the address and suspends the account from the list (ADR 0043)", async ({ page }) => {
+    const creator = await prepareCreator("people", { publish: true })
+    await signIn(page, ADMIN, "/admin/people")
+    await expect(page.getByRole("heading", { name: "Люди" })).toBeVisible()
+    // Before any query the list holds the last registrations.
+    await expect(page.getByRole("list", { name: "Аккаунты" }).getByRole("listitem").first()).toBeVisible()
+
+    await page.getByRole("searchbox", { name: "Найти человека" }).fill(creator.person.email.toUpperCase())
+    const person = page.getByRole("listitem", { name: creator.person.email })
+    await expect(person).toBeVisible()
+    await expect(page.getByRole("list", { name: "Аккаунты" }).getByRole("listitem")).toHaveCount(1)
+    // Somebody's address does not go into the address of the page.
+    expect(new URL(page.url()).search).toBe("")
+    await expect(person.getByRole("link", { name: creator.displayName })).toHaveAttribute("href", `/admin/moderation/${creator.creatorId}`)
+
+    await person.getByRole("button", { name: "Приостановить…" }).click()
+    const dialog = page.getByRole("dialog")
+    await expect(dialog.getByText(creator.person.email)).toBeVisible()
+    await dialog.getByLabel("Причина").fill("Спам в сообщениях.")
+    await dialog.getByRole("button", { name: "Приостановить", exact: true }).click()
+    await expect(dialog).toBeHidden()
+    await expect(person.getByText("Приостановлен", { exact: true })).toBeVisible()
+    expect((await creator.api.get("/me")).status()).toBe(401)
+
+    // The name of the showcase finds its owner too, and the filter keeps the suspended ones.
+    await page.getByLabel("Только приостановленные").check()
+    await page.getByRole("searchbox", { name: "Найти человека" }).fill(creator.displayName)
+    await expect(person).toBeVisible()
+    await person.getByRole("button", { name: "Снять приостановку" }).click()
+    await expect(page.getByText("Среди приостановленных никого не нашлось.")).toBeVisible()
     await creator.api.dispose()
   })
 

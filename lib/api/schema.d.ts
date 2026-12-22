@@ -1544,6 +1544,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Find accounts
+         * @description The accounts that are not deleted, the newest first (ADR 0043). With `q` those that have it in the e-mail address, in the name or in the name of the showcase; case and `ё`/`е` do not matter. A `q` of fewer than 2 characters without the spaces around it is `400`.
+         */
+        get: operations["listUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/users/{id}/suspend": {
         parameters: {
             query?: never;
@@ -3693,6 +3713,50 @@ export interface components {
             email: string;
             name: string;
             status: components["schemas"]["AccountStatus"];
+        };
+        /** @description The showcase of an account. */
+        AdminUserShowcase: {
+            /** Format: uuid */
+            id: string;
+            status: components["schemas"]["ShowcaseStatus"];
+            /** @description Hidden from the public, by an administrator or together with its account. */
+            suspended: boolean;
+            /** @description Omitted while the showcase has no name. */
+            displayName?: string;
+        };
+        /**
+         * @example {
+         *       "id": "0192f1c6-5555-7000-8000-000000000005",
+         *       "email": "anna@example.org",
+         *       "name": "Anna",
+         *       "status": "ACTIVE",
+         *       "emailVerified": true,
+         *       "admin": false,
+         *       "createdAt": "2026-11-02T10:15:00Z",
+         *       "showcase": {
+         *         "id": "0192f1c6-1111-7000-8000-000000000001",
+         *         "status": "PUBLISHED",
+         *         "suspended": false,
+         *         "displayName": "Anna Ink"
+         *       }
+         *     }
+         */
+        AdminUser: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            name: string;
+            status: components["schemas"]["AccountStatus"];
+            emailVerified: boolean;
+            /** @description The account is an administrator, so it cannot be suspended. */
+            admin: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            showcase?: components["schemas"]["AdminUserShowcase"];
+        };
+        AdminUserPage: components["schemas"]["CursorPage"] & {
+            items: components["schemas"]["AdminUser"][];
         };
         /** @enum {string} */
         CalculatorParameterKind: "SLIDER" | "CHOICE";
@@ -7716,6 +7780,38 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listUsers: {
+        parameters: {
+            query?: {
+                /** @description A part of the address, of the name or of the name of the showcase. */
+                q?: string;
+                /** @description Only the suspended accounts. */
+                suspendedOnly?: boolean;
+                /** @description Opaque cursor from `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of accounts. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     suspendUser: {
