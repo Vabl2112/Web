@@ -5,6 +5,7 @@ import type { components } from "@/lib/api/schema"
 type Schemas = components["schemas"]
 export type ModerationQueueState = Schemas["ModerationQueueState"]
 export type ModerationQueueItem = Schemas["ModerationQueueItem"]
+export type ModerationCounters = Schemas["ModerationCounters"]
 export type AdminCreatorView = Schemas["AdminCreatorView"]
 export type ContentRef = Schemas["ContentRef"]
 
@@ -24,10 +25,35 @@ export const MAX_REASON_LENGTH = 1000
 const HOUR_MS = 3_600_000
 const HOURS_IN_DAY = 24
 
+/** The queue an address names, if it names one. */
+export function knownQueue(value: string | undefined): ModerationQueueState | undefined {
+  return QUEUE_STATES.find((state) => state === value)
+}
+
 /** The queue from the address of the page; anything that is not a queue is the first one. */
 export function parseQueueState(value: string | undefined): ModerationQueueState {
-  return QUEUE_STATES.find((state) => state === value) ?? "PENDING_REVIEW"
+  return knownQueue(value) ?? "PENDING_REVIEW"
 }
+
+export const queueHref = (state: ModerationQueueState) => `/admin/moderation?state=${state}`
+
+/** The card of a showcase; it remembers the queue it was opened from, to go on with the next one of it. */
+export const reviewHref = (creatorId: string, state: ModerationQueueState) => `/admin/moderation/${creatorId}?state=${state}`
+
+/** How many showcases wait in the queue. */
+export function waitingIn(counters: ModerationCounters, state: ModerationQueueState): number {
+  switch (state) {
+    case "PENDING_REVIEW":
+      return counters.pendingReview
+    case "NEW_CONTENT":
+      return counters.newContent
+    case "CHANGED":
+      return counters.changed
+  }
+}
+
+/** The number on the section "Модерация": what has a deadline. An edited text is public already (OD-10), its number is only on its queue. */
+export const waitingForReview = (counters: ModerationCounters) => counters.pendingReview + counters.newContent
 
 /** Whole hours since `since`; a time in the future counts as 0. */
 export function waitingHours(since: string, now: Date): number {
@@ -75,6 +101,32 @@ export function pendingRefsOf(view: AdminCreatorView): ContentRef[] {
     if (post.reviewStatus === "PENDING") refs.push({ kind: "POST", id: post.id })
   }
   return refs
+}
+
+/**
+ * What the moderator decides about the showcase as a whole (ADR 0042): the showcase itself while it waits for its review, then everything
+ * new of a published one, then its edited text. Nothing when none of it waits.
+ */
+export type MainDecision = "showcase" | "content" | "text"
+
+export function mainDecisionOf(view: AdminCreatorView): MainDecision | null {
+  const { status, changedSinceReview } = view.profile
+  if (canDecide(status)) return "showcase"
+  if (status !== "PUBLISHED") return null
+  if (pendingRefsOf(view).length > 0) return "content"
+  return changedSinceReview ? "text" : null
+}
+
+/** The queue a showcase waits in, for a card whose address names none. */
+export function queueOf(view: AdminCreatorView): ModerationQueueState {
+  const decision = mainDecisionOf(view)
+  if (decision === "content") return "NEW_CONTENT"
+  return decision === "text" ? "CHANGED" : "PENDING_REVIEW"
+}
+
+/** The showcase to open after the decision on `decidedId`: the one that waits longest (the queue is in that order). */
+export function nextInQueue(items: ModerationQueueItem[], decidedId: string): ModerationQueueItem | undefined {
+  return items.find((item) => item.creatorId !== decidedId)
 }
 
 /** What is wrong with the reason of a decision; `null` when nothing is. */

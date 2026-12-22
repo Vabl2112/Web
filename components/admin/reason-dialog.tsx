@@ -53,7 +53,7 @@ function ReasonForm({ confirmLabel, onConfirm, onClose }: Pick<ReasonDialogProps
         <Button type="button" variant="ghost" onClick={onClose}>
           Отмена
         </Button>
-        <Button type="button" disabled={busy} onClick={() => void confirm()}>
+        <Button type="button" variant="destructive" disabled={busy} onClick={() => void confirm()}>
           {busy ? "Сохраняем…" : confirmLabel}
         </Button>
       </div>

@@ -10,6 +10,8 @@ export interface SectionNavItem {
   label: string
   /** The item is current only on exactly this address, not on the addresses below it (the first item of a section). */
   exact?: boolean
+  /** Something behind the label (how much waits there). */
+  extra?: ReactNode
 }
 
 /** The look of one tab: the underline of the showcase tabs of the first prototype, so every row of sections of the site looks the same. */
@@ -40,7 +42,10 @@ export function SectionNav({ label, items, children, tail = [] }: SectionNavProp
     const active = item.exact ? pathname === item.href : pathname.startsWith(item.href)
     return (
       <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={sectionTabClass(active)}>
-        {item.label}
+        <span>
+          {item.label}
+          {item.extra}
+        </span>
       </Link>
     )
   }

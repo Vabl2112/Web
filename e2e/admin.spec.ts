@@ -15,7 +15,10 @@ test.describe("moderation", () => {
     await expect(row).toBeVisible()
     await row.click()
 
-    await expect(page.getByRole("button", { name: /Одобрить всё ожидающее/ })).toBeVisible()
+    // Approving the showcase approves its content, so there is no second button for that; the rest is in the menu (ADR 0042).
+    await expect(page.getByRole("button", { name: "Одобрить витрину" })).toBeVisible()
+    await expect(page.getByRole("button", { name: /Одобрить всё ожидающее/ })).toHaveCount(0)
+    await expect(page.getByRole("button", { name: "Приостановить витрину…" })).toHaveCount(0)
     await page.getByRole("button", { name: "Отклонить…" }).click()
     const dialog = page.getByRole("dialog")
     await dialog.getByRole("button", { name: "Отклонить", exact: true }).click()
@@ -23,6 +26,8 @@ test.describe("moderation", () => {
     await dialog.getByLabel("Причина").fill("Фото не ваши.")
     await dialog.getByRole("button", { name: "Отклонить", exact: true }).click()
     await expect(dialog).toBeHidden()
+    await expect(page.getByText(`Витрина «${creator.displayName}» отклонена.`)).toBeVisible()
+    await expect(page).not.toHaveURL(new RegExp(creator.creatorId))
 
     // The creator sees the status and the reason in the cabinet.
     const profile = await creator.api.ok<{ status: string; rejectionReason?: string }>(creator.api.get("/me/creator-profile"))
@@ -42,10 +47,12 @@ test.describe("moderation", () => {
     // After the fix the creator sends it again and the moderator approves it.
     await creator.api.ok(creator.api.post("/me/creator-profile/submit"), 200)
     await page.goto(`/admin/moderation/${creator.creatorId}`)
-    const pending = page.getByRole("button", { name: /Одобрить всё ожидающее/ })
-    if (await pending.isVisible()) await pending.click()
     await page.getByRole("button", { name: "Одобрить витрину" }).click()
-    await expect(page.getByText("Опубликована")).toBeVisible()
+    await expect(page.getByText(`Витрина «${creator.displayName}» одобрена.`)).toBeVisible()
+    await page.getByRole("link", { name: "Открыть её карточку" }).click()
+    await expect(page.getByText("Опубликована", { exact: true })).toBeVisible()
+    // The line belonged to the page that opened after the decision.
+    await expect(page.getByText(`Витрина «${creator.displayName}» одобрена.`)).toHaveCount(0)
 
     const anonymous = await Api.anonymous()
     expect((await anonymous.get(`/creators/${creator.creatorId}`)).status()).toBe(200)
@@ -59,17 +66,73 @@ test.describe("moderation", () => {
     expect((await anonymous.get(`/creators/${creator.creatorId}`)).status()).toBe(200)
 
     await signIn(page, ADMIN, `/admin/moderation/${creator.creatorId}`)
-    await page.getByRole("button", { name: "Приостановить витрину…" }).click()
+    const more = page.getByRole("button", { name: "Ещё" })
+    await more.click()
+    await page.getByRole("menuitem", { name: "Приостановить витрину…" }).click()
     const dialog = page.getByRole("dialog")
+    await expect(dialog.getByLabel("Причина")).toBeFocused()
     await dialog.getByLabel("Причина").fill("Нарушение правил.")
     await dialog.getByRole("button", { name: "Приостановить", exact: true }).click()
-    await expect(page.getByRole("button", { name: "Снять приостановку витрины" })).toBeVisible()
+    await expect(dialog).toBeHidden()
+    // A suspension is no decision of the queue: the card stays open.
+    await expect(page).toHaveURL(new RegExp(creator.creatorId))
+    await more.click()
+    const lift = page.getByRole("menuitem", { name: "Снять приостановку витрины" })
+    await expect(lift).toBeVisible()
     expect((await anonymous.get(`/creators/${creator.creatorId}`)).status()).toBe(404)
 
-    await page.getByRole("button", { name: "Снять приостановку витрины" }).click()
-    await expect(page.getByRole("button", { name: "Приостановить витрину…" })).toBeVisible()
+    await lift.click()
+    await expect(more).toBeEnabled()
+    await more.click()
+    await expect(page.getByRole("menuitem", { name: "Приостановить витрину…" })).toBeVisible()
     expect((await anonymous.get(`/creators/${creator.creatorId}`)).status()).toBe(200)
     await anonymous.dispose()
+  })
+
+  test("after a decision the next showcase of the same queue opens, and the queues say how much waits (ADR 0042)", async ({ page }) => {
+    const first = await prepareCreator("next", { submit: true })
+    const second = await prepareCreator("next", { submit: true })
+    const admin = await adminApi()
+    const counters = await admin.ok<{ pendingReview: number }>(admin.get("/admin/moderation/counters"))
+    expect(counters.pendingReview).toBeGreaterThanOrEqual(2)
+
+    await signIn(page, ADMIN, "/admin/moderation")
+    const queue = page.getByRole("navigation", { name: "Очереди" }).getByRole("link", { name: /На проверке/ })
+    await expect(queue).toHaveAccessibleName(new RegExp(`ждут: ${counters.pendingReview}$`))
+    await page.getByRole("link", { name: new RegExp(second.displayName) }).click()
+    await expect(page).toHaveURL(new RegExp(`${second.creatorId}\\?state=PENDING_REVIEW`))
+    await page.getByRole("button", { name: "Одобрить витрину" }).click()
+
+    // The first one still waits, so another card opens, not the list; which one depends on what else waits in the database.
+    await expect(page.getByText(`Витрина «${second.displayName}» одобрена.`)).toBeVisible()
+    await expect(page).toHaveURL(/\/admin\/moderation\/[0-9a-f-]{36}\?state=PENDING_REVIEW$/)
+    await expect(page).not.toHaveURL(new RegExp(second.creatorId))
+    await expect(page.getByRole("button", { name: "Одобрить витрину" })).toBeVisible()
+
+    await page.goto("/admin/moderation")
+    await expect(queue).toHaveAccessibleName(new RegExp(`ждут: ${counters.pendingReview - 1}$`))
+    // Leaves the queue as it was: on a database that is used again it would grow with every run.
+    await admin.ok(admin.post(`/admin/creators/${first.creatorId}/reject`, { reason: "The end of the test." }), 200)
+    await admin.dispose()
+    await first.api.dispose()
+    await second.api.dispose()
+  })
+
+  test("an edited text of a published showcase is marked as seen and leaves its queue (ADR 0042)", async ({ page }) => {
+    const creator = await prepareCreator("text", { publish: true })
+    const mine = await creator.api.ok<{ displayName: string; category: { id: string } }>(creator.api.get("/me/creator-profile"))
+    await creator.api.ok(
+      creator.api.put("/me/creator-profile", { displayName: mine.displayName, bio: "Посуда и плитка.", categoryId: mine.category.id, tags: [] }),
+    )
+
+    await signIn(page, ADMIN, `/admin/moderation/${creator.creatorId}?state=CHANGED`)
+    await expect(page.getByText("Текст изменён после проверки")).toBeVisible()
+    await page.getByRole("button", { name: "Текст в порядке" }).click()
+    await expect(page.getByText(`Текст витрины «${creator.displayName}» проверен.`)).toBeVisible()
+
+    const after = await creator.api.ok<{ changedSinceReview: boolean }>(creator.api.get("/me/creator-profile"))
+    expect(after.changedSinceReview).toBe(false)
+    await creator.api.dispose()
   })
 
   test("the administration answers a buyer with 'no access', and the API with 403 (AC-40 (б))", async ({ page }) => {

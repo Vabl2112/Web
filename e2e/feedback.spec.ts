@@ -71,8 +71,9 @@ test("a person leaves feedback after the creator has answered, the stars show on
   // An administrator sets the mark; it shows to the guest at once.
   const adminPage = await browser.newPage()
   await signIn(adminPage, ADMIN, `/admin/moderation/${creator.creatorId}`)
-  await adminPage.getByRole("button", { name: "Отметить как проверенного" }).click()
-  await expect(adminPage.getByRole("button", { name: "Снять отметку" })).toBeVisible()
+  await adminPage.getByRole("button", { name: "Ещё" }).click()
+  await adminPage.getByRole("menuitem", { name: "Отметить как проверенного" }).click()
+  await expect(adminPage.getByText("Проверен", { exact: true }).first()).toBeVisible()
   await guest.reload()
   await expect(guest.getByText("Проверен")).toBeVisible()
 

@@ -8,12 +8,18 @@ import {
   canDecide,
   formatWaiting,
   isOverdue,
+  knownQueue,
+  mainDecisionOf,
+  nextInQueue,
   oldestWaiting,
   parseQueueState,
   pendingRefsOf,
   previewOf,
+  queueOf,
   reasonProblem,
+  waitingForReview,
   waitingHours,
+  waitingIn,
 } from "./moderation"
 
 const NOW = new Date("2026-11-08T12:00:00Z")
@@ -25,6 +31,28 @@ describe("parseQueueState", () => {
     expect(parseQueueState("CHANGED")).toBe("CHANGED")
     expect(parseQueueState("nonsense")).toBe("PENDING_REVIEW")
     expect(parseQueueState(undefined)).toBe("PENDING_REVIEW")
+  })
+})
+
+describe("knownQueue", () => {
+  it("is nothing for an address that names no queue, so the card can tell by the showcase", () => {
+    expect(knownQueue("CHANGED")).toBe("CHANGED")
+    expect(knownQueue("nonsense")).toBeUndefined()
+    expect(knownQueue(undefined)).toBeUndefined()
+  })
+})
+
+describe("the counters", () => {
+  const counters = { pendingReview: 3, newContent: 5, changed: 1, openComplaints: 2 }
+
+  it("give each queue its number", () => {
+    expect(waitingIn(counters, "PENDING_REVIEW")).toBe(3)
+    expect(waitingIn(counters, "NEW_CONTENT")).toBe(5)
+    expect(waitingIn(counters, "CHANGED")).toBe(1)
+  })
+
+  it("count on the section only what has a deadline", () => {
+    expect(waitingForReview(counters)).toBe(8)
   })
 })
 
@@ -143,6 +171,39 @@ describe("pendingRefsOf", () => {
   it("is empty when nothing waits", () => {
     expect(pendingRefsOf(view({ listings: [listing("l1", "APPROVED", ["APPROVED"])] }))).toEqual([])
     expect(pendingRefsOf(view({ profile: profile({ pendingAvatar: { image, reviewStatus: "REJECTED" } }) }))).toEqual([])
+  })
+})
+
+describe("mainDecisionOf and queueOf", () => {
+  const decisions = (parts: Partial<AdminCreatorView>) => [mainDecisionOf(view(parts)), queueOf(view(parts))]
+
+  it("is the showcase while it waits for its review, whatever content waits with it", () => {
+    expect(decisions({ portfolioItems: [work("w1", "PENDING")] })).toEqual(["showcase", "PENDING_REVIEW"])
+  })
+
+  it("is the new content of a published showcase, before its edited text", () => {
+    const published = profile({ status: "PUBLISHED", changedSinceReview: true })
+    expect(decisions({ profile: published, portfolioItems: [work("w1", "PENDING")] })).toEqual(["content", "NEW_CONTENT"])
+    expect(decisions({ profile: published, portfolioItems: [work("w1", "APPROVED")] })).toEqual(["text", "CHANGED"])
+  })
+
+  it("is nothing when nothing waits, and for a showcase that was sent back", () => {
+    expect(decisions({ profile: profile({ status: "PUBLISHED" }) })).toEqual([null, "PENDING_REVIEW"])
+    expect(decisions({ profile: profile({ status: "REJECTED" }), portfolioItems: [work("w1", "PENDING")] })).toEqual([null, "PENDING_REVIEW"])
+  })
+})
+
+describe("nextInQueue", () => {
+  const items = ["c1", "c2"].map((creatorId) => ({ creatorId }) as ModerationQueueItem)
+
+  it("is the first of the queue that is not the one just decided", () => {
+    expect(nextInQueue(items, "c1")?.creatorId).toBe("c2")
+    expect(nextInQueue(items, "c9")?.creatorId).toBe("c1")
+  })
+
+  it("is nothing when no other waits", () => {
+    expect(nextInQueue(items.slice(0, 1), "c1")).toBeUndefined()
+    expect(nextInQueue([], "c1")).toBeUndefined()
   })
 })
 

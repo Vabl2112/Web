@@ -1204,6 +1204,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/moderation/counters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count what waits for an administrator
+         * @description How many entries `listModerationQueue` lists in each of its states and how many complaints are `OPEN` (ADR 0042). A published showcase with new content and an edited text is in two queues and counts in both.
+         */
+        get: operations["getModerationCounters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/complaints": {
         parameters: {
             query?: never;
@@ -3625,6 +3645,36 @@ export interface components {
         };
         ModerationQueuePage: components["schemas"]["CursorPage"] & {
             items: components["schemas"]["ModerationQueueItem"][];
+        };
+        /**
+         * @example {
+         *       "pendingReview": 3,
+         *       "newContent": 5,
+         *       "changed": 1,
+         *       "openComplaints": 2
+         *     }
+         */
+        ModerationCounters: {
+            /**
+             * Format: int32
+             * @description Showcases in the queue `PENDING_REVIEW`.
+             */
+            pendingReview: number;
+            /**
+             * Format: int32
+             * @description Showcases in the queue `NEW_CONTENT`.
+             */
+            newContent: number;
+            /**
+             * Format: int32
+             * @description Showcases in the queue `CHANGED`.
+             */
+            changed: number;
+            /**
+             * Format: int32
+             * @description Complaints that wait for a decision.
+             */
+            openComplaints: number;
         };
         /** @enum {string} */
         AccountStatus: "ACTIVE" | "SUSPENDED" | "DELETED";
@@ -7030,6 +7080,28 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getModerationCounters: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The counters. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationCounters"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
         };
