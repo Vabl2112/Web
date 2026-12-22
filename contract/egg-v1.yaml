@@ -2767,6 +2767,70 @@ paths:
                 code: CONTENT_NOT_PENDING
 
   # --------------------------------------------------------------- admin
+  /v1/admin/switches:
+    get:
+      tags: [meta]
+      operationId: getSwitches
+      summary: Get the features that an administrator switches on and off
+      description: Messaging, orders and the feedback about the beta (ADR 0045), always all of them. The clients read the result in `getClientVersions`.
+      x-egg-auth: admin
+      responses:
+        '200':
+          description: The switches.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSwitchList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/switches/{name}:
+    put:
+      tags: [meta]
+      operationId: updateSwitch
+      summary: Switch a feature on or off
+      description: |
+        Works at once: every operation of a feature that is off answers `404`, its data stays. A feature that lacks something on the server (`ready=false`) cannot be switched on: `409` with `FEATURE_NOT_READY`.
+        Written to the audit log.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - name: name
+          in: path
+          required: true
+          description: The feature.
+          schema:
+            $ref: '#/components/schemas/SwitchName'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwitchUpdate'
+      responses:
+        '200':
+          description: The switch.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSwitch'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The server lacks what the feature needs.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Conflict
+                status: 409
+                code: FEATURE_NOT_READY
   /v1/admin/category-features:
     get:
       tags: [catalog]
@@ -5022,6 +5086,36 @@ components:
           type: integer
           format: int32
         archived:
+          type: boolean
+    SwitchName:
+      type: string
+      description: A feature that an administrator switches on and off (ADR 0045).
+      enum: [MESSAGING, ORDERS, SITE_FEEDBACK]
+    AdminSwitch:
+      type: object
+      required: [name, enabled, ready]
+      properties:
+        name:
+          $ref: '#/components/schemas/SwitchName'
+        enabled:
+          type: boolean
+          description: Whether the feature works now.
+        ready:
+          type: boolean
+          description: Whether the server has what the feature needs; `false` for `SITE_FEEDBACK` without the mailbox of the team.
+    AdminSwitchList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminSwitch'
+    SwitchUpdate:
+      type: object
+      required: [enabled]
+      properties:
+        enabled:
           type: boolean
     AdminFeature:
       type: object

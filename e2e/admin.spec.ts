@@ -201,3 +201,33 @@ test.describe("moderation", () => {
     await expect(page.getByRole("row", { name: new RegExp(`Опубликована\\s+${published}`) })).toBeVisible()
   })
 })
+
+test("an administrator switches the orders off for everybody, after a question, and on again (ADR 0045)", async ({ page }) => {
+  const anonymous = await Api.anonymous()
+  const ordersOn = async () => (await anonymous.ok<{ features: { orders: boolean } }>(anonymous.get("/meta/client-versions"))).features.orders
+  await signIn(page, ADMIN, "/admin/switches")
+  const orders = page.getByRole("switch", { name: "Заказы" })
+  await expect(orders).toBeChecked()
+  try {
+    // Cancelled, nothing changes.
+    await orders.click()
+    const dialog = page.getByRole("dialog", { name: "Выключить: заказы?" })
+    await dialog.getByRole("button", { name: "Отмена" }).click()
+    await expect(orders).toBeChecked()
+    expect(await ordersOn()).toBe(true)
+
+    await orders.click()
+    await dialog.getByRole("button", { name: "Выключить" }).click()
+    await expect(orders).not.toBeChecked()
+    expect(await ordersOn()).toBe(false)
+
+    await orders.click()
+    await expect(orders).toBeChecked()
+    expect(await ordersOn()).toBe(true)
+  } finally {
+    // The other tests need the orders, whatever happened here.
+    if (!(await ordersOn())) await orders.click()
+    await expect.poll(ordersOn).toBe(true)
+    await anonymous.dispose()
+  }
+})

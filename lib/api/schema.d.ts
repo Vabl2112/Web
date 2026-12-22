@@ -1444,6 +1444,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/switches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the features that an administrator switches on and off
+         * @description Messaging, orders and the feedback about the beta (ADR 0045), always all of them. The clients read the result in `getClientVersions`.
+         */
+        get: operations["getSwitches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/switches/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch a feature on or off
+         * @description Works at once: every operation of a feature that is off answers `404`, its data stays. A feature that lacks something on the server (`ready=false`) cannot be switched on: `409` with `FEATURE_NOT_READY`.
+         *     Written to the audit log.
+         */
+        put: operations["updateSwitch"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/category-features": {
         parameters: {
             query?: never;
@@ -2560,6 +2601,24 @@ export interface components {
             /** Format: int32 */
             position: number;
             archived: boolean;
+        };
+        /**
+         * @description A feature that an administrator switches on and off (ADR 0045).
+         * @enum {string}
+         */
+        SwitchName: "MESSAGING" | "ORDERS" | "SITE_FEEDBACK";
+        AdminSwitch: {
+            name: components["schemas"]["SwitchName"];
+            /** @description Whether the feature works now. */
+            enabled: boolean;
+            /** @description Whether the server has what the feature needs; `false` for `SITE_FEEDBACK` without the mailbox of the team. */
+            ready: boolean;
+        };
+        AdminSwitchList: {
+            items: components["schemas"]["AdminSwitch"][];
+        };
+        SwitchUpdate: {
+            enabled: boolean;
         };
         /** @description A feature as the administrator keeps it, archived options included. */
         AdminFeature: {
@@ -7712,6 +7771,77 @@ export interface operations {
                      *       "title": "The content is not waiting for review",
                      *       "status": 422,
                      *       "code": "CONTENT_NOT_PENDING"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getSwitches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The switches. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSwitchList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    updateSwitch: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description The feature. */
+                name: components["schemas"]["SwitchName"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchUpdate"];
+            };
+        };
+        responses: {
+            /** @description The switch. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSwitch"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            /** @description The server lacks what the feature needs. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Conflict",
+                     *       "status": 409,
+                     *       "code": "FEATURE_NOT_READY"
                      *     }
                      */
                     "application/problem+json": components["schemas"]["ProblemDetail"];

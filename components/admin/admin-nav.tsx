@@ -13,6 +13,7 @@ export function AdminNav() {
     { href: "/admin/complaints", label: "Жалобы", extra: <WaitingCount count={counters?.openComplaints} /> },
     { href: "/admin/people", label: "Люди" },
     { href: "/admin/categories", label: "Категории" },
+    { href: "/admin/switches", label: "Функции" },
     { href: "/admin/metrics", label: "Метрики" },
     { href: "/admin/search", label: "Поиск" },
   ]
