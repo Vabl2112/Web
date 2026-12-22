@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Вход — EGG" }
 const POINTS = [
   { title: "Переписка с мастерами", text: "Спросите о работе, сроках и цене напрямую, без посредников" },
   { title: "Ваша витрина", text: "Работы, услуги и товары в одном месте — когда будете готовы показать свои" },
-  { title: "Честные отзывы", text: "Отзыв оставляет только тот, кто уже переписывался с мастером" },
+  { title: "Честные отзывы", text: "Отзыв оставляет только тот, кто уже имел дело с мастером" },
 ]
 
 export default async function LoginPage({ searchParams }: { searchParams: SearchParams }) {
