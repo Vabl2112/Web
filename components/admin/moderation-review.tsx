@@ -35,10 +35,9 @@ import {
   queueOf,
   reviewHref,
 } from "@/lib/moderation"
+import { ACCOUNT_STATUS_LABELS } from "@/lib/people"
 
 type Dialog = { kind: "reject" } | { kind: "suspend" } | { kind: "suspend-user" } | { kind: "reject-content"; ref: ContentRef }
-
-const ACCOUNT_STATUS_LABELS = { ACTIVE: "Активен", SUSPENDED: "Приостановлен", DELETED: "Удалён" } as const
 
 interface DecisionProps {
   status: ReviewStatus

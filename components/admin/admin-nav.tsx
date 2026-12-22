@@ -11,6 +11,7 @@ export function AdminNav() {
   const items: SectionNavItem[] = [
     { href: "/admin/moderation", label: "Модерация", extra: <WaitingCount count={counters && waitingForReview(counters)} /> },
     { href: "/admin/complaints", label: "Жалобы", extra: <WaitingCount count={counters?.openComplaints} /> },
+    { href: "/admin/people", label: "Люди" },
     { href: "/admin/categories", label: "Характеристики" },
     { href: "/admin/metrics", label: "Метрики" },
     { href: "/admin/search", label: "Поиск" },

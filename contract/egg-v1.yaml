@@ -2921,6 +2921,45 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/admin/users:
+    get:
+      tags: [admin]
+      operationId: listUsers
+      summary: Find accounts
+      description: |
+        The accounts that are not deleted, the newest first (ADR 0043). With `q` those that have it in the e-mail address, in the name or in the name of the showcase; case and `ё`/`е` do not matter. A `q` of fewer than 2 characters without the spaces around it is `400`.
+      x-egg-auth: admin
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: A part of the address, of the name or of the name of the showcase.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - name: suspendedOnly
+          in: query
+          required: false
+          description: Only the suspended accounts.
+          schema:
+            type: boolean
+            default: false
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of accounts.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
   /v1/admin/users/{id}/suspend:
     post:
       tags: [admin]
@@ -6576,6 +6615,69 @@ components:
         email: anna@example.org
         name: Anna
         status: ACTIVE
+    AdminUserShowcase:
+      type: object
+      description: The showcase of an account.
+      required: [id, status, suspended]
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          $ref: '#/components/schemas/ShowcaseStatus'
+        suspended:
+          type: boolean
+          description: Hidden from the public, by an administrator or together with its account.
+        displayName:
+          type: string
+          description: Omitted while the showcase has no name.
+    AdminUser:
+      type: object
+      required: [id, email, name, status, emailVerified, admin, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/AccountStatus'
+        emailVerified:
+          type: boolean
+        admin:
+          type: boolean
+          description: The account is an administrator, so it cannot be suspended.
+        createdAt:
+          type: string
+          format: date-time
+        showcase:
+          $ref: '#/components/schemas/AdminUserShowcase'
+      example:
+        id: 0192f1c6-5555-7000-8000-000000000005
+        email: anna@example.org
+        name: Anna
+        status: ACTIVE
+        emailVerified: true
+        admin: false
+        createdAt: '2026-11-02T10:15:00Z'
+        showcase:
+          id: 0192f1c6-1111-7000-8000-000000000001
+          status: PUBLISHED
+          suspended: false
+          displayName: Anna Ink
+    AdminUserPage:
+      allOf:
+        - $ref: '#/components/schemas/CursorPage'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminUser'
     CalculatorParameterKind:
       type: string
       enum: [SLIDER, CHOICE]
