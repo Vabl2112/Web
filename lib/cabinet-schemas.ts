@@ -16,6 +16,14 @@ export function experienceYearProblem(text: string, now: Date = new Date()): str
   return Number.isInteger(year) && year >= FIRST_YEAR && year <= last ? null : `Год от ${FIRST_YEAR} до ${last}.`
 }
 
+/** «Стать мастером» (ADR 0041): the showcase is created with its name and its category, the first step of the way to its review. */
+export const becomeCreatorSchema = z.object({
+  displayName: z.string().trim().min(1, "Введите название витрины.").max(80, "Не длиннее 80 символов."),
+  categoryId: z.string().min(1, "Выберите категорию."),
+})
+
+export type BecomeCreatorValues = z.input<typeof becomeCreatorSchema>
+
 /** Every field of the showcase is optional on the API, so a draft can be saved step by step; the checklist says what is still missing. */
 export const profileSchema = z.object({
   displayName: z.string().trim().max(80, "Не длиннее 80 символов."),

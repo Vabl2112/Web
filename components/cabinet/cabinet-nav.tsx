@@ -7,6 +7,8 @@ import { useChat } from "@/components/messaging/chat-provider"
 import { badgeText } from "@/components/messaging/messages-link"
 import type { SectionNavItem } from "@/components/section-nav"
 import { useSession } from "@/lib/auth/session"
+import { wasPublished } from "@/lib/cabinet"
+import { useMyProfile } from "@/lib/cabinet-hooks"
 import { useFeatures } from "@/lib/features"
 import { useInboxSummary } from "@/lib/messaging-hooks"
 import { cn } from "@/lib/utils"
@@ -15,12 +17,16 @@ const SUBSCRIPTIONS: SectionNavItem = { href: "/cabinet/subscriptions", label: "
 const SETTINGS: SectionNavItem = { href: "/cabinet/account", label: "Настройки" }
 const ORDERS: SectionNavItem = { href: "/cabinet/orders", label: "Заказы" }
 
-/** The sections of a showcase; the first page of the cabinet is its overview. */
+/** The sections of a showcase that a new master fills; the first page of the cabinet is its overview with the steps (ADR 0041). */
 const SHOWCASE_ITEMS: SectionNavItem[] = [
   { href: "/cabinet", label: "Обзор", exact: true },
   { href: "/cabinet/profile", label: "Профиль" },
   { href: "/cabinet/listings", label: "Позиции" },
   { href: "/cabinet/portfolio", label: "Портфолио" },
+]
+
+/** The sections that nobody sees before the first publication: they join the menu once the showcase has been out (ADR 0041). */
+const PUBLISHED_ITEMS: SectionNavItem[] = [
   { href: "/cabinet/posts", label: "Посты" },
   { href: "/cabinet/calculator", label: "Калькулятор" },
   { href: "/cabinet/statistics", label: "Статистика" },
@@ -38,13 +44,14 @@ export interface CabinetGroup {
 
 /**
  * The groups of the menu; until the account is read it is not known which sections are there. The orders (ADR 0029) and the messages
- * come first, then the showcase of a master, then the account; a buyer ends with the way to become a master.
+ * come first, then the showcase of a master, then the account; a buyer ends with the way to become a master. A showcase that has never
+ * been out shows only what a new master fills (ADR 0041).
  */
-export function cabinetGroupsOf(known: boolean, isCreator: boolean, orders = false): CabinetGroup[] {
+export function cabinetGroupsOf(known: boolean, isCreator: boolean, orders = false, published = true): CabinetGroup[] {
   if (!known) return []
   const talk: CabinetGroup = { items: orders ? [ORDERS] : [], messages: true }
   const account: CabinetGroup = { title: "Аккаунт", items: [SUBSCRIPTIONS, SETTINGS] }
-  if (isCreator) return [talk, { title: "Витрина", items: SHOWCASE_ITEMS }, account]
+  if (isCreator) return [talk, { title: "Витрина", items: published ? [...SHOWCASE_ITEMS, ...PUBLISHED_ITEMS] : SHOWCASE_ITEMS }, account]
   return [talk, account, { items: [BECOME_MASTER] }]
 }
 
@@ -72,8 +79,11 @@ export function CabinetNav() {
   const { messaging, orders } = useFeatures()
   const { account, isCreator } = useSession()
   const { data } = useInboxSummary(messaging && account !== null)
+  // Until the showcase is read the menu is the whole one, so that the sections of a published master do not jump.
+  const { profile } = useMyProfile(isCreator)
   const unread = data?.unreadConversations ?? 0
-  const groups = cabinetGroupsOf(account !== null, isCreator, orders).filter((group) => group.items.length > 0 || (group.messages && messaging))
+  const published = profile === undefined || wasPublished(profile)
+  const groups = cabinetGroupsOf(account !== null, isCreator, orders, published).filter((group) => group.items.length > 0 || (group.messages && messaging))
   const nav = useRef<HTMLElement>(null)
   // What the row holds: the orders and the messages come with the features, after the account, and push the sections to the right.
   const shape = groups.map((group) => group.items.map((item) => item.label).join(",") + (group.messages && messaging ? ",messages" : "")).join("|")

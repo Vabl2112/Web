@@ -39,6 +39,87 @@ export const SUSPENSION_LABELS: Record<SuspensionReason, string> = {
   ACCOUNT_SUSPENDED: "Аккаунт приостановлен, поэтому витрина скрыта.",
 }
 
+/** The minimum of a submission (OD-21), counted as the backend counts it for a showcase that is not out: everything but what was refused. */
+export const PORTFOLIO_MINIMUM = 3
+
+/**
+ * Whether the showcase has been out. Until then the menu of the cabinet leaves out the posts, the calculator and the statistics, which
+ * nobody sees before a publication (ADR 0041); a showcase leaves `PUBLISHED` only for `WITHDRAWN`, and keeps its `publishedAt`.
+ */
+export function wasPublished(profile: Pick<MyCreatorProfile, "status" | "publishedAt">): boolean {
+  return profile.status === "PUBLISHED" || profile.publishedAt !== undefined
+}
+
+/** How many of the works or the listings count for the minimum: those that were not refused. */
+export function countedForMinimum(items: readonly { reviewStatus: ReviewStatus }[] | undefined): number {
+  return items?.filter((item) => item.reviewStatus !== "REJECTED").length ?? 0
+}
+
+export type StepKey = "PROFILE" | "PORTFOLIO" | "LISTINGS" | "SUBMIT"
+
+/** One step of a new showcase (ADR 0041): what it is, whether it is done, the lines under it, and where it is done. */
+export interface ShowcaseStep {
+  key: StepKey
+  title: string
+  done: boolean
+  notes: string[]
+  /** The page of the step and the words of its button; the last step is the submission itself and has none. */
+  href?: string
+  action?: string
+}
+
+/**
+ * The steps from a new showcase to its review, in order. Whether a step is done comes from the checklist of the API (`missing`), so the
+ * lines name exactly what is missing (AC-14); the counts of the works and the listings only say how far the person has come.
+ */
+export function showcaseStepsOf(
+  missing: readonly MissingRequirement[],
+  progress: { displayName?: string; categoryName?: string; works: number; listings: number },
+): ShowcaseStep[] {
+  const lacks = (requirement: MissingRequirement) => missing.includes(requirement)
+  const profileDone = !lacks("DISPLAY_NAME") && !lacks("CATEGORY")
+  const worksDone = !lacks("PORTFOLIO_MIN_3")
+  const listingsDone = !lacks("LISTING_MIN_1")
+  const textOf = (requirement: MissingRequirement) => MISSING_REQUIREMENTS[requirement].text
+  return [
+    {
+      key: "PROFILE",
+      title: "Название и категория",
+      done: profileDone,
+      notes: profileDone
+        ? [[progress.displayName, progress.categoryName].filter(Boolean).join(" · ")].filter((note) => note !== "")
+        : (["DISPLAY_NAME", "CATEGORY"] as const).filter(lacks).map(textOf),
+      href: "/cabinet/profile",
+      action: profileDone ? "Изменить профиль" : "Заполнить профиль",
+    },
+    {
+      key: "PORTFOLIO",
+      title: "Три работы в портфолио",
+      done: worksDone,
+      notes: worksDone ? [`Добавлено: ${progress.works}`] : [textOf("PORTFOLIO_MIN_3"), `Добавлено ${Math.min(progress.works, PORTFOLIO_MINIMUM)} из ${PORTFOLIO_MINIMUM}`],
+      href: "/cabinet/portfolio",
+      action: "Добавить работы",
+    },
+    {
+      key: "LISTINGS",
+      title: "Услуга или товар",
+      done: listingsDone,
+      notes: listingsDone ? [`Добавлено: ${progress.listings}`] : [textOf("LISTING_MIN_1")],
+      href: "/cabinet/listings",
+      action: "Добавить позицию",
+    },
+    {
+      key: "SUBMIT",
+      title: "Отправка на проверку",
+      done: false,
+      notes:
+        missing.length === 0
+          ? ["Всё готово: витрину можно отправить на проверку.", "Проверка обычно занимает до двух суток, после неё витрину увидят все."]
+          : ["Станет доступна, когда будут готовы шаги выше."],
+    },
+  ]
+}
+
 /** Only a draft or a rejected showcase is sent to review; the others are already in the queue, published or withdrawn. */
 export function canSubmit(status: ShowcaseStatus): boolean {
   return status === "DRAFT" || status === "REJECTED"

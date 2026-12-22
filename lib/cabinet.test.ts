@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canSubmit, minorOfRubles, rublesOfMinor, tagsOfText, textOfTags } from "./cabinet"
+import { canSubmit, countedForMinimum, minorOfRubles, rublesOfMinor, showcaseStepsOf, tagsOfText, textOfTags, wasPublished } from "./cabinet"
 
 describe("minorOfRubles", () => {
   it("turns rubles into kopecks", () => {
@@ -54,5 +54,60 @@ describe("canSubmit", () => {
     for (const status of ["PENDING_REVIEW", "PUBLISHED", "WITHDRAWN"] as const) {
       expect(canSubmit(status)).toBe(false)
     }
+  })
+})
+
+// The first steps of a new master (ADR 0041).
+describe("showcaseStepsOf", () => {
+  const titles = (steps: { title: string; done: boolean }[]) => steps.map((step) => [step.title, step.done])
+
+  it("names exactly what an empty showcase lacks, in the order of the steps, and the submission comes last", () => {
+    const steps = showcaseStepsOf(["DISPLAY_NAME", "CATEGORY", "LISTING_MIN_1", "PORTFOLIO_MIN_3"], { works: 0, listings: 0 })
+
+    expect(titles(steps)).toEqual([
+      ["Название и категория", false],
+      ["Три работы в портфолио", false],
+      ["Услуга или товар", false],
+      ["Отправка на проверку", false],
+    ])
+    expect(steps[0]?.notes).toEqual(["Укажите название витрины", "Выберите категорию"])
+    expect(steps[1]?.notes).toEqual(["Добавьте не менее трёх работ в портфолио", "Добавлено 0 из 3"])
+    expect(steps[2]?.notes).toEqual(["Добавьте хотя бы одну позицию"])
+    expect(steps[3]?.notes).toEqual(["Станет доступна, когда будут готовы шаги выше."])
+    expect(steps[3]?.href).toBeUndefined()
+  })
+
+  it("marks the steps done from the checklist and shows what was done", () => {
+    const steps = showcaseStepsOf(["PORTFOLIO_MIN_3"], { displayName: "Студия Анны", categoryName: "Керамика", works: 2, listings: 1 })
+
+    expect(steps.map((step) => step.done)).toEqual([true, false, true, false])
+    expect(steps[0]).toMatchObject({ notes: ["Студия Анны · Керамика"], action: "Изменить профиль" })
+    expect(steps[1]?.notes).toEqual(["Добавьте не менее трёх работ в портфолио", "Добавлено 2 из 3"])
+    expect(steps[2]?.notes).toEqual(["Добавлено: 1"])
+  })
+
+  it("says that everything is ready when nothing is missing", () => {
+    const steps = showcaseStepsOf([], { displayName: "Студия", categoryName: "Керамика", works: 4, listings: 2 })
+
+    expect(steps.slice(0, 3).every((step) => step.done)).toBe(true)
+    expect(steps[1]?.notes).toEqual(["Добавлено: 4"])
+    expect(steps[3]?.notes[0]).toBe("Всё готово: витрину можно отправить на проверку.")
+  })
+})
+
+describe("countedForMinimum", () => {
+  it("counts what was not refused, as the backend does for a showcase that is not out", () => {
+    expect(countedForMinimum([{ reviewStatus: "PENDING" }, { reviewStatus: "APPROVED" }, { reviewStatus: "REJECTED" }])).toBe(2)
+    expect(countedForMinimum(undefined)).toBe(0)
+  })
+})
+
+describe("wasPublished", () => {
+  it("is true for a published showcase and for one that was out before, false for one that never was", () => {
+    expect(wasPublished({ status: "PUBLISHED" })).toBe(true)
+    expect(wasPublished({ status: "WITHDRAWN", publishedAt: "2026-12-01T10:00:00Z" })).toBe(true)
+    expect(wasPublished({ status: "DRAFT" })).toBe(false)
+    expect(wasPublished({ status: "PENDING_REVIEW" })).toBe(false)
+    expect(wasPublished({ status: "REJECTED" })).toBe(false)
   })
 })

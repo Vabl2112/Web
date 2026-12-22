@@ -14,9 +14,12 @@ export const POSTS_KEY = "my-posts"
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
 const MY_LISTINGS_PAGE = 60
 
-/** The showcase of the signed-in person. `403` is not a failure: this person has no showcase yet (`notCreator`). */
-export function useMyProfile() {
-  const { data, error, isLoading, mutate: change } = useGet(PROFILE_KEY, () => api.GET("/v1/me/creator-profile"), QUIET)
+/**
+ * The showcase of the signed-in person. `403` is not a failure: this person has no showcase yet (`notCreator`). `enabled: false` reads
+ * nothing, for a place that is shown to buyers too (the menu of the cabinet).
+ */
+export function useMyProfile(enabled = true) {
+  const { data, error, isLoading, mutate: change } = useGet(enabled ? PROFILE_KEY : null, () => api.GET("/v1/me/creator-profile"), QUIET)
   return { profile: data, error, isLoading, change, notCreator: error?.status === 403 }
 }
 
