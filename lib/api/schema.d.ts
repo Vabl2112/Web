@@ -785,6 +785,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/front-page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get what the administrator has changed on the front page
+         * @description The texts of the opening block and of the reasons to choose EGG, and the hidden sections (ADR 0046). A part that is missing was not changed: the client shows its own texts, as it does when this read fails.
+         */
+        get: operations["getFrontPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/stats": {
         parameters: {
             query?: never;
@@ -1438,6 +1458,26 @@ export interface paths {
          * @description Rejects the listed pending content with a reason; the previously approved version stays public and the rejected media is detached, so its files are deleted later.
          */
         post: operations["rejectCreatorContent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/front-page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Change the front page
+         * @description Replaces the whole document at once for everybody; a part that is left out goes back to the texts of the client. A blank text is `400` with `BLANK`. Written to the audit log.
+         */
+        put: operations["updateFrontPage"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2601,6 +2641,45 @@ export interface components {
             /** Format: int32 */
             position: number;
             archived: boolean;
+        };
+        /**
+         * @description A section of the front page that may be hidden - the numbers of the platform, the reasons to choose EGG, the popular listings, the best masters, the gallery and the invitation to join.
+         * @enum {string}
+         */
+        FrontPageSection: "STATS" | "WHY" | "POPULAR" | "MASTERS" | "GALLERY" | "INVITATION";
+        /** @description The opening block; every text is one line. */
+        FrontPageHero: {
+            /** @description The small label above the heading. */
+            badge: string;
+            /** @description The beginning of the heading. */
+            title: string;
+            /** @description The end of the heading, in the colour of the brand. */
+            highlight: string;
+            /** @description The first sentence under the heading. */
+            description: string;
+            /** @description The rest of the text under the heading, only for a wide screen. */
+            details?: string;
+        };
+        FrontPageReason: {
+            /** @description The reason in a few words. */
+            title: string;
+            /** @description What stands behind it. */
+            description: string;
+        };
+        /** @description The reasons to choose EGG. */
+        FrontPageWhy: {
+            /** @description The heading. */
+            title: string;
+            /** @description The line under the heading. */
+            description: string;
+            /** @description Always four; the pictures stay. */
+            reasons: components["schemas"]["FrontPageReason"][];
+        };
+        /** @description What the administrator has changed on the front page of a guest (ADR 0046). */
+        FrontPage: {
+            hero?: components["schemas"]["FrontPageHero"];
+            why?: components["schemas"]["FrontPageWhy"];
+            hiddenSections: components["schemas"]["FrontPageSection"][];
         };
         /**
          * @description A feature that an administrator switches on and off (ADR 0045).
@@ -6334,6 +6413,27 @@ export interface operations {
             429: components["responses"]["TooManyRequests"];
         };
     };
+    getFrontPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The changes. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrontPage"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
     getCatalogStats: {
         parameters: {
             query?: never;
@@ -7776,6 +7876,36 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
+        };
+    };
+    updateFrontPage: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FrontPage"];
+            };
+        };
+        responses: {
+            /** @description The changes as they are stored. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FrontPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     getSwitches: {

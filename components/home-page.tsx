@@ -2,28 +2,12 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 import { Landing } from "@/components/home/landing"
 import { SignedInHome } from "@/components/home/signed-in-home"
-import { unwrap } from "@/lib/api/answers"
 import { serverApi } from "@/lib/api/server"
-import { type CatalogStats, catalogHref, parseCatalogQuery } from "@/lib/catalog"
+import { catalogHref, parseCatalogQuery } from "@/lib/catalog"
+import { shownFrontPage } from "@/lib/front-page"
+import { readLanding } from "@/lib/landing-data"
 import type { SearchParams } from "@/lib/search-params"
-import { statItemsOf } from "@/lib/stats"
 import { SESSION_MARKER_COOKIE } from "@/proxy"
-
-/** How many of the newest works the landing reads: the collage and the gallery are taken from them (the masters bring their own, ADR 0036). */
-const LANDING_WORKS = 60
-/** How many of the best rated masters the landing shows. */
-const LANDING_MASTERS = 3
-/** How many of the listings most viewed this week the landing shows. */
-const POPULAR_LISTINGS = 8
-
-/** The numbers of the platform; the landing is drawn without them when the API does not give them. */
-async function landingStats(): Promise<CatalogStats | undefined> {
-  try {
-    return await unwrap(serverApi.GET("/v1/stats"))
-  } catch {
-    return undefined
-  }
-}
 
 /**
  * The front page, as in the first web. A guest gets the landing; a person who has signed in (the marker cookie of a session, read as the
@@ -37,27 +21,8 @@ export async function HomePage({ searchParams }: { searchParams: SearchParams })
   }
   if ((await cookies()).get(SESSION_MARKER_COOKIE)?.value) return <SignedInHome />
   const cityId = query.cityId
-  // The most viewed listings are a suggestion (ADR 0032, level 2) and the categories are ways in: a failure of either read only leaves its
-  // part out.
-  const [works, candidates, stats, { data: popular }, { data: categories }] = await Promise.all([
-    unwrap(serverApi.GET("/v1/gallery", { params: { query: { limit: LANDING_WORKS } } })),
-    unwrap(serverApi.GET("/v1/creators", { params: { query: { sort: "RATING", limit: LANDING_MASTERS } } })),
-    landingStats(),
-    serverApi.GET("/v1/listings/popular", { params: { query: { cityId, limit: POPULAR_LISTINGS } } }),
-    serverApi.GET("/v1/categories"),
-  ])
-  // The order of the API is weighted by the number of feedbacks (ADR 0034) and puts the showcases without feedback last; those are not
-  // «Лучшие мастера» and are left out.
-  const creators = candidates.items.filter((creator) => creator.rating !== undefined)
+  // The changes of the administrator (ADR 0046) come with the rest; without them the page has its own texts.
+  const [landing, { data: page }] = await Promise.all([readLanding(serverApi, cityId), serverApi.GET("/v1/front-page")])
   const city = cityId ? { id: cityId, name: query.cityName } : undefined
-  return (
-    <Landing
-      works={works.items}
-      creators={creators}
-      stats={stats ? statItemsOf(stats) : []}
-      popular={popular?.items}
-      city={city}
-      categories={categories?.items.map(({ id, name }) => ({ id, name }))}
-    />
-  )
+  return <Landing {...landing} city={city} page={shownFrontPage(page)} />
 }

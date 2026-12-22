@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it, vi } from "vitest"
 import type { CreatorSummary, GalleryItem } from "@/lib/catalog"
+import { shownFrontPage } from "@/lib/front-page"
 import { Landing, previewOf } from "./landing"
 
 // The header reads the session and the router; the landing is checked without it.
@@ -34,6 +35,19 @@ function creator(n: number, rating?: CreatorSummary["rating"]): CreatorSummary {
 const works = (count: number) => Array.from({ length: count }, (_, i) => work(i + 1))
 
 describe("Landing", () => {
+  it("shows the texts of the administrator and leaves out the hidden sections (ADR 0046)", () => {
+    const texts = shownFrontPage()
+    const page = shownFrontPage({
+      hero: { badge: "Бета", title: "Найдите", highlight: "керамиста", description: "Одна строка." },
+      why: { ...texts.why, title: "Зачем мы" },
+      hiddenSections: ["STATS", "GALLERY", "INVITATION"],
+    })
+    const stats = [{ value: "12", label: "Мастеров" }]
+    const html = renderToStaticMarkup(<Landing works={works(10)} creators={[creator(1, { average: 4.8, count: 3 })]} stats={stats} page={page} />)
+    for (const text of ["Бета", "Найдите", "керамиста", "Одна строка.", "Зачем мы", "Талантливые мастера", "Лучшие мастера"]) expect(html).toContain(text)
+    for (const text of ["Найди своего", "Художники, керамисты", "<dl", "Галерея работ", "Присоединяйтесь к EGG"]) expect(html).not.toContain(text)
+  })
+
   it("has the sections of the first front page and leads to the masters and the registration", () => {
     const html = renderToStaticMarkup(<Landing works={works(10)} creators={[creator(1, { average: 4.8, count: 3 })]} stats={[]} />)
 
