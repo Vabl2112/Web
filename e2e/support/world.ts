@@ -207,3 +207,11 @@ export async function ordersAreOn(): Promise<boolean> {
   await anonymous.dispose()
   return versions.features.orders === true
 }
+
+/** Whether the backend that runs has the board of requests switched on (`features.tenders`, ADR 0047). */
+export async function boardIsOn(): Promise<boolean> {
+  const anonymous = await Api.anonymous()
+  const versions = await anonymous.ok<{ features: { tenders?: boolean } }>(anonymous.get("/meta/client-versions"))
+  await anonymous.dispose()
+  return versions.features.tenders === true
+}

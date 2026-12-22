@@ -28,6 +28,7 @@ export const TARGET_LABELS: Record<ComplaintTargetKind, string> = {
   LISTING: "Позиция",
   POST: "Пост",
   CONVERSATION: "Переписка",
+  TENDER: "Заявка",
 }
 
 export const COMPLAINT_STATES: readonly ComplaintState[] = ["OPEN", "RESOLVED"]
@@ -58,7 +59,10 @@ export function complaintBody(targetKind: ComplaintTargetKind, targetId: string,
   return { targetKind, targetId, reason, ...(details ? { text: details } : {}) }
 }
 
-/** Where the administrator looks at the target: the showcase, the listing, or the showcase that holds the post; a conversation stays closed. */
+/**
+ * Where the administrator looks at the target: the showcase, the listing, the showcase that holds the post, or the request of the board
+ * with the button that takes it down (ADR 0047); a conversation stays closed.
+ */
 export function targetHref(complaint: Pick<AdminComplaint, "targetKind" | "targetId" | "creatorId">): string | null {
   switch (complaint.targetKind) {
     case "CREATOR":
@@ -67,6 +71,8 @@ export function targetHref(complaint: Pick<AdminComplaint, "targetKind" | "targe
       return `/listings/${complaint.targetId}`
     case "POST":
       return complaint.creatorId ? `/creators/${complaint.creatorId}` : null
+    case "TENDER":
+      return `/cabinet/tenders/${complaint.targetId}`
     default:
       return null
   }

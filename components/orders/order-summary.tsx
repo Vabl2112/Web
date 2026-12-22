@@ -6,7 +6,7 @@ import { OrderSteps } from "@/components/orders/order-steps"
 import { Badge } from "@/components/ui/badge"
 import { formatPrice } from "@/lib/format"
 import { counterpartName } from "@/lib/messaging"
-import { type Order, type OrderState, STATE_LABELS, formatOrderDate, waitingText } from "@/lib/orders"
+import { type Order, type OrderState, STATE_LABELS, formatOrderDate, orderTitleOf, waitingText } from "@/lib/orders"
 
 const VARIANTS = {
   REQUESTED: "outline",
@@ -46,7 +46,7 @@ interface OrderSummaryProps {
  * caller's steps.
  */
 export function OrderSummary({ order, href, onNavigate, compact = false }: OrderSummaryProps) {
-  const title = order.listing?.title ?? (order.initiator === "BUYER" ? "Запрос заказа" : "Предложение заказа")
+  const title = order.listing?.title ?? orderTitleOf(order)
   const waiting = waitingText(order)
   const terms = orderTermsOf(order)
   return (

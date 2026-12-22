@@ -40,6 +40,7 @@ describe("cabinetGroupsOf", () => {
   it("puts the orders first, before the messages, while they are on", () => {
     expect(labels(cabinetGroupsOf(true, false, true)[0]?.items ?? [])).toEqual(["Заказы"])
     expect(labels(cabinetGroupsOf(true, true, true)[0]?.items ?? [])).toEqual(["Заказы"])
+    expect(labels(cabinetGroupsOf(true, false, true, true, true)[0]?.items ?? [])).toEqual(["Заказы", "Биржа"])
   })
 
   it("shows no sections until the account is read", () => {
@@ -59,6 +60,7 @@ describe("accountLinks", () => {
 
   it("adds the orders while they are on", () => {
     expect(labels(accountLinks(false, true, false, true))).toEqual(["Кабинет", "Заказы", "Настройки"])
+    expect(labels(accountLinks(false, true, false, true, true))).toEqual(["Кабинет", "Заказы", "Биржа", "Настройки"])
   })
 
   it("leads a master to the cabinet and an administrator also to the administration", () => {

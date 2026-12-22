@@ -84,7 +84,8 @@ export function SwitchesList() {
 
   const change = async (name: AdminSwitch["name"], enabled: boolean) => {
     const stored = await unwrap(api.PUT("/v1/admin/switches/{name}", { params: { path: { name } }, body: { enabled } }))
-    await mutate({ items: data.items.map((item) => (item.name === name ? stored : item)) }, { revalidate: false })
+    // Read again as well: another switch may depend on this one (the board needs the orders, ADR 0047).
+    await mutate({ items: data.items.map((item) => (item.name === name ? stored : item)) }, { revalidate: true })
     // The header and the menus of this very page show or hide the part too.
     await refreshFeatures()
   }

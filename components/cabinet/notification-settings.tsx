@@ -16,7 +16,7 @@ import { useFeatures } from "@/lib/features"
  * sends them always. A switch is shown only while its part is on in the backend: there is no such letter otherwise.
  */
 export function NotificationSettings() {
-  const { messaging, orders } = useFeatures()
+  const { messaging, orders, tenders } = useFeatures()
   const { settings, error, isLoading, change } = useNotificationSettings(messaging || orders)
   const switchId = useId()
   const orderSwitchId = useId()
@@ -68,8 +68,8 @@ export function NotificationSettings() {
             onCheckedChange={(next) => void save(settings.newMessage, next)}
           />
           <div className="flex flex-col gap-1">
-            <Label htmlFor={orderSwitchId}>Письма о заказах</Label>
-            <p className="text-sm text-muted-foreground">Новый запрос или предложение, принятие, «Готово», отмена и завершение заказа.</p>
+            <Label htmlFor={orderSwitchId}>{tenders ? "Письма о заказах и заявках" : "Письма о заказах"}</Label>
+            <p className="text-sm text-muted-foreground">Новый запрос или предложение, принятие, «Готово», отмена и завершение заказа{tenders ? ", отклики на ваши заявки" : ""}.</p>
           </div>
         </div>
       ) : null}

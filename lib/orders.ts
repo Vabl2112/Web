@@ -131,10 +131,18 @@ export interface OrderEvent {
   note?: string
 }
 
+/** What an order is called on its own page and, without a listing, in a list: who started it, or that it comes from the board (ADR 0047). */
+export function orderTitleOf(order: Pick<Order, "initiator" | "tenderId">): string {
+  if (order.tenderId) return "Заказ по заявке"
+  return order.initiator === "BUYER" ? "Запрос заказа" : "Предложение заказа"
+}
+
 /** The history of an order from its moments: made, accepted, ready, and how it ended (by whom, and why). */
 export function historyOf(order: Order): OrderEvent[] {
-  const events: OrderEvent[] = [{ label: order.initiator === "BUYER" ? "Запрос покупателя" : "Предложение мастера", at: order.createdAt }]
-  if (order.acceptedAt) events.push({ label: "Принят в работу", at: order.acceptedAt })
+  // An order of the board starts accepted: the master named the terms and the buyer chose them, one event.
+  const first = order.tenderId ? "Покупатель выбрал отклик мастера" : order.initiator === "BUYER" ? "Запрос покупателя" : "Предложение мастера"
+  const events: OrderEvent[] = [{ label: first, at: order.createdAt }]
+  if (order.acceptedAt && !order.tenderId) events.push({ label: "Принят в работу", at: order.acceptedAt })
   if (order.readyAt) events.push({ label: "Мастер отметил «Готово»", at: order.readyAt })
   if (order.closedAt) {
     const who = closedBy(order)

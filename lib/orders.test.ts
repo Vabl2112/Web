@@ -7,6 +7,7 @@ import {
   formatOrderDate,
   historyOf,
   orderTextProblem,
+  orderTitleOf,
   parseOrderListState,
   parseOrderRole,
   reasonBody,
@@ -91,6 +92,14 @@ describe("orders", () => {
     expect(historyOf(cancelled)[2]?.note).toBe("Changed my mind.")
     expect(historyOf({ ...cancelled, state: "EXPIRED", closedBy: "SYSTEM" })[2]?.label).toBe("Без ответа автоматически")
     expect(historyOf({ ...cancelled, closedBy: "CREATOR" })[2]?.label).toBe("Отменён вами")
+  })
+
+  it("starts the history of an order of the board with the choice (ADR 0047)", () => {
+    const chosen: Order = { ...order, state: "ACCEPTED", initiator: "CREATOR", acceptedAt: order.createdAt, tenderId: "0192f1c6-aaaa-7000-8000-00000000000a" }
+    expect(orderTitleOf(chosen)).toBe("Заказ по заявке")
+    expect(historyOf(chosen).map((event) => event.label)).toEqual(["Покупатель выбрал отклик мастера"])
+    expect(orderTitleOf(order)).toBe("Запрос заказа")
+    expect(orderTitleOf({ initiator: "CREATOR" })).toBe("Предложение заказа")
   })
 
   it("says what the order waits for, from the caller's side", () => {

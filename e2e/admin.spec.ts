@@ -87,6 +87,8 @@ test.describe("moderation", () => {
     await lift.click()
     await expect(suspended).toHaveCount(0)
     await expect(more).toBeEnabled()
+    // The menu that was open fades out and takes the focus back; a click during that closes the new one at once.
+    await expect(page.getByRole("menu")).toHaveCount(0)
     await more.click()
     await expect(page.getByRole("menuitem", { name: "Приостановить витрину…" })).toBeVisible()
     expect((await anonymous.get(`/creators/${creator.creatorId}`)).status()).toBe(200)
@@ -223,6 +225,11 @@ test("an administrator switches the orders off for everybody, after a question, 
     await dialog.getByRole("button", { name: "Выключить" }).click()
     await expect(orders).not.toBeChecked()
     expect(await ordersOn()).toBe(false)
+    // The board never works without the orders (ADR 0047): it goes off with them and cannot be switched on.
+    const board = page.getByRole("switch", { name: "Биржа" })
+    await expect(board).toBeDisabled()
+    await expect(board).not.toBeChecked()
+    await expect(page.getByText("сначала включите «Заказы»", { exact: false })).toBeVisible()
 
     await orders.click()
     await expect(orders).toBeChecked()

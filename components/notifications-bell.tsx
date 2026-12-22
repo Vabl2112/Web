@@ -13,6 +13,8 @@ import { useFeatures } from "@/lib/features"
 import { useInboxSummary } from "@/lib/messaging-hooks"
 import { waitingNotice } from "@/lib/orders"
 import { useOrderCounters } from "@/lib/orders-hooks"
+import { tenderNotice, tendersHref } from "@/lib/tenders"
+import { useTenderCounters } from "@/lib/tenders-hooks"
 
 interface Notice {
   id: string
@@ -27,15 +29,16 @@ const ROW = "flex w-full flex-col gap-0.5 rounded-md px-3 py-2 text-left transit
 
 /**
  * The bell of the header. It lists what needs the person's attention and is already known to the API: conversations with something unread,
- * orders that wait for the person's answer or confirmation (ADR 0029) and, for a creator, a showcase that moderation sent back with a
+ * orders that wait for the person's answer or confirmation (ADR 0029), the person's requests that masters have answered (ADR 0047) and, for a creator, a showcase that moderation sent back with a
  * reason. Nothing else is invented: with nothing to show it says so.
  */
 export function NotificationsBell() {
-  const { messaging, orders } = useFeatures()
+  const { messaging, orders, tenders } = useFeatures()
   const { account, isCreator } = useSession()
   const chat = useChat()
   const { data: inbox } = useInboxSummary(messaging && account !== null)
   const { data: counters } = useOrderCounters(orders && account !== null)
+  const { data: requests } = useTenderCounters(tenders && account !== null)
   const { data: profile } = useGet(isCreator ? PROFILE_KEY : null, () => api.GET("/v1/me/creator-profile"), {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
@@ -47,6 +50,8 @@ export function NotificationsBell() {
   if (messaging && unread > 0) notices.push({ id: "messages", title: `Новые сообщения: ${unread}`, onSelect: () => chat.open() })
   const waiting = orders ? waitingNotice(counters?.waitingForMe ?? 0) : null
   if (waiting) notices.push({ id: "orders", title: waiting, href: "/cabinet/orders" })
+  const answered = tenders ? tenderNotice(requests?.withBids ?? 0) : null
+  if (answered) notices.push({ id: "tenders", title: answered, href: tendersHref("MINE") })
   if (profile?.status === "REJECTED") {
     notices.push({ id: "rejected", title: "Витрину отклонили", detail: profile.rejectionReason, href: "/cabinet" })
   }
