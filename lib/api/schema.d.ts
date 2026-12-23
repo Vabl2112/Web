@@ -4030,6 +4030,8 @@ export interface components {
              * @description When the post was approved; omitted while it waits or after a rejection.
              */
             publishedAt?: string;
+            /** @description An approved post whose text or listings the creator has changed since a moderator last approved everything of the showcase (ADR 0050). */
+            changedSinceReview: boolean;
         };
         MyPostPage: components["schemas"]["CursorPage"] & {
             items: components["schemas"]["MyPost"][];
@@ -4392,7 +4394,7 @@ export interface components {
             owner: components["schemas"]["AdminUserRef"];
             listings: components["schemas"]["MyListing"][];
             portfolioItems: components["schemas"]["MyPortfolioItem"][];
-            /** @description Every post of the showcase, the newest first (ADR 0025). */
+            /** @description Every post that waits for a decision, every one with `changedSinceReview` and the 50 newest, the newest first (ADR 0025, 0050). */
             posts: components["schemas"]["MyPost"][];
         };
         /**

@@ -7240,7 +7240,7 @@ components:
     MyPost:
       type: object
       description: A post as its creator and a moderator see it, with its review state.
-      required: [id, photos, listingIds, reviewStatus, createdAt]
+      required: [id, photos, listingIds, reviewStatus, changedSinceReview, createdAt]
       properties:
         id:
           type: string
@@ -7267,6 +7267,9 @@ components:
           type: string
           format: date-time
           description: When the post was approved; omitted while it waits or after a rejection.
+        changedSinceReview:
+          type: boolean
+          description: An approved post whose text or listings the creator has changed since a moderator last approved everything of the showcase (ADR 0050).
     MyPostPage:
       allOf:
         - $ref: '#/components/schemas/CursorPage'
@@ -7768,7 +7771,7 @@ components:
             $ref: '#/components/schemas/MyPortfolioItem'
         posts:
           type: array
-          description: Every post of the showcase, the newest first (ADR 0025).
+          description: Every post that waits for a decision, every one with `changedSinceReview` and the 50 newest, the newest first (ADR 0025, 0050).
           items:
             $ref: '#/components/schemas/MyPost'
     ReasonRequest:

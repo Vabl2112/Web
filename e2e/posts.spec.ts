@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { solidPng } from "./support/image"
-import { ADMIN, adminApi, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
+import { ADMIN, adminApi, newPerson, prepareCreator, registerConfirmed, seenBy, signIn } from "./support/world"
 
 // AC-54 and AC-55 in the part of the web client (ADR 0025).
 test.describe("posts and subscriptions", () => {
@@ -42,6 +42,31 @@ test.describe("posts and subscriptions", () => {
 
     await page.reload()
     await expect(mine.getByText("Одобрено")).toBeVisible()
+    await creator.api.dispose()
+  })
+
+  test("a changed post stands first and marked on the card of the moderator until the text is approved (ADR 0050)", async ({ page }) => {
+    const creator = await prepareCreator("edited", { publish: true })
+    const write = async (text: string) =>
+      creator.api.ok<{ id: string }>(creator.api.post("/me/posts", { text, photoMediaIds: [await creator.api.upload(solidPng("post", [47, 111, 143]))], listingIds: [] }), 201)
+    const older = await write("Старый пост о глине")
+    await write("Новый пост о глазури")
+    const admin = await adminApi()
+    await admin.ok(admin.post(`/admin/creators/${creator.creatorId}/content/approve`, await seenBy(admin, creator)), 204)
+    await creator.api.ok(creator.api.put(`/me/posts/${older.id}`, { text: "Пишите мне в другом месте", listingIds: [] }), 200)
+
+    await signIn(page, ADMIN, `/admin/moderation/${creator.creatorId}?state=CHANGED`)
+    const posts = page.getByRole("region", { name: "Посты" })
+    const first = posts.getByText(/Пишите мне в другом месте|Новый пост о глазури/).first()
+    await expect(first).toHaveText("Пишите мне в другом месте")
+    await expect(posts.getByText("Изменён после проверки")).toHaveCount(1)
+    await page.getByRole("button", { name: "Текст в порядке" }).click()
+    await expect(page.getByText(`Текст витрины «${creator.displayName}» проверен.`)).toBeVisible()
+
+    await page.goto(`/admin/moderation/${creator.creatorId}`)
+    await expect(posts.getByText("Новый пост о глазури")).toBeVisible()
+    await expect(posts.getByText("Изменён после проверки")).toHaveCount(0)
+    await admin.dispose()
     await creator.api.dispose()
   })
 

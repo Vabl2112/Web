@@ -30,6 +30,7 @@ import {
   mainDecisionOf,
   nextInQueue,
   pendingRefsOf,
+  postsForReview,
   previewOf,
   queueHref,
   queueOf,
@@ -133,10 +134,11 @@ function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: Cont
         <section className="flex flex-col gap-3" aria-label="Посты">
           <h2 className="text-xl font-semibold">Посты: {posts.length}</h2>
           <ul className="flex flex-col gap-3">
-            {posts.map((post) => (
+            {postsForReview(posts).map((post) => (
               <li key={post.id} className="flex flex-col gap-3 rounded-xl border border-border p-4">
                 <div className="flex flex-wrap items-center gap-2 text-sm">
                   <ReviewBadge status={post.reviewStatus} />
+                  {post.changedSinceReview ? <Badge variant="outline">Изменён после проверки</Badge> : null}
                   {post.listingIds.length > 0 ? (
                     <span className="text-muted-foreground">
                       Позиции: {post.listingIds.map((id) => listings.find((listing) => listing.id === id)?.title ?? "удалена").join(", ")}
