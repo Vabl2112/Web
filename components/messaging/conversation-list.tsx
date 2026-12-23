@@ -5,12 +5,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
-import { counterpartName, formatMessageTime, withOlder } from "@/lib/messaging"
+import { counterpartName, formatMessageTime, messageSnippet, withOlder } from "@/lib/messaging"
 import { useConversations, useOlderConversations } from "@/lib/messaging-hooks"
-
-const SNIPPET_LENGTH = 90
-
-const snippetOf = (text: string) => (text.length > SNIPPET_LENGTH ? `${text.slice(0, SNIPPET_LENGTH)}…` : text)
 
 /**
  * The conversations of the person in the chat window (AC-23): the ones they started as a buyer and, for a creator, the ones that came to
@@ -68,7 +64,7 @@ export function ConversationList({ onOpen, activeId = null }: { onOpen(conversat
                   {conversation.lastMessage ? (
                     <p className="truncate text-sm text-muted-foreground">
                       {conversation.lastMessage.mine ? "Вы: " : ""}
-                      {snippetOf(conversation.lastMessage.text)}
+                      {messageSnippet(conversation.lastMessage)}
                     </p>
                   ) : null}
                 </div>

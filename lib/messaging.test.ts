@@ -9,7 +9,10 @@ import {
   lastIncomingSeqOf,
   lastSeqOf,
   mergeMessages,
-  messageTextProblem,
+  messageContent,
+  messageProblem,
+  messageSnippet,
+  removedPhotosText,
   withOlder,
 } from "./messaging"
 
@@ -96,16 +99,21 @@ describe("counterpartName", () => {
   })
 })
 
-describe("messageTextProblem", () => {
+describe("messageProblem", () => {
   it("refuses an empty or blank text and a text over the limit", () => {
-    expect(messageTextProblem("")).toBe("Введите сообщение.")
-    expect(messageTextProblem("  \n ")).toBe("Введите сообщение.")
-    expect(messageTextProblem("я".repeat(MAX_MESSAGE_LENGTH + 1))).not.toBeNull()
+    expect(messageProblem("")).toBe("Введите сообщение.")
+    expect(messageProblem("  \n ")).toBe("Введите сообщение.")
+    expect(messageProblem("я".repeat(MAX_MESSAGE_LENGTH + 1))).not.toBeNull()
   })
 
   it("takes a text up to the limit", () => {
-    expect(messageTextProblem("Привет")).toBeNull()
-    expect(messageTextProblem("я".repeat(MAX_MESSAGE_LENGTH))).toBeNull()
+    expect(messageProblem("Привет")).toBeNull()
+    expect(messageProblem("я".repeat(MAX_MESSAGE_LENGTH))).toBeNull()
+  })
+
+  it("needs no words when there are photos (AC-76)", () => {
+    expect(messageProblem("  ", 1)).toBeNull()
+    expect(messageProblem("я".repeat(MAX_MESSAGE_LENGTH + 1), 1)).not.toBeNull()
   })
 })
 
@@ -118,5 +126,29 @@ describe("formatMessageTime", () => {
 
   it("shows the day and the month for an earlier message", () => {
     expect(formatMessageTime("2026-11-02T09:05:00Z", now, "UTC")).toMatch(/^2 ноя/)
+  })
+})
+
+describe("messageContent (AC-76)", () => {
+  it("leaves out the part that is empty", () => {
+    expect(messageContent("  Привет ", [], "c1")).toEqual({ text: "Привет", clientMessageId: "c1" })
+    expect(messageContent(" \n", ["p1", "p2"], "c1")).toEqual({ photoMediaIds: ["p1", "p2"], clientMessageId: "c1" })
+    expect(messageContent("Вот", ["p1"], "c1")).toEqual({ text: "Вот", photoMediaIds: ["p1"], clientMessageId: "c1" })
+  })
+})
+
+describe("messageSnippet (AC-76)", () => {
+  const photo = { width: 100, height: 100, variants: [] }
+
+  it("is the beginning of the text, whatever else the message has", () => {
+    expect(messageSnippet({ text: "Привет", photos: [photo] })).toBe("Привет")
+    expect(messageSnippet({ text: "я".repeat(200) })).toBe(`${"я".repeat(90)}…`)
+  })
+
+  it("says that there are photos, or that they are gone", () => {
+    expect(messageSnippet({ text: "", photos: [photo] })).toBe("Фото")
+    expect(messageSnippet({ text: "", photos: [photo, photo, photo] })).toBe("Фото (3)")
+    expect(messageSnippet({ text: "", removedPhotos: 1 })).toBe("Фото удалено")
+    expect(removedPhotosText(2)).toBe("Фото удалены (2)")
   })
 })

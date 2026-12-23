@@ -30,3 +30,16 @@ export async function uploadImage(file: File): Promise<MediaUpload> {
     }),
   )
 }
+
+/** An address and nothing else: some browsers copy a picture of a page together with its address. */
+const ADDRESS_ONLY = /^(https?|file|data|blob):\S+$/i
+
+/**
+ * The pictures of a paste: a screenshot, a picture copied from a page. A copy that has words too (a piece of a document or of a table
+ * comes with a picture of itself) is pasted as words, so it has none.
+ */
+export function pastedImages(files: File[], text: string): File[] {
+  const words = text.trim()
+  if (words !== "" && !ADDRESS_ONLY.test(words)) return []
+  return files.filter(({ type }) => type.startsWith("image/"))
+}

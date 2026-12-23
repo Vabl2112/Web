@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto"
-import { expect, test } from "@playwright/test"
+import { type Locator, expect, test } from "@playwright/test"
+import { type ImageFile, solidPng } from "./support/image"
 import { Api, messagingIsOn, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // AC-18, AC-22, AC-23 and AC-26 in the part of the web client. Two browsers, as two people.
@@ -127,4 +128,114 @@ test("the cabinet's address of the messages opens the window over the subscripti
   await page.goto("/cabinet/messages")
   await expect(page.getByRole("dialog", { name: "Сообщения" })).toBeVisible()
   await expect(page).toHaveURL(/\/cabinet\/subscriptions$/)
+})
+
+/** Pastes a picture into the box, as Ctrl + V does after a screenshot. */
+async function pastePhoto(box: Locator, file: ImageFile): Promise<void> {
+  await box.evaluate(
+    (element, { name, type, base64 }) => {
+      const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
+      const clipboardData = new DataTransfer()
+      clipboardData.items.add(new File([bytes], name, { type }))
+      // Firefox leaves out the `clipboardData` that the constructor of a `ClipboardEvent` is given.
+      const event = new Event("paste", { bubbles: true, cancelable: true })
+      Object.defineProperty(event, "clipboardData", { value: clipboardData })
+      element.dispatchEvent(event)
+    },
+    { name: file.name, type: file.mimeType, base64: file.buffer.toString("base64") },
+  )
+}
+
+// ADR 0052: photos go with a message, the first one too, and need no words; they go away with the account of the person who sent them.
+test("a buyer sends photos with the first message, the creator answers with a pasted one, a deleted account takes its photos along (AC-76)", async ({ browser }) => {
+  test.skip(!(await messagingIsOn()), "messaging is off in this backend")
+  const creator = await prepareCreator("photos", { publish: true })
+  const buyer = newPerson("sketcher")
+  await registerConfirmed(buyer)
+
+  const buyerPage = await (await browser.newContext()).newPage()
+  await signIn(buyerPage, buyer, `/creators/${creator.creatorId}`)
+  await buyerPage.getByRole("button", { name: "Написать", exact: true }).click()
+  const form = buyerPage.getByRole("dialog", { name: "Написать мастеру" })
+  const submit = form.getByRole("button", { name: "Отправить" })
+  await expect(submit).toBeDisabled()
+  const files = [1, 2, 3, 4, 5, 6].map((at) => solidPng(`sketch${at}`, [40 * at, 120, 40]))
+  await form.locator('input[type="file"]').setInputFiles(files)
+  const chosen = form.getByRole("list", { name: "Выбранные фото" })
+  await expect(chosen.getByRole("listitem")).toHaveCount(5)
+  await expect(form.getByText("Не больше 5 фото: лишние не добавлены.")).toBeVisible()
+  await expect(form.getByRole("button", { name: "Добавить фото" })).toBeDisabled()
+  for (const at of [5, 4, 3]) await form.getByRole("button", { name: `Убрать фото ${at}` }).click()
+  await expect(chosen.getByRole("listitem")).toHaveCount(2)
+  await submit.click()
+
+  // Both photos are in the bubble without a word; one opens over the chat, and Esc closes the photo, not the chat.
+  const buyerChat = buyerPage.getByRole("dialog", { name: "Сообщения" })
+  const talk = buyerChat.getByRole("list", { name: "Переписка" })
+  await talk.getByRole("button", { name: "Открыть фото 2 из 2" }).click()
+  const viewer = buyerPage.getByRole("dialog", { name: "Фото, 2 из 2" })
+  await expect(viewer).toBeVisible()
+  await buyerPage.keyboard.press("Escape")
+  await expect(viewer).toHaveCount(0)
+  await expect(buyerChat).toBeVisible()
+
+  // The list of the creator says what came; the creator pastes a photo and adds words.
+  const creatorPage = await (await browser.newContext()).newPage()
+  await signIn(creatorPage, creator.person, "/cabinet")
+  await creatorPage.getByRole("navigation", { name: "Разделы кабинета" }).getByRole("button", { name: /^Сообщения/ }).click()
+  const creatorChat = creatorPage.getByRole("dialog", { name: "Сообщения" })
+  const row = creatorChat.getByRole("button", { name: new RegExp(buyer.name) })
+  await expect(row).toContainText("Фото (2)")
+  await row.click()
+  const thread = creatorChat.getByRole("list", { name: "Переписка" })
+  await expect(thread.getByRole("button", { name: /^Открыть фото/ })).toHaveCount(2)
+  const box = creatorChat.getByLabel("Напишите сообщение")
+  await box.fill("Вот так?")
+  await pastePhoto(box, solidPng("answer", [200, 60, 60]))
+  await expect(creatorChat.getByRole("list", { name: "Выбранные фото" }).getByRole("listitem")).toHaveCount(1)
+  // The box to write in has grown; the end of the thread is still in view.
+  await expect(thread.locator("time").last()).toBeInViewport()
+  await creatorChat.getByRole("button", { name: "Отправить" }).click()
+  await expect(thread.getByRole("button", { name: "Открыть фото 1 из 1" })).toBeVisible()
+  await expect(creatorChat.getByRole("list", { name: "Выбранные фото" })).toHaveCount(0)
+  await expect(talk.getByText("Вот так?")).toBeVisible({ timeout: 10_000 })
+  await expect(talk.getByRole("button", { name: "Открыть фото 1 из 1" })).toBeVisible()
+
+  // The photos of the buyer go with the account, the photo of the creator stays.
+  const buyerApi = await Api.login(buyer.email, buyer.password)
+  await buyerApi.ok(buyerApi.delete("/me"), 204)
+  await buyerApi.dispose()
+  await expect(async () => {
+    await creatorPage.goto("/cabinet/messages")
+    await creatorChat.getByRole("button", { name: /Вот так\?/ }).click()
+    await expect(thread.getByText("Фото удалены (2)")).toBeVisible({ timeout: 2000 })
+  }).toPass({ timeout: 30_000 })
+  await expect(thread.getByRole("button", { name: /^Открыть фото/ })).toHaveCount(1)
+})
+
+// A photo that another message has used, or that waited for more than a day, is refused in words that say what to do.
+test("a photo that is gone by the time of sending is named, and the message is not lost (AC-76)", async ({ page }) => {
+  test.skip(!(await messagingIsOn()), "messaging is off in this backend")
+  const creator = await prepareCreator("late-photo", { publish: true })
+  const buyer = newPerson("late")
+  await registerConfirmed(buyer)
+
+  await signIn(page, buyer, `/creators/${creator.creatorId}`)
+  await page.getByRole("button", { name: "Написать", exact: true }).click()
+  const form = page.getByRole("dialog", { name: "Написать мастеру" })
+  await form.getByLabel("Напишите сообщение").fill("Такой оттенок")
+  const uploaded = page.waitForResponse((response) => response.url().endsWith("/v1/media"))
+  await form.locator('input[type="file"]').setInputFiles([solidPng("shade", [10, 90, 90])])
+  const { id } = (await (await uploaded).json()) as { id: string }
+  const other = await prepareCreator("first-photo", { publish: true })
+  const buyerApi = await Api.login(buyer.email, buyer.password)
+  await buyerApi.ok(buyerApi.post("/conversations", { creatorId: other.creatorId, photoMediaIds: [id], clientMessageId: randomUUID() }), 201)
+  await buyerApi.dispose()
+
+  await form.getByRole("button", { name: "Отправить" }).click()
+  await expect(form.getByText("Одно из фото больше недоступно")).toBeVisible()
+  await expect(form.getByLabel("Напишите сообщение")).toHaveValue("Такой оттенок")
+  await form.getByRole("button", { name: "Убрать фото 1" }).click()
+  await form.getByRole("button", { name: "Отправить" }).click()
+  await expect(page.getByRole("dialog", { name: "Сообщения" }).getByText("Такой оттенок").last()).toBeVisible()
 })

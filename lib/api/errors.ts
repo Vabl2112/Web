@@ -51,6 +51,7 @@ const MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: "Нужно войти.",
   FORBIDDEN: "Недостаточно прав.",
   NOT_FOUND: "Не найдено.",
+  PHOTO_NOT_FOUND: "Одно из фото больше недоступно: уберите фото и добавьте их заново.",
   CREATOR_PROFILE_EXISTS: "Витрина уже создана.",
   SHOWCASE_MINIMUM_VIOLATION: "Нельзя убрать то, без чего витрина не может быть опубликована.",
   SHOWCASE_MINIMUM_NOT_MET: "Витрина ещё не готова к отправке на проверку.",

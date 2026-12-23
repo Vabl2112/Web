@@ -7,12 +7,13 @@ import { FormAlert } from "@/components/auth/form-alert"
 import { ComplaintButton } from "@/components/complaint-button"
 import { MessageComposer } from "@/components/messaging/message-composer"
 import { ChatOrders } from "@/components/orders/chat-orders"
+import { PhotoTiles } from "@/components/photo-tiles"
 import { Button } from "@/components/ui/button"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
-import { type Message, counterpartName, formatMessageTime, lastIncomingSeqOf } from "@/lib/messaging"
+import { type Message, type MessageContent, counterpartName, formatMessageTime, lastIncomingSeqOf, removedPhotosText } from "@/lib/messaging"
 import { refreshInbox, useMessages } from "@/lib/messaging-hooks"
 import { cn } from "@/lib/utils"
 
@@ -59,7 +60,39 @@ function useScrollToNewest(messages: Message[]) {
     const nearEnd = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= NEAR_BOTTOM_PX
     if (first || newest.mine || nearEnd) scroller.scrollTop = scroller.scrollHeight
   }, [messages])
+  // The box under the thread grows with the chosen photos and the window shrinks with the keyboard of a phone: whoever was at the end stays.
+  useEffect(() => {
+    const scroller = box.current
+    if (scroller === null) return
+    let height = scroller.clientHeight
+    const observer = new ResizeObserver(() => {
+      const wasNearEnd = scroller.scrollHeight - scroller.scrollTop - height <= NEAR_BOTTOM_PX
+      height = scroller.clientHeight
+      if (wasNearEnd) scroller.scrollTop = scroller.scrollHeight
+    })
+    observer.observe(scroller)
+    return () => observer.disconnect()
+  }, [])
+
   return box
+}
+
+/** The narrowest shape of a single photo: a taller one is cut in the bubble and whole in the viewer. */
+const TALLEST_PHOTO = 3 / 4
+
+/** The photos of a message: one keeps its shape, several stand as squares in two columns (ADR 0052). */
+function BubblePhotos({ photos }: { photos: NonNullable<Message["photos"]> }) {
+  const [only, second] = photos
+  const single = only !== undefined && second === undefined
+  return (
+    <PhotoTiles
+      photos={photos}
+      label="Фото в сообщении"
+      sizes={single ? "240px" : "120px"}
+      className={cn("my-1 w-60 max-w-full", single ? "grid-cols-1" : "grid-cols-2")}
+      tileStyle={single ? { aspectRatio: Math.max(only.width / only.height, TALLEST_PHOTO) } : undefined}
+    />
+  )
 }
 
 function Bubble({ message, onNavigate }: { message: Message; onNavigate(): void }) {
@@ -70,7 +103,9 @@ function Bubble({ message, onNavigate }: { message: Message; onNavigate(): void 
           О позиции: {message.listing.title}
         </Link>
       ) : null}
-      <p className="break-words whitespace-pre-wrap">{message.text}</p>
+      {message.photos ? <BubblePhotos photos={message.photos} /> : null}
+      {message.removedPhotos ? <p className="text-sm italic opacity-70">{removedPhotosText(message.removedPhotos)}</p> : null}
+      {message.text !== "" ? <p className="break-words whitespace-pre-wrap">{message.text}</p> : null}
       <time dateTime={message.createdAt} className="mt-1 block text-xs opacity-70">
         {formatMessageTime(message.createdAt)}
       </time>
@@ -98,10 +133,8 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
   useMarkRead(conversationId, messages)
   const box = useScrollToNewest(messages)
 
-  const send = async (text: string, clientMessageId: string) => {
-    const message = await unwrap(
-      api.POST("/v1/conversations/{id}/messages", { params: { path: { id: conversationId } }, body: { text, clientMessageId } }),
-    )
+  const send = async (content: MessageContent) => {
+    const message = await unwrap(api.POST("/v1/conversations/{id}/messages", { params: { path: { id: conversationId } }, body: content }))
     appendSent(message)
     await refreshInbox()
   }

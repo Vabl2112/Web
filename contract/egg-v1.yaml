@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EGG API
-  version: 0.4.0
+  version: 0.5.0
   description: |
     REST API of the EGG platform, a marketplace of creative people. This file is the source of truth for the backend and the web client.
 
@@ -3475,9 +3475,9 @@ paths:
       operationId: startConversation
       summary: Write to a creator
       description: |
-        One conversation per buyer-creator pair (OD-11). The first call creates it and answers `201`; a later call with the same creator adds the message to the existing conversation and answers `200`. `listingId` shows that listing as a card with the message.
+        One conversation per buyer-creator pair (OD-11). The first call creates it and answers `201`; a later call with the same creator adds the message to the existing conversation and answers `200`. `listingId` shows that listing as a card with the message. A message is a text, up to 5 photos (`photoMediaIds`) or both.
         Repeating a call with the same `clientMessageId` never duplicates the message or the conversation; the stored result is returned with `200`.
-        Writing to your own showcase answers `422 CANNOT_MESSAGE_SELF`; an unknown or unpublished showcase answers `404`; an owner who has deleted the account `409 COUNTERPART_DELETED`; an unconfirmed e-mail `403 EMAIL_NOT_VERIFIED`. At most 10 new conversations per hour and 30 messages per minute (`429`).
+        Writing to your own showcase answers `422 CANNOT_MESSAGE_SELF`; an unknown or unpublished showcase answers `404`; a photo that is not an unused upload of the caller `404 PHOTO_NOT_FOUND`; an owner who has deleted the account `409 COUNTERPART_DELETED`; an unconfirmed e-mail `403 EMAIL_NOT_VERIFIED`. At most 10 new conversations per hour and 30 messages per minute (`429`).
         While the feature flag is off every messaging operation answers `404` to everyone.
       x-egg-auth: verified
       parameters:
@@ -3626,7 +3626,7 @@ paths:
       operationId: sendMessage
       summary: Send a message
       description: |
-        The text is 1..4000 characters after trimming. Repeating a call with the same `clientMessageId` returns the stored message with `200` instead of creating a second one. When the other side has deleted the account the answer is `409 COUNTERPART_DELETED` (the history stays readable; `counterpart.deleted` tells the client in advance). At most 30 messages per minute (`429`).
+        A message is a text (1..4000 characters after trimming), up to 5 photos (`photoMediaIds`) or both; neither is `400`. A photo that is not an unused upload of the caller answers `404 PHOTO_NOT_FOUND`. Repeating a call with the same `clientMessageId` returns the stored message with `200` instead of creating a second one. When the other side has deleted the account the answer is `409 COUNTERPART_DELETED` (the history stays readable; `counterpart.deleted` tells the client in advance). At most 30 messages per minute (`429`).
       x-egg-auth: verified
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -3717,7 +3717,7 @@ paths:
       summary: Upload an image
       description: |
         JPEG, PNG or WebP up to 10 MB and 40 megapixels. The server strips EXIF/GPS and stores 320/640/1280 px JPEG variants.
-        The image is private to the uploader until it is attached to the showcase (avatar, listing photo, portfolio item) and, for a published showcase, approved, or to a request of the board (ADR 0047). Unattached uploads are deleted after 24 hours.
+        The image is private to the uploader until it is attached to the showcase (avatar, listing photo, portfolio item) and, for a published showcase, approved, or to a request of the board (ADR 0047), or to a message, which only the two sides of its conversation read (ADR 0052). Unattached uploads are deleted after 24 hours.
         Other types answer `415`; larger files `413`; more than 40 megapixels `422 IMAGE_TOO_LARGE` (checked from the header, without decoding); a busy converter `503` with `Retry-After`.
       x-egg-auth: verified
       parameters:
@@ -6764,7 +6764,7 @@ components:
         id:
           type: string
           format: uuid
-          description: Media id; reference it from avatar, listing photo or portfolio item requests.
+          description: Media id; reference it from avatar, listing photo, portfolio item, post, request of the board or message requests.
         image:
           $ref: '#/components/schemas/ImageRef'
       example:
@@ -8057,8 +8057,20 @@ components:
           description: Whether the caller wrote it.
         text:
           type: string
-          minLength: 1
           maxLength: 4000
+          description: Empty when the message is only photos.
+        photos:
+          type: array
+          maxItems: 5
+          description: Absent when there are none.
+          items:
+            $ref: '#/components/schemas/ImageRef'
+        removedPhotos:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5
+          description: How many photos the message had and has no more, because its author has deleted the account (ADR 0052). Absent when none.
         listing:
           $ref: '#/components/schemas/ListingRef'
         createdAt:
@@ -8130,7 +8142,8 @@ components:
                 $ref: '#/components/schemas/Conversation'
     StartConversationRequest:
       type: object
-      required: [creatorId, text, clientMessageId]
+      description: Without photos `text` is required.
+      required: [creatorId, clientMessageId]
       properties:
         creatorId:
           type: string
@@ -8144,6 +8157,14 @@ components:
           type: string
           minLength: 1
           maxLength: 4000
+        photoMediaIds:
+          type: array
+          maxItems: 5
+          uniqueItems: true
+          description: The caller's own unused uploads (`uploadMedia`), in the order to show them.
+          items:
+            type: string
+            format: uuid
         clientMessageId:
           type: string
           format: uuid
@@ -8154,12 +8175,21 @@ components:
         clientMessageId: 3f1c2b4a-5d6e-4f70-8a9b-0c1d2e3f4a5b
     SendMessageRequest:
       type: object
-      required: [text, clientMessageId]
+      description: Without photos `text` is required.
+      required: [clientMessageId]
       properties:
         text:
           type: string
           minLength: 1
           maxLength: 4000
+        photoMediaIds:
+          type: array
+          maxItems: 5
+          uniqueItems: true
+          description: The caller's own unused uploads (`uploadMedia`), in the order to show them.
+          items:
+            type: string
+            format: uuid
         clientMessageId:
           type: string
           format: uuid

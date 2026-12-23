@@ -1,11 +1,13 @@
 "use client"
 
-import { useRef } from "react"
+import { type ReactNode, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { IMAGE_TYPES } from "@/lib/media"
 
 interface UploadButtonProps {
   label: string
+  /** An icon instead of the words, which stay as the name of the button. */
+  icon?: ReactNode
   busy?: boolean
   disabled?: boolean
   /** One image is chosen. */
@@ -18,7 +20,7 @@ interface UploadButtonProps {
  * The button that opens the file chooser for one image, or for several with `onFiles`. The choice is handed over and cleared, so the same
  * file can be chosen again.
  */
-export function UploadButton({ label, busy = false, disabled = false, onFile, onFiles }: UploadButtonProps) {
+export function UploadButton({ label, icon, busy = false, disabled = false, onFile, onFiles }: UploadButtonProps) {
   const input = useRef<HTMLInputElement>(null)
   return (
     <>
@@ -38,8 +40,16 @@ export function UploadButton({ label, busy = false, disabled = false, onFile, on
           else onFile?.(files[0]!)
         }}
       />
-      <Button type="button" variant="outline" disabled={busy || disabled} onClick={() => input.current?.click()}>
-        {busy ? "Загружаем…" : label}
+      <Button
+        type="button"
+        variant={icon ? "ghost" : "outline"}
+        size={icon ? "icon-lg" : undefined}
+        aria-label={icon ? label : undefined}
+        title={icon ? label : undefined}
+        disabled={busy || disabled}
+        onClick={() => input.current?.click()}
+      >
+        {icon ?? (busy ? "Загружаем…" : label)}
       </Button>
     </>
   )

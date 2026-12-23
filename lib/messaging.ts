@@ -11,6 +11,7 @@ export const POLL_JITTER_MS = 1000
 export const IDLE_LIMIT_MS = 15 * 60 * 1000
 export const INBOX_INTERVAL_MS = 30_000
 export const MAX_MESSAGE_LENGTH = 4000
+export const MAX_MESSAGE_PHOTOS = 5
 
 /** The messages we have plus the new ones, by `seq`: a message that comes twice (a poll after a send) is kept once, the order is by `seq`. */
 export function mergeMessages(current: Message[], incoming: Message[]): Message[] {
@@ -51,11 +52,38 @@ export function counterpartName(participant: Participant): string {
   return participant.name ?? "Без имени"
 }
 
-/** What is wrong with a text before it is sent; `null` when nothing is. */
-export function messageTextProblem(text: string): string | null {
-  if (text.trim() === "") return "Введите сообщение."
+/** What is wrong with a message before it is sent; `null` when nothing is. With photos it may have no text (ADR 0052). */
+export function messageProblem(text: string, photos = 0): string | null {
+  if (text.trim() === "" && photos === 0) return "Введите сообщение."
   if (text.length > MAX_MESSAGE_LENGTH) return `Сообщение длиннее ${MAX_MESSAGE_LENGTH} символов.`
   return null
+}
+
+/** What a person sends, as the API takes it: a part that is empty is left out. */
+export interface MessageContent {
+  text?: string
+  photoMediaIds?: string[]
+  /** The same for every attempt to send one message, so a message that did arrive is never doubled. */
+  clientMessageId: string
+}
+
+export function messageContent(text: string, photoMediaIds: string[], clientMessageId: string): MessageContent {
+  const words = text.trim()
+  return { ...(words === "" ? {} : { text: words }), ...(photoMediaIds.length === 0 ? {} : { photoMediaIds }), clientMessageId }
+}
+
+/** What stands where photos were: they went with the account of the person who sent them. */
+export function removedPhotosText(count: number): string {
+  return count === 1 ? "Фото удалено" : `Фото удалены (${count})`
+}
+
+const SNIPPET_LENGTH = 90
+
+/** The line of a message in the list of conversations: its beginning, or what it is when it has no words. */
+export function messageSnippet({ text, photos = [], removedPhotos = 0 }: Pick<Message, "text" | "photos" | "removedPhotos">): string {
+  if (text !== "") return text.length > SNIPPET_LENGTH ? `${text.slice(0, SNIPPET_LENGTH)}…` : text
+  if (photos.length > 0) return photos.length === 1 ? "Фото" : `Фото (${photos.length})`
+  return removedPhotosText(removedPhotos)
 }
 
 /** The time of a message in a list: only the hour for today, the day and the month for an earlier one. */

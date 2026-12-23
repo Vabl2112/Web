@@ -1887,9 +1887,9 @@ export interface paths {
         put?: never;
         /**
          * Write to a creator
-         * @description One conversation per buyer-creator pair (OD-11). The first call creates it and answers `201`; a later call with the same creator adds the message to the existing conversation and answers `200`. `listingId` shows that listing as a card with the message.
+         * @description One conversation per buyer-creator pair (OD-11). The first call creates it and answers `201`; a later call with the same creator adds the message to the existing conversation and answers `200`. `listingId` shows that listing as a card with the message. A message is a text, up to 5 photos (`photoMediaIds`) or both.
          *     Repeating a call with the same `clientMessageId` never duplicates the message or the conversation; the stored result is returned with `200`.
-         *     Writing to your own showcase answers `422 CANNOT_MESSAGE_SELF`; an unknown or unpublished showcase answers `404`; an owner who has deleted the account `409 COUNTERPART_DELETED`; an unconfirmed e-mail `403 EMAIL_NOT_VERIFIED`. At most 10 new conversations per hour and 30 messages per minute (`429`).
+         *     Writing to your own showcase answers `422 CANNOT_MESSAGE_SELF`; an unknown or unpublished showcase answers `404`; a photo that is not an unused upload of the caller `404 PHOTO_NOT_FOUND`; an owner who has deleted the account `409 COUNTERPART_DELETED`; an unconfirmed e-mail `403 EMAIL_NOT_VERIFIED`. At most 10 new conversations per hour and 30 messages per minute (`429`).
          *     While the feature flag is off every messaging operation answers `404` to everyone.
          */
         post: operations["startConversation"];
@@ -1934,7 +1934,7 @@ export interface paths {
         put?: never;
         /**
          * Send a message
-         * @description The text is 1..4000 characters after trimming. Repeating a call with the same `clientMessageId` returns the stored message with `200` instead of creating a second one. When the other side has deleted the account the answer is `409 COUNTERPART_DELETED` (the history stays readable; `counterpart.deleted` tells the client in advance). At most 30 messages per minute (`429`).
+         * @description A message is a text (1..4000 characters after trimming), up to 5 photos (`photoMediaIds`) or both; neither is `400`. A photo that is not an unused upload of the caller answers `404 PHOTO_NOT_FOUND`. Repeating a call with the same `clientMessageId` returns the stored message with `200` instead of creating a second one. When the other side has deleted the account the answer is `409 COUNTERPART_DELETED` (the history stays readable; `counterpart.deleted` tells the client in advance). At most 30 messages per minute (`429`).
          */
         post: operations["sendMessage"];
         delete?: never;
@@ -1995,7 +1995,7 @@ export interface paths {
         /**
          * Upload an image
          * @description JPEG, PNG or WebP up to 10 MB and 40 megapixels. The server strips EXIF/GPS and stores 320/640/1280 px JPEG variants.
-         *     The image is private to the uploader until it is attached to the showcase (avatar, listing photo, portfolio item) and, for a published showcase, approved, or to a request of the board (ADR 0047). Unattached uploads are deleted after 24 hours.
+         *     The image is private to the uploader until it is attached to the showcase (avatar, listing photo, portfolio item) and, for a published showcase, approved, or to a request of the board (ADR 0047), or to a message, which only the two sides of its conversation read (ADR 0052). Unattached uploads are deleted after 24 hours.
          *     Other types answer `415`; larger files `413`; more than 40 megapixels `422 IMAGE_TOO_LARGE` (checked from the header, without decoding); a busy converter `503` with `Retry-After`.
          */
         post: operations["uploadMedia"];
@@ -3652,7 +3652,7 @@ export interface components {
         MediaUpload: {
             /**
              * Format: uuid
-             * @description Media id; reference it from avatar, listing photo or portfolio item requests.
+             * @description Media id; reference it from avatar, listing photo, portfolio item, post, request of the board or message requests.
              */
             id: string;
             image: components["schemas"]["ImageRef"];
@@ -4608,7 +4608,15 @@ export interface components {
             seq: number;
             /** @description Whether the caller wrote it. */
             mine: boolean;
+            /** @description Empty when the message is only photos. */
             text: string;
+            /** @description Absent when there are none. */
+            photos?: components["schemas"]["ImageRef"][];
+            /**
+             * Format: int32
+             * @description How many photos the message had and has no more, because its author has deleted the account (ADR 0052). Absent when none.
+             */
+            removedPhotos?: number;
             listing?: components["schemas"]["ListingRef"];
             /** Format: date-time */
             createdAt: string;
@@ -4661,6 +4669,7 @@ export interface components {
             items: components["schemas"]["Conversation"][];
         };
         /**
+         * @description Without photos `text` is required.
          * @example {
          *       "creatorId": "0192f1c6-2a7e-7d3a-9d6c-5b1f3a0c4e11",
          *       "text": "Hello! Is the blue mug still available?",
@@ -4678,7 +4687,9 @@ export interface components {
              * @description A listing of that showcase, shown as a card with the message.
              */
             listingId?: string;
-            text: string;
+            text?: string;
+            /** @description The caller's own unused uploads (`uploadMedia`), in the order to show them. */
+            photoMediaIds?: string[];
             /**
              * Format: uuid
              * @description Generated by the client; a repeat with the same value never duplicates the message.
@@ -4686,13 +4697,16 @@ export interface components {
             clientMessageId: string;
         };
         /**
+         * @description Without photos `text` is required.
          * @example {
          *       "text": "Yes, it is in stock.",
          *       "clientMessageId": "7a8b9c0d-1e2f-4a3b-8c4d-5e6f7a8b9c0d"
          *     }
          */
         SendMessageRequest: {
-            text: string;
+            text?: string;
+            /** @description The caller's own unused uploads (`uploadMedia`), in the order to show them. */
+            photoMediaIds?: string[];
             /** Format: uuid */
             clientMessageId: string;
         };
