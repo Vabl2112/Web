@@ -27,20 +27,12 @@ export async function generateMetadata(): Promise<Metadata> {
     description: 'Находите мастеров, смотрите их работы и договаривайтесь напрямую.',
     openGraph: { ...OPEN_GRAPH, type: 'website' },
     twitter: { card: 'summary_large_image' },
+    // One picture for a light and a dark tab. The search engines show it beside a result and want it larger than a tab does.
     icons: {
       icon: [
-        {
-          url: '/icon-light-32x32.png',
-          media: '(prefers-color-scheme: light)',
-        },
-        {
-          url: '/icon-dark-32x32.png',
-          media: '(prefers-color-scheme: dark)',
-        },
-        {
-          url: '/icon.svg',
-          type: 'image/svg+xml',
-        },
+        { url: '/favicon.ico', sizes: '48x48' },
+        { url: '/icon.svg', type: 'image/svg+xml' },
+        { url: '/icon-192x192.png', type: 'image/png', sizes: '192x192' },
       ],
       apple: '/apple-icon.png',
     },

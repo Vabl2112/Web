@@ -31,7 +31,7 @@ export function breadcrumbLd(origin: string, crumbs: Crumb[]): JsonLd {
 
 /** The site and who stands behind it, on the front page. */
 export function siteLd(origin: string): JsonLd {
-  const organization = { "@type": "Organization", "@id": `${origin}/#organization`, name: "EGG", url: `${origin}/` }
+  const organization = { "@type": "Organization", "@id": `${origin}/#organization`, name: "EGG", url: `${origin}/`, logo: `${origin}/icon-192x192.png` }
   return {
     "@context": CONTEXT,
     "@graph": [organization, { "@type": "WebSite", "@id": `${origin}/#website`, name: "EGG", url: `${origin}/`, inLanguage: "ru", publisher: { "@id": organization["@id"] } }],

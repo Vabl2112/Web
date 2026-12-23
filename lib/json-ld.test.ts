@@ -81,5 +81,6 @@ describe("breadcrumbLd and siteLd", () => {
       { "@type": "ListItem", position: 2, name: "Анна" },
     ])
     expect(JSON.stringify(siteLd(ORIGIN))).toContain('"@type":"WebSite"')
+    expect(JSON.stringify(siteLd(ORIGIN))).toContain(`"logo":"${ORIGIN}/icon-192x192.png"`)
   })
 })

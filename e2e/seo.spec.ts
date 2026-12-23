@@ -32,6 +32,17 @@ test.describe("search engines", () => {
     await creator.api.dispose()
   })
 
+  test("the icons of the site are there, for a tab, a phone and a search", async ({ page, request }) => {
+    await page.goto("/")
+    const icons = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').evaluateAll((links) => links.map((link) => link.getAttribute("href")!))
+    expect(icons.map((href) => new URL(href, BASE_URL).pathname)).toEqual(["/favicon.ico", "/icon.svg", "/icon-192x192.png", "/apple-icon.png"])
+    for (const href of icons) {
+      const answer = await request.get(href)
+      expect(answer.status(), href).toBe(200)
+      expect(answer.headers()["content-type"], href).toMatch(/^image\//)
+    }
+  })
+
   // ADR 0051: every category has a page of its own with its own words, and one address.
   test("a category has a page with its own title and address, old links lead to it, and a part of a list is not for a search", async ({ page, request }) => {
     const creator = await prepareCreator("seo-category", { publish: true })
