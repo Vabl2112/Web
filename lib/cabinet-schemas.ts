@@ -1,4 +1,4 @@
-import { z } from "zod"
+import { z } from "@/lib/zod"
 import { type CreatorProfileInput, type ListingInput, type MyListing, type MyPortfolioItem, type PortfolioItemInput, minorOfRubles, rublesOfMinor, tagsOfText, textOfTags, type MyCreatorProfile } from "@/lib/cabinet"
 
 const MAX_TAGS = 10

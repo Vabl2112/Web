@@ -1,4 +1,4 @@
-import { z } from "zod"
+import { z } from "@/lib/zod"
 import type { components } from "@/lib/api/schema"
 
 type Schemas = components["schemas"]
