@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
+import { EarlyForm, keepTyped, useCodeReady } from "@/components/auth/early-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { Button } from "@/components/ui/button"
@@ -26,6 +27,7 @@ function NewLinkNotice({ message }: { message: string }) {
 /** Set the new password with the token from the letter. A used, expired or unknown token (`410`) sends the person to ask again. */
 export function ResetPasswordForm({ token }: { token?: string }) {
   const [done, setDone] = useState(false)
+  const ready = useCodeReady()
   const [failure, setFailure] = useState<string | null>(null)
   const [tokenRefused, setTokenRefused] = useState(false)
   const {
@@ -63,7 +65,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <EarlyForm onSubmit={submit} className="flex flex-col gap-4">
       {failure ? <FormAlert message={failure} /> : null}
       <TextField
         label="Новый пароль"
@@ -71,12 +73,12 @@ export function ResetPasswordForm({ token }: { token?: string }) {
         autoComplete="new-password"
         hint={`Не короче ${MIN_PASSWORD_LENGTH} символов.`}
         error={errors.password?.message}
-        {...register("password")}
+        {...keepTyped(register("password"))}
       />
-      <TextField label="Повторите пароль" type="password" autoComplete="new-password" error={errors.repeat?.message} {...register("repeat")} />
-      <Button type="submit" disabled={isSubmitting}>
+      <TextField label="Повторите пароль" type="password" autoComplete="new-password" error={errors.repeat?.message} {...keepTyped(register("repeat"))} />
+      <Button type="submit" disabled={!ready || isSubmitting}>
         {isSubmitting ? "Сохраняем…" : "Сохранить пароль"}
       </Button>
-    </form>
+    </EarlyForm>
   )
 }

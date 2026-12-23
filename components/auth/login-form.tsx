@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react"
 import { useForm } from "react-hook-form"
+import { EarlyForm, keepTyped, useCodeReady } from "@/components/auth/early-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { Button } from "@/components/ui/button"
@@ -22,6 +23,7 @@ import { useSession } from "@/lib/auth/session"
 export function LoginForm({ returnTo }: { returnTo: string }) {
   const router = useRouter()
   const { signedIn } = useSession()
+  const ready = useCodeReady()
   const [failure, setFailure] = useState<string | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const {
@@ -43,7 +45,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
 
   return (
     <div className="flex flex-col gap-8">
-      <form onSubmit={submit} noValidate className="flex flex-col gap-6">
+      <EarlyForm onSubmit={submit} className="flex flex-col gap-6">
         {failure ? <FormAlert message={failure} /> : null}
         <TextField
           label="Почта"
@@ -53,7 +55,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
           autoComplete="email"
           className="h-12"
           error={errors.email?.message}
-          {...register("email")}
+          {...keepTyped(register("email"))}
         />
         <TextField
           label="Пароль"
@@ -79,9 +81,9 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
             </button>
           }
           error={errors.password?.message}
-          {...register("password")}
+          {...keepTyped(register("password"))}
         />
-        <Button type="submit" disabled={isSubmitting} className="h-12 w-full gap-2 text-base">
+        <Button type="submit" disabled={!ready || isSubmitting} className="h-12 w-full gap-2 text-base">
           {isSubmitting ? (
             <>
               <Loader2 aria-hidden className="size-5 animate-spin" />
@@ -94,7 +96,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
             </>
           )}
         </Button>
-      </form>
+      </EarlyForm>
       <p className="text-center text-sm text-muted-foreground">
         Нет аккаунта?{" "}
         <Link href={withReturnTo("/register", returnTo)} className="font-medium text-foreground underline-offset-4 hover:underline">

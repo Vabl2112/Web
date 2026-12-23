@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { ArrowRight, Check, Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react"
 import { Controller, useForm, useWatch } from "react-hook-form"
+import { EarlyForm, keepTyped, useCodeReady } from "@/components/auth/early-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { Button } from "@/components/ui/button"
@@ -77,6 +78,7 @@ const FORM_FIELDS = ["email", "name", "password"] as const
 export function RegisterForm({ returnTo }: { returnTo: string }) {
   const router = useRouter()
   const { signedIn } = useSession()
+  const ready = useCodeReady()
   const [failure, setFailure] = useState<string | null>(null)
   const [created, setCreated] = useState(false)
   const {
@@ -130,7 +132,7 @@ export function RegisterForm({ returnTo }: { returnTo: string }) {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+    <EarlyForm onSubmit={submit} className="flex flex-col gap-5">
       {failure ? <FormAlert message={failure} /> : null}
       <TextField
         label="Имя"
@@ -140,7 +142,7 @@ export function RegisterForm({ returnTo }: { returnTo: string }) {
         className="h-12"
         hint="Его увидит собеседник в сообщениях."
         error={errors.name?.message}
-        {...register("name")}
+        {...keepTyped(register("name"))}
       />
       <TextField
         label="Почта"
@@ -150,7 +152,7 @@ export function RegisterForm({ returnTo }: { returnTo: string }) {
         autoComplete="email"
         className="h-12"
         error={errors.email?.message}
-        {...register("email")}
+        {...keepTyped(register("email"))}
       />
       <TextField
         label="Пароль"
@@ -172,7 +174,7 @@ export function RegisterForm({ returnTo }: { returnTo: string }) {
         }
         hint={<PasswordLength password={password} />}
         error={errors.password?.message}
-        {...register("password")}
+        {...keepTyped(register("password"))}
       />
       <Controller
         control={control}
@@ -200,7 +202,7 @@ export function RegisterForm({ returnTo }: { returnTo: string }) {
           </CheckField>
         )}
       />
-      <Button type="submit" disabled={isSubmitting} className="h-12 w-full gap-2 text-base">
+      <Button type="submit" disabled={!ready || isSubmitting} className="h-12 w-full gap-2 text-base">
         {isSubmitting ? (
           <>
             <Loader2 aria-hidden className="size-5 animate-spin" />
@@ -213,6 +215,6 @@ export function RegisterForm({ returnTo }: { returnTo: string }) {
           </>
         )}
       </Button>
-    </form>
+    </EarlyForm>
   )
 }
