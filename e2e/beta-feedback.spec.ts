@@ -35,6 +35,22 @@ test.describe("the feedback about the beta", () => {
     expect(mail.text).toContain("tester@example.org")
   })
 
+  test("on a phone it stands in the menu and in the footer, not over the page", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await page.goto("/creators")
+    const lines = page.getByRole("button", { name: "Отзыв о бете" }).filter({ visible: true })
+    await expect(lines).toHaveCount(1)
+    await page.getByRole("contentinfo").getByRole("button", { name: "Отзыв о бете" }).click()
+    const dialog = page.getByRole("dialog", { name: "Отзыв о бете" })
+    await expect(dialog.getByLabel("Сообщение")).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(dialog).toBeHidden()
+
+    await page.getByRole("banner").getByRole("button", { name: /меню/i }).click()
+    await page.getByRole("dialog").getByRole("button", { name: "Отзыв о бете" }).click()
+    await expect(dialog.getByLabel("Сообщение")).toBeVisible()
+  })
+
   test("a signed-in person is not asked for an address", async ({ page }) => {
     const person = newPerson("beta")
     await registerConfirmed(person)

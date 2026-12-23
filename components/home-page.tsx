@@ -1,12 +1,15 @@
 import { cookies } from "next/headers"
-import { redirect } from "next/navigation"
+import { permanentRedirect } from "next/navigation"
 import { Landing } from "@/components/home/landing"
 import { SignedInHome } from "@/components/home/signed-in-home"
+import { JsonLd } from "@/components/json-ld"
 import { serverApi } from "@/lib/api/server"
 import { catalogHref, parseCatalogQuery } from "@/lib/catalog"
 import { shownFrontPage } from "@/lib/front-page"
+import { siteLd } from "@/lib/json-ld"
 import { readLanding } from "@/lib/landing-data"
 import type { SearchParams } from "@/lib/search-params"
+import { siteOrigin } from "@/lib/site"
 import { SESSION_MARKER_COOKIE } from "@/proxy"
 
 /**
@@ -16,13 +19,16 @@ import { SESSION_MARKER_COOKIE } from "@/proxy"
  */
 export async function HomePage({ searchParams }: { searchParams: SearchParams }) {
   const query = parseCatalogQuery(await searchParams)
-  if (query.categoryId !== undefined || query.subcategoryId !== undefined) {
-    redirect(catalogHref("/gallery", { categoryId: query.categoryId, subcategoryId: query.subcategoryId }))
-  }
+  if (query.category !== undefined) permanentRedirect(catalogHref("/gallery", { category: query.category, subcategory: query.subcategory }))
   if ((await cookies()).get(SESSION_MARKER_COOKIE)?.value) return <SignedInHome />
   const cityId = query.cityId
   // The changes of the administrator (ADR 0046) come with the rest; without them the page has its own texts.
   const [landing, { data: page }] = await Promise.all([readLanding(serverApi, cityId), serverApi.GET("/v1/front-page")])
   const city = cityId ? { id: cityId, name: query.cityName } : undefined
-  return <Landing {...landing} city={city} page={shownFrontPage(page)} />
+  return (
+    <>
+      <JsonLd data={siteLd(await siteOrigin())} />
+      <Landing {...landing} city={city} page={shownFrontPage(page)} />
+    </>
+  )
 }

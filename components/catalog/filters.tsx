@@ -3,7 +3,7 @@ import Link from "next/link"
 import { Search } from "lucide-react"
 import { badgeVariants } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { type CatalogQuery, type Category, LISTING_TYPES, LISTING_TYPE_LABELS, catalogHref, withLinkedCategory } from "@/lib/catalog"
+import { type CatalogQuery, type Category, LISTING_TYPES, LISTING_TYPE_LABELS, catalogHref, catalogPath, catalogSearch, withLinkedCategory } from "@/lib/catalog"
 import { cn } from "@/lib/utils"
 
 /**
@@ -55,9 +55,9 @@ interface CategoryChipsProps {
 
 /** "All" and every category as links: the filter is in the address, so it works without scripts and a filtered page can be shared. */
 export function CategoryChips({ categories: offered, basePath, query, size = "lg", withSubcategories = false }: CategoryChipsProps) {
-  const categories = withLinkedCategory(offered, query.categoryId)
-  const active = categories.find((category) => category.id === query.categoryId)
-  const withoutCategory = { ...query, categoryId: undefined, subcategoryId: undefined }
+  const categories = withLinkedCategory(offered, query.category)
+  const active = categories.find((category) => category.id === query.category?.id)
+  const withoutCategory = { ...query, category: undefined, subcategory: undefined }
   return (
     <div className="flex flex-col gap-3">
       <nav aria-label="Категории" className="flex flex-wrap gap-2">
@@ -68,7 +68,7 @@ export function CategoryChips({ categories: offered, basePath, query, size = "lg
           <Chip
             key={category.id}
             size={size}
-            href={catalogHref(basePath, { ...query, categoryId: category.id, subcategoryId: undefined })}
+            href={catalogHref(basePath, { ...query, category, subcategory: undefined })}
             active={category.id === active?.id}
           >
             {category.name}
@@ -77,11 +77,11 @@ export function CategoryChips({ categories: offered, basePath, query, size = "lg
       </nav>
       {withSubcategories && active !== undefined && active.children.length > 0 ? (
         <nav aria-label="Подкатегории" className="flex flex-wrap gap-2">
-          <Chip sub href={catalogHref(basePath, { ...query, subcategoryId: undefined })} active={query.subcategoryId === undefined}>
+          <Chip sub href={catalogHref(basePath, { ...query, subcategory: undefined })} active={query.subcategory === undefined}>
             Все подкатегории
           </Chip>
           {active.children.map((child) => (
-            <Chip sub key={child.id} href={catalogHref(basePath, { ...query, subcategoryId: child.id })} active={child.id === query.subcategoryId}>
+            <Chip sub key={child.id} href={catalogHref(basePath, { ...query, subcategory: child })} active={child.id === query.subcategory?.id}>
               {child.name}
             </Chip>
           ))}
@@ -108,7 +108,7 @@ export function TypeTabs({ basePath, query, size = "md" }: { basePath: string; q
 }
 
 interface SearchFormProps {
-  action: string
+  section: string
   query: CatalogQuery
   placeholder: string
   field?: Ref<HTMLInputElement>
@@ -117,28 +117,28 @@ interface SearchFormProps {
 }
 
 /**
- * The search as the first prototype has it: a field with a magnifier and no button. It is still a plain form that sends `GET` on Enter, so
- * it works without scripts, and it keeps the other filters in hidden fields.
+ * The filters of the address as hidden fields of a `GET` form of the section, so that a form of one filter (the search, the price) keeps
+ * all the others. They are written the way `catalogHref` writes them, and the category that has a page of its own is in the `action`
+ * (`catalogPath`), so the address after the form is the same as after a link.
  */
-/**
- * The filters of the address as hidden fields of a `GET` form, so that a form of one filter (the search, the price) keeps all the others.
- * They are written the way `catalogHref` writes them, so the address after the form is the same as after a link.
- */
-export function HiddenFilters({ query }: { query: CatalogQuery }) {
-  const search = new URLSearchParams(catalogHref("", query).replace(/^\?/, ""))
+export function HiddenFilters({ section, query }: { section: string; query: CatalogQuery }) {
   return (
     <>
-      {[...search.entries()].map(([name, value]) => (
+      {[...catalogSearch(section, query).entries()].map(([name, value]) => (
         <input key={`${name}=${value}`} type="hidden" name={name} value={value} />
       ))}
     </>
   )
 }
 
-export function SearchForm({ action, query, placeholder, field, onTextChange }: SearchFormProps) {
+/**
+ * The search as the first prototype has it: a field with a magnifier and no button. It is still a plain form that sends `GET` on Enter, so
+ * it works without scripts, and it keeps the other filters in hidden fields.
+ */
+export function SearchForm({ section, query, placeholder, field, onTextChange }: SearchFormProps) {
   return (
-    <form action={action} method="get" role="search" className="relative flex-1 sm:max-w-md">
-      <HiddenFilters query={{ ...query, q: undefined }} />
+    <form action={catalogPath(section, query)} method="get" role="search" className="relative flex-1 sm:max-w-md">
+      <HiddenFilters section={section} query={{ ...query, q: undefined }} />
       <Search aria-hidden className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         ref={field}

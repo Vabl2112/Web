@@ -1,9 +1,9 @@
 import Link from "next/link"
-import type { MouseEvent } from "react"
 import { EggImage } from "@/components/egg-image"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { initialsOf } from "@/lib/auth/initials"
 import type { ImageRef } from "@/lib/image-srcset"
+import { plainClick } from "@/lib/plain-click"
 
 export interface MasonryTile {
   id: string
@@ -43,18 +43,14 @@ function Caption({ tile }: { tile: MasonryTile }) {
   )
 }
 
-/** A plain click: a click with a modifier or another button keeps what a link does (a new tab, a new window). */
-function plainClick(event: MouseEvent) {
-  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
-}
-
 /**
  * Works in columns, like a board of pictures. The height of a tile comes from the size of its image (`width` and `height` go to the
  * `<img>`), so the page does not jump while the pictures load, and the columns are plain CSS. A tile lifts its picture and shows who
  * made the work when the pointer is over it. With `onOpen` a plain click opens the work on the whole screen (ADR 0035): a tile with
- * `href` stays a link for a new tab, a tile without it becomes a button.
+ * `href` stays a link for a new tab, a tile without it becomes a button. With `first` the board starts the page, so its first picture
+ * does not wait for the rest.
  */
-export function MasonryGrid({ tiles, onOpen }: { tiles: MasonryTile[]; onOpen?: (index: number) => void }) {
+export function MasonryGrid({ tiles, onOpen, first = false }: { tiles: MasonryTile[]; onOpen?: (index: number) => void; first?: boolean }) {
   return (
     <ul className="columns-2 gap-4 md:columns-3 lg:columns-4">
       {tiles.map((tile, index) => {
@@ -63,6 +59,7 @@ export function MasonryGrid({ tiles, onOpen }: { tiles: MasonryTile[]; onOpen?: 
             image={tile.image}
             alt={tile.title ?? ""}
             sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+            priority={first && index === 0}
             className="h-auto w-full transition-transform duration-300 group-hover:scale-105 group-focus-visible:scale-105"
           />
         )

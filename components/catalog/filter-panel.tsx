@@ -1,7 +1,7 @@
 "use client"
 
 import { type ReactNode, useState } from "react"
-import { useSearchParams } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { SlidersHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -29,7 +29,8 @@ interface FilterPanelProps {
 export function FilterPanel({ active, children, hiddenFrom = "sm", stayOpenFor = [] }: FilterPanelProps) {
   const params = new URLSearchParams(useSearchParams().toString())
   for (const name of stayOpenFor) params.delete(name)
-  const search = params.toString()
+  // A category is in the path of the address, the other filters are in its query.
+  const search = `${usePathname()}?${params.toString()}`
   // The sheet is open for the address it was opened on; another address (a filter was chosen) closes it without an effect.
   const [openedOn, setOpenedOn] = useState<string | null>(null)
   return (

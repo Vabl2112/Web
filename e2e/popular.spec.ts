@@ -11,6 +11,20 @@ interface Item {
 const FLUSH_WAIT = 90_000
 
 // The suggestions of level 2 (ADR 0032), in the part of the web client.
+/**
+ * A city with room among its popular listings. The front page shows the first few, and every run of the week leaves one with the same number
+ * of views, so on a database that has seen many runs one city would be full.
+ */
+async function quietCity(anonymous: Api): Promise<{ id: string; name: string }> {
+  for (const start of ["Тюм", "Омс", "Томс", "Пенз", "Курс", "Тамб", "Рязан", "Калуг"]) {
+    const { items } = await anonymous.ok<{ items: { id: string; name: string }[] }>(anonymous.get(`/cities?q=${encodeURIComponent(start)}&limit=1`))
+    const city = items[0]!
+    const popular = await anonymous.ok<{ items: Item[] }>(anonymous.get(`/listings/popular?cityId=${city.id}&limit=20`))
+    if (popular.items.length < 4) return city
+  }
+  throw new Error("Every city of the list has popular listings already: start with an empty database.")
+}
+
 test.describe("popular and viewed", () => {
   test.beforeAll(async () => {
     await (await adminApi()).dispose()
@@ -45,8 +59,7 @@ test.describe("popular and viewed", () => {
   test("the landing of a city shows the listings most viewed this week (AC-67)", async ({ page }) => {
     test.setTimeout(FLUSH_WAIT + 60_000)
     const anonymous = await Api.anonymous()
-    const cities = await anonymous.ok<{ items: { id: string; name: string }[] }>(anonymous.get(`/cities?q=${encodeURIComponent("Тюм")}&limit=1`))
-    const city = cities.items[0]!
+    const city = await quietCity(anonymous)
     const maker = await prepareCreator("popular")
     const categories = await maker.api.ok<{ items: { id: string }[] }>(maker.api.get("/categories"))
     const title = `Ваза ${maker.person.name}`

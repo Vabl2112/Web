@@ -20,7 +20,10 @@ export const VIEW_SOURCE_ATTRIBUTE = "data-view-source"
 
 const SOURCES = new Set<string>(Object.keys(SOURCE_LABELS))
 
-const LISTS = new Set(["/listings", "/creators"])
+/** The list of masters or of listings, whole or of a category (`/listings/category/ceramics`). */
+const LIST = /^\/(creators|listings)(\/category\/.+)?$/
+/** The board of works, whole or of a category. */
+const GALLERY = /^\/gallery(\/category\/.+)?$/
 
 /**
  * The source of a link on the page at [pathname] with the query [search] (ADR 0032): the feed; a list with a text query is a search, a
@@ -29,8 +32,8 @@ const LISTS = new Set(["/listings", "/creators"])
  */
 export function sourceOfPage(pathname: string, search: string): ViewSource {
   if (pathname === "/feed") return "FEED"
-  if (LISTS.has(pathname)) return new URLSearchParams(search).get("q")?.trim() ? "SEARCH" : "CATALOG"
-  if (pathname === "/" || pathname === "/gallery") return "CATALOG"
+  if (LIST.test(pathname)) return new URLSearchParams(search).get("q")?.trim() ? "SEARCH" : "CATALOG"
+  if (pathname === "/" || GALLERY.test(pathname)) return "CATALOG"
   if (/^\/(creators|listings)\/[^/]+$/.test(pathname)) return "SHOWCASE"
   return "DIRECT"
 }

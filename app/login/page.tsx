@@ -4,7 +4,8 @@ import { LoginForm } from "@/components/auth/login-form"
 import { returnToOf } from "@/lib/api/client"
 import { firstOf, type SearchParams } from "@/lib/search-params"
 
-export const metadata: Metadata = { title: "Вход — EGG" }
+// Nothing to look for here: a search leads to the pages of the masters instead (ADR 0051).
+export const metadata: Metadata = { title: "Вход — EGG", robots: { index: false, follow: true } }
 
 /**
  * What the dark side of the page says. The first web had three numbers and a review of a buyer there, both made up; these are what the

@@ -35,13 +35,18 @@ describe("ShowcaseTabs", () => {
     { id: "listings", label: "Услуги и товары", content: <p>позиции</p> },
   ]
 
-  it("shows the tabs and the first section, and no way to hide sections", () => {
+  it("shows the tabs and the first section, has the others in the HTML for a search, and no way to hide sections", () => {
     const html = renderToStaticMarkup(<ShowcaseTabs tabs={tabs} />)
+    const panels = html.split('role="tabpanel"').slice(1)
 
     expect(html).toContain("Портфолио")
     expect(html).toContain("Услуги и товары")
-    expect(html).toContain("работы")
-    expect(html).not.toContain("позиции")
+    expect(panels).toHaveLength(2)
+    expect(panels[0]).toContain("работы")
+    // A closed section is there and a style hides it (ADR 0051).
+    expect(panels[1]).toContain("позиции")
+    expect(html.match(/data-\[state=inactive\]:hidden/g)).toHaveLength(2)
+    expect(html.match(/data-state="inactive"[^>]*role="tabpanel"/g)).toHaveLength(1)
     expect(html).not.toContain("Настроить разделы")
     expect(html).not.toContain("aria-haspopup")
   })

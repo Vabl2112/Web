@@ -52,7 +52,7 @@ interface LandingProps {
   /** The numbers of the platform (ADR 0024); empty when there is nothing to count or the API did not answer. */
   stats: StatItem[]
   /** The categories of the catalog, as ways into the masters; none when the API did not answer. */
-  categories?: Pick<Category, "id" | "name">[]
+  categories?: LandingCategory[]
   /** The texts and the hidden sections (ADR 0046); the texts of the web when they are not given. */
   page?: ShownFrontPage
 }
@@ -73,7 +73,7 @@ function Collage({ works }: { works: GalleryItem[] }) {
                   aria-label={`Витрина: ${work.author.displayName}`}
                   className={cn("relative block overflow-hidden rounded-2xl bg-muted", column.shapes[row])}
                 >
-                  <EggImage image={work.image} alt="" sizes="(min-width: 1280px) 300px, 25vw" loading="eager" className="size-full object-cover" />
+                  <EggImage image={work.image} alt="" sizes="(min-width: 1280px) 300px, 25vw" className="size-full object-cover" />
                 </Link>
               )
             })}
@@ -89,7 +89,8 @@ function Stats({ items }: { items: StatItem[] }) {
   return (
     <dl className="mt-8 grid grid-cols-2 gap-6 sm:mt-12 sm:grid-cols-4 sm:gap-8">
       {items.map((item) => (
-        <div key={item.label} className="flex flex-col-reverse">
+        // The number stands above its label; packed to the end, which is the top here, the numbers stay in line when a label wraps.
+        <div key={item.label} className="flex flex-col-reverse justify-end">
           <dt className="text-sm text-muted-foreground">{item.label}</dt>
           <dd className="text-2xl font-bold text-foreground sm:text-3xl">{item.value}</dd>
         </div>
@@ -102,13 +103,13 @@ function Stats({ items }: { items: StatItem[] }) {
  * The categories as ways into the masters: on a phone a row of all of them that moves sideways; from a tablet up the first few in lines
  * and «Все категории», so the buttons below stay in sight.
  */
-function CategoryChips({ categories }: { categories: Pick<Category, "id" | "name">[] }) {
+function CategoryChips({ categories }: { categories: LandingCategory[] }) {
   return (
     <nav aria-label="Категории мастеров" className="mt-3 w-full">
       <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
         {categories.map((category, at) => (
           <li key={category.id} className={cn("shrink-0", at >= WIDE_CHIPS && "sm:hidden")}>
-            <Link href={catalogHref("/creators", { categoryId: category.id })} className={CHIP}>
+            <Link href={catalogHref("/creators", { category })} className={CHIP}>
               {category.name}
             </Link>
           </li>
@@ -144,7 +145,7 @@ function WorkStrip({ works }: { works: GalleryItem[] }) {
  * The opening block. On a phone the first screen holds what a buyer came for, not only words: the search of masters, the categories and
  * a row of works, then the two buttons; the long description, the badge and the collage wait for a wider screen.
  */
-function Hero({ texts, works, stats, categories }: { texts: FrontPageHero; works: GalleryItem[]; stats: StatItem[]; categories: Pick<Category, "id" | "name">[] }) {
+function Hero({ texts, works, stats, categories }: { texts: FrontPageHero; works: GalleryItem[]; stats: StatItem[]; categories: LandingCategory[] }) {
   return (
     <section className="relative overflow-hidden border-b border-border bg-gradient-to-b from-amber-50/50 to-background py-6 sm:py-16 lg:py-24 dark:from-amber-950/20">
       <div className="mx-auto max-w-7xl px-4">
@@ -161,7 +162,7 @@ function Hero({ texts, works, stats, categories }: { texts: FrontPageHero; works
               {texts.details ? <span className="hidden sm:inline"> {texts.details}</span> : null}
             </p>
             <div className="mt-5 flex w-full sm:mt-8">
-              <SearchForm action="/creators" query={{}} placeholder="Имя, занятие или тег" />
+              <SearchForm section="/creators" query={{}} placeholder="Имя, занятие или тег" />
             </div>
             {categories.length > 0 ? <CategoryChips categories={categories} /> : null}
             {works.length > 0 ? <WorkStrip works={works} /> : null}
@@ -376,6 +377,8 @@ export function previewOf(works: GalleryItem[]): GalleryItem[] {
   const after = works.slice(COLLAGE_SIZE, COLLAGE_SIZE + PREVIEW_SIZE)
   return after.length === PREVIEW_SIZE ? after : works.slice(0, PREVIEW_SIZE)
 }
+
+type LandingCategory = Pick<Category, "id" | "slug" | "name">
 
 interface LandingSectionsProps extends LandingProps {
   /** The row of what this very browser has looked at; the preview of the administrator is without it, a guest would not see that row. */

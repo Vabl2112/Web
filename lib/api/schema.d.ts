@@ -826,6 +826,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get what the sitemap of the web lists
+         * @description Every showcase and listing the public sees with the time of its last change, the newest first and at most 20 000 of each, and the
+         *     categories that have a public work (ADR 0051). For the `sitemap.xml` of the web; the answer may be a few minutes old.
+         */
+        get: operations["getSitemap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/creator-profile": {
         parameters: {
             query?: never;
@@ -2821,6 +2842,27 @@ export interface components {
          */
         ListingFacets: {
             counts: components["schemas"]["OptionCount"][];
+        };
+        /** @description What the sitemap of the web lists (ADR 0051); only what the public sees. */
+        Sitemap: {
+            creators: components["schemas"]["SitemapEntry"][];
+            listings: components["schemas"]["SitemapEntry"][];
+            /** @description The categories and subcategories with at least one approved work of a showcase the public sees. */
+            workCategoryIds: string[];
+        };
+        /**
+         * @description A page of a showcase or of a listing. `changedAt` of a showcase is the last change of the showcase itself, of its public listings,
+         *     works and posts, as its page shows them all. `subcategoryId` is only for a listing whose maker chose one.
+         */
+        SitemapEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            categoryId: string;
+            /** Format: uuid */
+            subcategoryId?: string;
+            /** Format: date-time */
+            changedAt: string;
         };
         /** @description The numbers of the platform for its front page (ADR 0024); only what the public sees is counted. */
         CatalogStats: {
@@ -6968,6 +7010,50 @@ export interface operations {
                 };
             };
             304: components["responses"]["NotModified"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getSitemap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The addresses to list. */
+            200: {
+                headers: {
+                    ETag: components["headers"]["ETag"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "creators": [
+                     *         {
+                     *           "id": "0192f1c6-2a7e-7d3a-9d6c-5b1f3a0c4e11",
+                     *           "categoryId": "0192f1c6-1111-7000-8000-000000000001",
+                     *           "changedAt": "2026-12-20T09:30:00Z"
+                     *         }
+                     *       ],
+                     *       "listings": [
+                     *         {
+                     *           "id": "0192f1c6-3333-7000-8000-000000000001",
+                     *           "categoryId": "0192f1c6-1111-7000-8000-000000000001",
+                     *           "subcategoryId": "0192f1c6-1111-7000-8000-000000000011",
+                     *           "changedAt": "2026-12-18T12:00:00Z"
+                     *         }
+                     *       ],
+                     *       "workCategoryIds": [
+                     *         "0192f1c6-1111-7000-8000-000000000001"
+                     *       ]
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Sitemap"];
+                };
+            };
             429: components["responses"]["TooManyRequests"];
         };
     };

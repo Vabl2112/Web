@@ -18,6 +18,8 @@ interface ListingCardProps {
   action?: ReactNode
   /** `list` is the row of the list view of the first web; the grid card otherwise. */
   view?: "grid" | "list"
+  /** The card starts the page: its photo loads at once. */
+  first?: boolean
 }
 
 /** What stands in place of the photo of a listing that has none: the sign of its type. */
@@ -27,13 +29,13 @@ function placeOf(listing: ListingSummary): string {
   return [listing.city?.name, listing.deliveryAvailable ? "доставка" : null].filter(Boolean).join(" · ")
 }
 
-function Photo({ listing, sizes, className }: { listing: ListingSummary; sizes: string; className?: string }) {
+function Photo({ listing, sizes, first, className }: { listing: ListingSummary; sizes: string; first?: boolean; className?: string }) {
   const Icon = TYPE_ICONS[listing.type]
   return (
     <div className={cn("relative aspect-square shrink-0 overflow-hidden bg-muted", className)}>
       <Link href={`/listings/${listing.id}`} tabIndex={-1} aria-hidden className="flex size-full items-center justify-center">
         {listing.photo ? (
-          <EggImage image={listing.photo} alt="" sizes={sizes} className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
+          <EggImage image={listing.photo} alt="" sizes={sizes} priority={first} className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
         ) : (
           <Icon aria-hidden className="size-10 text-muted-foreground/50" />
         )}
@@ -92,14 +94,16 @@ function Details({ listing }: { listing: ListingSummary }) {
 }
 
 function Price({ listing }: { listing: ListingSummary }) {
-  return <p className="text-xl font-bold text-foreground">{formatListingPrice(listing)}</p>
+  // Two cards stand side by side on a phone: the words «По договорённости» are wider than a price and get a smaller size there.
+  const words = listing.priceFromMinor === undefined
+  return <p className={cn("font-bold text-foreground", words ? "text-[15px] sm:text-xl" : "text-xl")}>{formatListingPrice(listing)}</p>
 }
 
 function Maker({ listing, className }: { listing: ListingSummary; className?: string }) {
   return (
     <Link href={`/creators/${listing.creator.id}`} className={cn("flex items-center gap-2 transition-opacity hover:opacity-80", className)}>
       <Avatar className="size-6">
-        <AvatarFallback className="text-[10px]">{initialsOf(listing.creator.displayName)}</AvatarFallback>
+        <AvatarFallback className="text-[11px]">{initialsOf(listing.creator.displayName)}</AvatarFallback>
       </Avatar>
       <span className="min-w-0 truncate text-sm text-muted-foreground">{listing.creator.displayName}</span>
     </Link>
@@ -107,10 +111,10 @@ function Maker({ listing, className }: { listing: ListingSummary; className?: st
 }
 
 /** The row of the list view of the first web: the photo on the left, the text in the middle, the price and the button at the bottom. */
-function ListingRow({ listing, showMaker = true, action }: ListingCardProps) {
+function ListingRow({ listing, showMaker = true, action, first }: ListingCardProps) {
   return (
     <article className="group flex gap-4 overflow-hidden rounded-2xl border border-border bg-card p-4 transition-all hover:border-foreground/20 hover:shadow-lg sm:gap-6">
-      <Photo listing={listing} sizes="160px" className="w-28 rounded-xl sm:w-40" />
+      <Photo listing={listing} first={first} sizes="160px" className="w-28 rounded-xl sm:w-40" />
       <div className="flex min-w-0 flex-1 flex-col">
         <Title listing={listing} />
         <MakerFacts listing={listing} />
@@ -131,11 +135,11 @@ function ListingRow({ listing, showMaker = true, action }: ListingCardProps) {
  * a listing with no photo shows the sign of its type.
  */
 export function ListingCard(props: ListingCardProps) {
-  const { listing, showMaker = true, action, view = "grid" } = props
+  const { listing, showMaker = true, action, view = "grid", first } = props
   if (view === "list") return <ListingRow {...props} />
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:border-foreground/20 hover:shadow-lg">
-      <Photo listing={listing} sizes="(min-width: 1024px) 25vw, 50vw" />
+      <Photo listing={listing} first={first} sizes="(min-width: 1024px) 25vw, 50vw" />
       <div className="flex flex-1 flex-col p-4">
         <Title listing={listing} className="min-h-[2.75rem]" />
         <MakerFacts listing={listing} />

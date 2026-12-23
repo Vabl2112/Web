@@ -58,8 +58,9 @@ function usePages<T>(name: readonly string[], load: (cursor: string | undefined)
 }
 
 /** The requests of one tab of the board: the open ones by the filters, the answered ones, or the person's own. */
-export function useTenderList(view: TenderView, state: TenderListState, filter: Pick<CatalogQuery, "categoryId" | "cityId">) {
-  const { categoryId, cityId } = filter
+export function useTenderList(view: TenderView, state: TenderListState, filter: Pick<CatalogQuery, "category" | "cityId">) {
+  const { cityId } = filter
+  const categoryId = filter.category?.id
   const name = view === "BOARD" ? [view, categoryId ?? "", cityId ?? ""] : view === "MINE" ? [view, state] : [view]
   return usePages<Tender>(name, (cursor) => {
     const page = { limit: TENDER_PAGE, cursor }

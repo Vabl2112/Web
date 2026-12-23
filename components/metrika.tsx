@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation"
 import { useEffect, useRef, useSyncExternalStore } from "react"
 import { Button } from "@/components/ui/button"
 import {
+  CHOICE,
+  EARLY_BANNER,
   METRIKA_CHOICE_KEY,
   METRIKA_OPTIONS,
   METRIKA_SCRIPT,
@@ -12,6 +14,7 @@ import {
   choiceRecord,
   cookieDomainsOf,
   counterAllowed,
+  earlyScript,
   isMetrikaName,
   pageUrlOf,
   parseChoice,
@@ -63,7 +66,7 @@ function subscribe(onChange: () => void) {
   }
 }
 
-/** The server does not know the choice: the page is drawn without the banner, and the browser adds it if nothing was chosen. */
+/** The server does not know the choice: it draws the banner, and a script before it hides it at once if this browser has chosen. */
 const unknownOnServer = () => undefined
 
 /** The choice of this browser: `undefined` while it is not known yet (on the server), `null` when nothing was chosen. */
@@ -115,6 +118,9 @@ function afterTitle(before: string | undefined, send: () => void): () => void {
  * of the counter is loaded; after «Отказаться» nothing is loaded either. After «Разрешить» each counted page is sent with `hit`: its
  * address without the query and the hash, its title and the page before it.
  *
+ * The banner is in the HTML of the server (ADR 0051): on a slow phone it was the last large thing to appear. The early one is replaced by
+ * the same banner of the browser, or by nothing, as soon as the choice is read.
+ *
  * A counter that runs cannot be stopped: when the visitor withdraws in another tab, or this tab goes to a page that is not counted, the
  * counter of this tab sends no more pages, and the next page of the tab is loaded again, without it.
  */
@@ -145,10 +151,14 @@ export function Metrika({ id }: { id: number | null }) {
     // After a refusal every page deletes what a counter left: the one of another tab, or of the page just left, may write again.
     if (choice === "denied") forget()
   }, [choice])
-  if (id === null || choice !== null) return null
-  return (
+  if (id === null || (choice !== null && choice !== undefined)) return null
+  const early = choice === undefined
+  const banner = (
     <section
       aria-label="Яндекс Метрика"
+      // Not a part of any page: a search must not quote it under a link.
+      data-nosnippet=""
+      {...(early ? { [EARLY_BANNER]: "" } : {})}
       className="fixed inset-x-4 bottom-4 z-50 flex flex-col gap-3 rounded-xl border bg-background p-4 shadow-lg sm:left-auto sm:max-w-sm"
     >
       <p className="text-sm">
@@ -159,14 +169,20 @@ export function Metrika({ id }: { id: number | null }) {
         </Link>
       </p>
       <div className="flex gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => storeChoice("granted")}>
+        <Button type="button" variant="outline" size="sm" {...{ [CHOICE]: "granted" }} onClick={() => storeChoice("granted")}>
           Разрешить
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={() => storeChoice("denied")}>
+        <Button type="button" variant="outline" size="sm" {...{ [CHOICE]: "denied" }} onClick={() => storeChoice("denied")}>
           Отказаться
         </Button>
       </div>
     </section>
+  )
+  return (
+    <>
+      {early ? <script dangerouslySetInnerHTML={{ __html: earlyScript() }} /> : null}
+      {banner}
+    </>
   )
 }
 

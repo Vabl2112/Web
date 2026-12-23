@@ -17,6 +17,7 @@ import {
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { initialsOf } from "@/lib/auth/initials"
 import { useSession } from "@/lib/auth/session"
+import { BetaFeedbackLine } from "@/components/beta-feedback"
 import { CityMenu } from "@/components/city-menu"
 import { useChat } from "@/components/messaging/chat-provider"
 import { MessagesLink } from "@/components/messaging/messages-link"
@@ -205,6 +206,9 @@ export function Header() {
                       )}
                     </SheetClose>
                   ))}
+                  <SheetClose asChild>
+                    <BetaFeedbackLine className="flex items-center py-3 text-left text-base font-medium text-foreground transition-colors hover:text-foreground/70 sm:hidden" />
+                  </SheetClose>
                 </nav>
 
                 {/* Mobile Actions */}

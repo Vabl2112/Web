@@ -1,8 +1,13 @@
 import type { Metadata } from "next"
 import { LegalArticle } from "@/components/legal-article"
 import { SiteFrame } from "@/components/site-frame"
+import { pageMetadata } from "@/lib/seo"
 
-export const metadata: Metadata = { title: "Условия использования — EGG" }
+export const metadata: Metadata = pageMetadata({
+  title: "Условия использования",
+  description: "Правила, по которым работает EGG: что можно размещать, как договариваются мастер и покупатель и кто за что отвечает.",
+  path: "/terms",
+})
 
 const H2 = "text-xl font-semibold"
 const LIST = "list-disc pl-6 flex flex-col gap-1"

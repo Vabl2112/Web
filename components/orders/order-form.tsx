@@ -127,7 +127,15 @@ export function OrderButton({ creatorId, listing, label = "Заказать", cl
   const [opened, setOpened] = useState(false)
   const [dismissed, setDismissed] = useState(false)
 
-  if (!orders || isLoading) return null
+  if (!orders) return null
+  // The same place while the browser asks who is signed in, so the page does not jump.
+  if (isLoading) {
+    return (
+      <Button type="button" disabled aria-hidden variant={variant} className={cn("invisible w-fit", className)}>
+        {label}
+      </Button>
+    )
+  }
 
   if (account === null) {
     const back = new URLSearchParams(searchParams.toString())

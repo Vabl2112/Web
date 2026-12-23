@@ -1,7 +1,7 @@
 "use client"
 
 import { MessageSquareText } from "lucide-react"
-import { useState } from "react"
+import { type ComponentProps, useEffect, useState } from "react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -15,6 +15,9 @@ import { useSession } from "@/lib/auth/session"
 import { useFeatures } from "@/lib/features"
 
 export const MAX_FEEDBACK_LENGTH = 2000
+
+/** Asks for the form from another place of the page: the menu and the footer of a phone. */
+const ASKED = "egg-beta-feedback"
 
 /** What is sent: the text trimmed, the contact only when given, and the path of the page without the query (it may hold a token). */
 export function feedbackBody(text: string, contact: string, page: string) {
@@ -100,13 +103,40 @@ function FeedbackForm({ asGuest, onDone }: { asGuest: boolean; onDone(): void })
 }
 
 /**
- * The button of feedback about the beta (ADR 0026), on every page while the backend has the flag on. The text goes by e-mail to the team;
- * a signed-in person is known by the account, a guest may leave an address for an answer.
+ * «Отзыв о бете» as a line of a menu or of the footer. On a phone it stands there instead of the button that floats over the page: there it
+ * covered what a buyer came for. Nothing is shown while the feedback is off.
+ */
+export function BetaFeedbackLine({ onClick, ...props }: Omit<ComponentProps<"button">, "type" | "children">) {
+  const { siteFeedback } = useFeatures()
+  if (!siteFeedback) return null
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        onClick?.(event)
+        window.dispatchEvent(new Event(ASKED))
+      }}
+      {...props}
+    >
+      Отзыв о бете
+    </button>
+  )
+}
+
+/**
+ * The feedback about the beta (ADR 0026), on every page while the backend has the flag on: the form, and from a tablet up the button that
+ * floats in the corner (on a phone, `BetaFeedbackLine`). The text goes by e-mail to the team; a signed-in person is known by the account, a
+ * guest may leave an address for an answer.
  */
 export function BetaFeedback() {
   const { siteFeedback } = useFeatures()
   const { isGuest } = useSession()
   const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const ask = () => setOpen(true)
+    window.addEventListener(ASKED, ask)
+    return () => window.removeEventListener(ASKED, ask)
+  }, [])
   if (!siteFeedback) return null
   return (
     <>
@@ -115,11 +145,11 @@ export function BetaFeedback() {
         variant="outline"
         size="sm"
         // It floats over the page, so it is solid in the dark theme too, where an outlined button lets the page through.
-        className="fixed bottom-4 left-4 z-40 size-10 gap-2 rounded-full p-0 shadow-md sm:h-8 sm:w-auto sm:px-3 dark:bg-popover dark:hover:bg-accent"
+        className="fixed bottom-4 left-4 z-40 hidden gap-2 rounded-full shadow-md sm:inline-flex dark:bg-popover dark:hover:bg-accent"
         onClick={() => setOpen(true)}
       >
         <MessageSquareText className="size-4" aria-hidden />
-        <span className="sr-only sm:not-sr-only">Отзыв о бете</span>
+        Отзыв о бете
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

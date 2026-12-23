@@ -7,10 +7,10 @@ import { CitySearch } from "@/components/catalog/city-search"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { useSession } from "@/lib/auth/session"
-import { type City, catalogHref, parseCatalogQuery } from "@/lib/catalog"
+import { type City, parseCatalogQuery, withCity } from "@/lib/catalog"
 
-/** The pages that filter by a city; the others send the person to the list of masters of the chosen city. */
-const CITY_PAGES = ["/creators", "/listings", "/feed"]
+/** The pages that filter by a city, the lists of a category too; the others send the person to the list of masters of the chosen city. */
+const CITY_PAGE = /^\/(feed|(creators|listings)(\/category\/.+)?)$/
 
 // On a phone too: the catalog, the feed and the gallery are chosen by the city there as well, and the menu of the phone has no city.
 const TRIGGER = "flex gap-1.5 rounded-full px-2.5 sm:gap-2 sm:px-3"
@@ -22,13 +22,12 @@ function CityButton() {
   const [open, setOpen] = useState(false)
   const { account, isCreator } = useSession()
   // The front page of a buyer is the feed, which is mixed for the city too; a guest and a master are sent on from it.
-  const onCityPage = CITY_PAGES.includes(pathname) || (pathname === "/" && account !== null && !isCreator)
+  const onCityPage = CITY_PAGE.test(pathname) || (pathname === "/" && account !== null && !isCreator)
   const query = onCityPage ? parseCatalogQuery(Object.fromEntries(params)) : {}
-  const target = onCityPage ? pathname : "/creators"
 
   const choose = (city: City | null) => {
     setOpen(false)
-    router.push(catalogHref(target, { ...query, cityId: city?.id, cityName: city?.name }))
+    router.push(withCity(onCityPage ? pathname : "/creators", onCityPage ? params.toString() : "", city))
   }
 
   return (

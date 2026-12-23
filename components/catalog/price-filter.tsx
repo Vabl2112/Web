@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { HiddenFilters } from "@/components/catalog/filters"
 import { Input } from "@/components/ui/input"
-import { type CatalogQuery, catalogHref } from "@/lib/catalog"
+import { type CatalogQuery, catalogHref, catalogPath } from "@/lib/catalog"
 
 /** The pause after the last key before the price is applied: a little longer than the search, since a price is typed in two fields. */
 const PAUSE_MS = 600
@@ -62,7 +62,7 @@ export function PriceFilter({ basePath, query }: { basePath: string; query: Cata
   return (
     <form
       ref={form}
-      action={basePath}
+      action={catalogPath(basePath, query)}
       method="get"
       className="flex flex-col gap-2"
       onSubmit={(event) => {
@@ -70,7 +70,7 @@ export function PriceFilter({ basePath, query }: { basePath: string; query: Cata
         apply()
       }}
     >
-      <HiddenFilters query={{ ...query, priceMin: undefined, priceMax: undefined }} />
+      <HiddenFilters section={basePath} query={{ ...query, priceMin: undefined, priceMax: undefined }} />
       <div className="flex items-center gap-2">
         <Input
           type="number"

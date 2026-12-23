@@ -1589,6 +1589,39 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
 
   # ------------------------------------------- catalog: creator's own showcase
+  /v1/sitemap:
+    get:
+      tags: [catalog]
+      operationId: getSitemap
+      summary: Get what the sitemap of the web lists
+      description: |
+        Every showcase and listing the public sees with the time of its last change, the newest first and at most 20 000 of each, and the
+        categories that have a public work (ADR 0051). For the `sitemap.xml` of the web; the answer may be a few minutes old.
+      x-egg-auth: public
+      security: []
+      responses:
+        '200':
+          description: The addresses to list.
+          headers:
+            ETag:
+              $ref: '#/components/headers/ETag'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sitemap'
+              example:
+                creators:
+                  - id: 0192f1c6-2a7e-7d3a-9d6c-5b1f3a0c4e11
+                    categoryId: 0192f1c6-1111-7000-8000-000000000001
+                    changedAt: '2026-12-20T09:30:00Z'
+                listings:
+                  - id: 0192f1c6-3333-7000-8000-000000000001
+                    categoryId: 0192f1c6-1111-7000-8000-000000000001
+                    subcategoryId: 0192f1c6-1111-7000-8000-000000000011
+                    changedAt: '2026-12-18T12:00:00Z'
+                workCategoryIds: [0192f1c6-1111-7000-8000-000000000001]
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
   /v1/me/creator-profile:
     post:
       tags: [catalog]
@@ -5533,6 +5566,46 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/OptionCount'
+    Sitemap:
+      type: object
+      description: What the sitemap of the web lists (ADR 0051); only what the public sees.
+      required: [creators, listings, workCategoryIds]
+      properties:
+        creators:
+          type: array
+          maxItems: 20000
+          items:
+            $ref: '#/components/schemas/SitemapEntry'
+        listings:
+          type: array
+          maxItems: 20000
+          items:
+            $ref: '#/components/schemas/SitemapEntry'
+        workCategoryIds:
+          type: array
+          description: The categories and subcategories with at least one approved work of a showcase the public sees.
+          items:
+            type: string
+            format: uuid
+    SitemapEntry:
+      type: object
+      description: |
+        A page of a showcase or of a listing. `changedAt` of a showcase is the last change of the showcase itself, of its public listings,
+        works and posts, as its page shows them all. `subcategoryId` is only for a listing whose maker chose one.
+      required: [id, categoryId, changedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        categoryId:
+          type: string
+          format: uuid
+        subcategoryId:
+          type: string
+          format: uuid
+        changedAt:
+          type: string
+          format: date-time
     CatalogStats:
       type: object
       description: The numbers of the platform for its front page (ADR 0024); only what the public sees is counted.

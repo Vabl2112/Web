@@ -1,28 +1,41 @@
 import { describe, expect, it } from "vitest"
 import {
+  type Category,
   catalogHref,
+  catalogPath,
+  categoryOfPath,
   closestApiQuery,
+  continuedHref,
   creatorSortOf,
   droppedText,
   facetsApiQuery,
   filterCount,
+  linkedCategory,
   listingsApiQuery,
   parseCatalogQuery,
   toggleOption,
+  withCity,
 } from "./catalog"
 
 const CATEGORY = "0192f1c6-1111-7000-8000-000000000001"
 const SUBCATEGORY = "0192f1c6-1111-7000-8000-000000000011"
 const CITY = "0192f1c6-2222-7000-8000-000000000002"
+const TABLEWARE = { id: SUBCATEGORY, slug: "tableware", name: "Посуда" }
+const CERAMICS: Category = { id: CATEGORY, slug: "ceramics", name: "Керамика", children: [TABLEWARE], features: [] }
 
 describe("parseCatalogQuery", () => {
   it("reads the filters of the address", () => {
     expect(parseCatalogQuery({ categoryId: CATEGORY, subcategoryId: SUBCATEGORY, type: "SERVICE", q: "  кружка " })).toEqual({
-      categoryId: CATEGORY,
-      subcategoryId: SUBCATEGORY,
+      category: { id: CATEGORY },
+      subcategory: { id: SUBCATEGORY },
       type: "SERVICE",
       q: "кружка",
     })
+  })
+
+  it("takes the category of the path before the one of the query", () => {
+    expect(parseCatalogQuery({ categoryId: CITY, q: "кружка" }, { category: CERAMICS })).toEqual({ category: CERAMICS, q: "кружка" })
+    expect(parseCatalogQuery({ subcategoryId: SUBCATEGORY }, { category: CERAMICS }).subcategory).toEqual({ id: SUBCATEGORY })
   })
 
   it("drops a value that is not valid, so the API never gets it", () => {
@@ -100,11 +113,11 @@ describe("listingsApiQuery", () => {
 describe("catalogHref", () => {
   it("is the plain path without filters", () => {
     expect(catalogHref("/creators", {})).toBe("/creators")
-    expect(catalogHref("/creators", { q: "", categoryId: undefined })).toBe("/creators")
+    expect(catalogHref("/creators", { q: "", category: undefined })).toBe("/creators")
   })
 
   it("puts the filters in a fixed order, escaped", () => {
-    expect(catalogHref("/listings", { q: "чашка ручной работы", type: "READY_PRODUCT", categoryId: CATEGORY })).toBe(
+    expect(catalogHref("/listings", { q: "чашка ручной работы", type: "READY_PRODUCT", category: { id: CATEGORY } })).toBe(
       `/listings?categoryId=${CATEGORY}&type=READY_PRODUCT&q=%D1%87%D0%B0%D1%88%D0%BA%D0%B0+%D1%80%D1%83%D1%87%D0%BD%D0%BE%D0%B9+%D1%80%D0%B0%D0%B1%D0%BE%D1%82%D1%8B`,
     )
   })
@@ -116,7 +129,58 @@ describe("catalogHref", () => {
   })
 
   it("makes the address of a link that removes a filter", () => {
-    expect(catalogHref("/gallery", { categoryId: CATEGORY, subcategoryId: undefined })).toBe(`/gallery?categoryId=${CATEGORY}`)
+    expect(catalogHref("/gallery", { category: CERAMICS, subcategory: undefined })).toBe("/gallery/category/ceramics")
+  })
+
+  it("has the category in the path by its slug, and the other filters in the query (ADR 0051)", () => {
+    expect(catalogHref("/listings", { category: CERAMICS, subcategory: TABLEWARE, type: "SERVICE" })).toBe("/listings/category/ceramics/tableware?type=SERVICE")
+    // Masters are listed by a category only.
+    expect(catalogHref("/creators", { category: CERAMICS, subcategory: TABLEWARE, sort: "RATING" })).toBe("/creators/category/ceramics?sort=RATING")
+    expect(catalogPath("/creators", {})).toBe("/creators")
+  })
+
+  it("keeps the id of a category without a page: a hidden one, and one of a list that is not a section", () => {
+    expect(catalogHref("/listings", { category: { id: CATEGORY }, subcategory: TABLEWARE })).toBe(`/listings?categoryId=${CATEGORY}&subcategoryId=${SUBCATEGORY}`)
+    expect(catalogHref("/listings", { category: CERAMICS, subcategory: { id: SUBCATEGORY } })).toBe(`/listings/category/ceramics?subcategoryId=${SUBCATEGORY}`)
+    expect(catalogHref("/cabinet/tenders", { category: CERAMICS })).toBe(`/cabinet/tenders?categoryId=${CATEGORY}`)
+  })
+})
+
+describe("the category of an address", () => {
+  it("is found by its slugs; a slug nobody has and one step too many lead nowhere", () => {
+    expect(categoryOfPath([CERAMICS], ["ceramics"])).toEqual({ category: { id: CATEGORY, slug: "ceramics" } })
+    expect(categoryOfPath([CERAMICS], ["ceramics", "tableware"])).toEqual({
+      category: { id: CATEGORY, slug: "ceramics" },
+      subcategory: { id: SUBCATEGORY, slug: "tableware" },
+    })
+    expect(categoryOfPath([CERAMICS], ["wood"])).toBeNull()
+    expect(categoryOfPath([CERAMICS], ["ceramics", "wood"])).toBeNull()
+    expect(categoryOfPath([CERAMICS], ["ceramics", "tableware", "mugs"])).toBeNull()
+  })
+
+  it("gets its slug from the categories that are offered, and loses it when it is hidden", () => {
+    expect(linkedCategory([CERAMICS], { category: { id: CATEGORY }, subcategory: { id: SUBCATEGORY } })).toEqual({
+      category: { id: CATEGORY, slug: "ceramics" },
+      subcategory: { id: SUBCATEGORY, slug: "tableware" },
+    })
+    expect(linkedCategory([], { category: CERAMICS })).toEqual({ category: { id: CATEGORY } })
+    expect(linkedCategory([CERAMICS], {})).toEqual({})
+  })
+})
+
+describe("continuedHref", () => {
+  it("is the address of the rest of the list with the same filters, and nothing at its end", () => {
+    expect(continuedHref("/listings", { category: CERAMICS, q: "ваза" }, "abc")).toBe("/listings/category/ceramics?q=%D0%B2%D0%B0%D0%B7%D0%B0&cursor=abc")
+    expect(continuedHref("/listings", {}, null)).toBeUndefined()
+  })
+})
+
+describe("withCity", () => {
+  it("changes the city and keeps the rest of the address, every option of a feature too, from the start of the list", () => {
+    expect(withCity("/listings/category/ceramics", "option=a&option=b&cursor=x&cityId=old&cityName=old", { id: CITY, name: "Omsk" })).toBe(
+      `/listings/category/ceramics?option=a&option=b&cityId=${CITY}&cityName=Omsk`,
+    )
+    expect(withCity("/creators", `cityId=${CITY}&cityName=Omsk`, null)).toBe("/creators")
   })
 })
 
@@ -124,7 +188,7 @@ describe("filterCount", () => {
   it("counts the filters of the panel, not the search or the name of the city", () => {
     expect(filterCount({})).toBe(0)
     expect(filterCount({ q: "кружка" })).toBe(0)
-    expect(filterCount({ categoryId: CATEGORY, subcategoryId: SUBCATEGORY })).toBe(2)
+    expect(filterCount({ category: CERAMICS, subcategory: TABLEWARE })).toBe(2)
     expect(filterCount({ type: "SERVICE", cityId: CITY, cityName: "Казань", sort: "RATING", q: "x" })).toBe(3)
   })
 })
@@ -140,8 +204,8 @@ describe("the options of features in the address (ADR 0023)", () => {
   })
 
   it("writes each option as its own parameter, toggles one, and asks the API with them", () => {
-    expect(catalogHref("/listings", { categoryId: CATEGORY, options: [A, B], view: "list" })).toBe(
-      `/listings?categoryId=${CATEGORY}&option=${A}&option=${B}&view=list`,
+    expect(catalogHref("/listings", { category: CERAMICS, options: [A, B], view: "list" })).toBe(
+      `/listings/category/ceramics?option=${A}&option=${B}&view=list`,
     )
     expect(toggleOption({ options: [A] }, B).options).toEqual([A, B])
     expect(toggleOption({ options: [A] }, A).options).toBeUndefined()
@@ -152,7 +216,7 @@ describe("the options of features in the address (ADR 0023)", () => {
 
 describe("the closest listings (ADR 0032)", () => {
   it("are asked with the filters of the list but without the order", () => {
-    const query = { categoryId: CATEGORY, cityId: CITY, q: "кружка", priceMax: 500, sort: "PRICE_ASC" as const }
+    const query = { category: CERAMICS, cityId: CITY, q: "кружка", priceMax: 500, sort: "PRICE_ASC" as const }
 
     expect(closestApiQuery(query)).toEqual({ ...listingsApiQuery(query), sort: undefined })
   })

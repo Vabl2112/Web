@@ -28,6 +28,6 @@ export async function readLanding(client: Pick<typeof api, "GET">, cityId?: stri
     creators: candidates.items.filter((creator) => creator.rating !== undefined),
     stats: stats ? statItemsOf(stats) : [],
     popular: popular?.items,
-    categories: categories?.items.map(({ id, name }) => ({ id, name })),
+    categories: categories?.items.map(({ id, slug, name }) => ({ id, slug, name })),
   }
 }

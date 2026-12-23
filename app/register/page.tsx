@@ -5,7 +5,8 @@ import { RegisterForm } from "@/components/auth/register-form"
 import { returnToOf, withReturnTo } from "@/lib/api/client"
 import { firstOf, type SearchParams } from "@/lib/search-params"
 
-export const metadata: Metadata = { title: "Регистрация — EGG" }
+// Nothing to look for here: a search leads to the pages of the masters instead (ADR 0051).
+export const metadata: Metadata = { title: "Регистрация — EGG", robots: { index: false, follow: true } }
 
 /** What the dark side of the page promises; the first prototype also promised favourites, which the platform does not have. */
 const POINTS = [

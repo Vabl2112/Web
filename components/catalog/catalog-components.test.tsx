@@ -276,16 +276,16 @@ describe("MasonryGrid", () => {
 const categories: Category[] = [{ ...CERAMICS, children: [{ id: "0192f1c6-1111-7000-8000-000000000011", slug: "tableware", name: "Посуда" }], features: [] }]
 
 describe("CategoryChips", () => {
-  it("links every category with its id and marks the chosen one", () => {
-    const html = renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={{ categoryId: CERAMICS.id }} />)
+  it("links every category by its slug and marks the chosen one", () => {
+    const html = renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={{ category: CERAMICS }} />)
 
-    expect(html).toContain(`href="/gallery?categoryId=${CERAMICS.id}"`)
+    expect(html).toContain(`href="/gallery/category/ceramics"`)
     expect(html).toContain('href="/gallery"')
     expect(html.match(/aria-current="true"/g)).toHaveLength(1)
   })
 
   it("offers the subcategories of the chosen category only when asked to", () => {
-    const query = { categoryId: CERAMICS.id }
+    const query = { category: CERAMICS }
 
     expect(renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={query} />)).not.toContain("Посуда")
     expect(renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={query} withSubcategories />)).toContain("Посуда")
@@ -297,14 +297,14 @@ describe("a category of the address that is not offered any more", () => {
   const hidden = "0192f1c6-1111-7000-8000-0000000000ff"
 
   it("is the chosen one instead of 'all'", () => {
-    const html = renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={{ categoryId: hidden }} withSubcategories />)
+    const html = renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={{ category: { id: hidden } }} withSubcategories />)
 
     expect(html.match(/aria-current="true"[^>]*>[^<]*/g)).toEqual([expect.stringContaining("Категория из ссылки")])
   })
 
   it("is nowhere while another one, or none, is chosen", () => {
     expect(renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={{}} />)).not.toContain("Категория из ссылки")
-    expect(renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={{ categoryId: CERAMICS.id }} />)).not.toContain(
+    expect(renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={{ category: CERAMICS }} />)).not.toContain(
       "Категория из ссылки",
     )
   })
@@ -335,11 +335,12 @@ describe("TypeTabs", () => {
 
 describe("SearchForm", () => {
   it("is a plain GET form that keeps the other filters in hidden fields", () => {
-    const html = renderToStaticMarkup(<SearchForm action="/listings" query={{ categoryId: CERAMICS.id, type: "SERVICE", q: "кружка" }} placeholder="Поиск" />)
+    const html = renderToStaticMarkup(<SearchForm section="/listings" query={{ category: CERAMICS, type: "SERVICE", q: "кружка" }} placeholder="Поиск" />)
 
-    expect(html).toContain('action="/listings"')
+    // The category has a page of its own: the form goes there, and only the other filters are hidden fields.
+    expect(html).toContain('action="/listings/category/ceramics"')
     expect(html).toContain('method="get"')
-    expect(html).toContain(`name="categoryId" value="${CERAMICS.id}"`)
+    expect(html).not.toContain('name="categoryId"')
     expect(html).toContain('name="type" value="SERVICE"')
     expect(html).toContain('name="q"')
     expect(html).toContain('value="кружка"')

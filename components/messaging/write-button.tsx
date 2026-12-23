@@ -15,7 +15,10 @@ import { useFeatures } from "@/lib/features"
 import { refreshInbox } from "@/lib/messaging-hooks"
 import { cn } from "@/lib/utils"
 
-/** The query that brings a person back to the open form after the login (AC-18); its value is the creator, as a page may list many. */
+/**
+ * The query that brings a person back to the open form after the login (AC-18). A page may have many buttons, so its value names the one
+ * that was pressed: the listing it asks about, or the creator.
+ */
 const WRITE_PARAM = "write"
 
 interface WriteButtonProps {
@@ -47,11 +50,22 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
   const chat = useChat()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  const wantsForm = searchParams.get(WRITE_PARAM) === creatorId
+  const about = listing?.id ?? creatorId
+  // The button of the calculator asks about the creator too, but what was counted is gone after the login: the plain form opens then.
+  const wantsForm = searchParams.get(WRITE_PARAM) === about && prefill === undefined
   const [opened, setOpened] = useState(false)
   const [dismissed, setDismissed] = useState(false)
 
-  if (!messaging || isLoading) return null
+  if (!messaging) return null
+  // Who is signed in is known in a moment: the button keeps its place, so the page does not jump when it appears.
+  if (isLoading) {
+    return (
+      <Button type="button" disabled aria-hidden variant={variant} className={cn("invisible w-fit", prominent && PROMINENT, className)}>
+        {icon}
+        {label}
+      </Button>
+    )
+  }
 
   // A press counts for the statistics of the master (ADR 0032), whether or not a message follows.
   const counted = () => (listing ? reportWrite("LISTING", listing.id) : reportWrite("CREATOR", creatorId))
@@ -59,7 +73,7 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
   if (account === null) {
     // The other filters of the page stay, so the person comes back to the same list.
     const back = new URLSearchParams(searchParams.toString())
-    back.set(WRITE_PARAM, creatorId)
+    back.set(WRITE_PARAM, about)
     return (
       <Button asChild variant={variant} className={cn("w-fit", prominent && PROMINENT, className)}>
         <Link href={`/login?returnTo=${encodeURIComponent(`${pathname}?${back.toString()}`)}`} onClick={counted}>
