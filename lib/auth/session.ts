@@ -10,7 +10,8 @@ import type { components } from "@/lib/api/schema"
 
 export type Account = components["schemas"]["Account"]
 
-const SESSION_KEY = "session"
+/** The key of the read of the session; the layout says under it that nobody is signed in (`KnownAtStart`). */
+export const SESSION_KEY = "session"
 
 /**
  * What was read for everybody and says nothing about a person: the features of the backend, the categories, the cities found by a text.
@@ -41,10 +42,12 @@ export async function loadSession(): Promise<Account | null> {
 
 /** The state of the session for the header and the pages: who is signed in (if anybody) and what they may open. */
 export function useSession() {
-  const { data, isLoading, mutate } = useRead<Account | null>(SESSION_KEY, loadSession, {
+  const { data, isLoading: reading, mutate } = useRead<Account | null>(SESSION_KEY, loadSession, {
     shouldRetryOnError: false,
     revalidateOnFocus: true,
   })
+  // SWR calls the first read of the browser loading even when the server has already said that nobody is signed in.
+  const isLoading = reading && data === undefined
   const account = data ?? null
   const signOut = useCallback(async () => {
     await api.POST("/v1/auth/logout")

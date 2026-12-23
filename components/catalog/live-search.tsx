@@ -37,5 +37,5 @@ export function LiveSearch({ basePath, query, placeholder }: LiveSearchProps) {
     return () => clearTimeout(timer.current)
   }, [])
 
-  return <SearchForm action={basePath} query={query} placeholder={placeholder} field={field} onTextChange={change} />
+  return <SearchForm section={basePath} query={query} placeholder={placeholder} field={field} onTextChange={change} />
 }

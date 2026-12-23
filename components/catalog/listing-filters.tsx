@@ -3,7 +3,7 @@ import Link from "next/link"
 import { Check, ChevronDown, ChevronRight, X } from "lucide-react"
 import { CityFilter } from "@/components/catalog/city-filter"
 import { PriceFilter } from "@/components/catalog/price-filter"
-import { type CatalogQuery, type Category, type CategoryFeature, LISTING_TYPES, type ListingFacets, catalogHref, toggleOption, withLinkedCategory } from "@/lib/catalog"
+import { type CatalogQuery, type Category, type CategoryFeature, LISTING_TYPES, type ListingFacets, catalogHref, chosenCategory, toggleOption, withLinkedCategory } from "@/lib/catalog"
 import { cn } from "@/lib/utils"
 
 const BASE = "/listings"
@@ -41,7 +41,7 @@ function resetQuery(query: CatalogQuery): CatalogQuery {
 /** How many filters of the panel are set; the search is counted too, since the button "Сбросить" clears it as well. */
 export function listingFilterCount(query: CatalogQuery): number {
   const price = query.priceMin !== undefined || query.priceMax !== undefined ? 1 : undefined
-  const set = [query.type, query.categoryId, query.subcategoryId, query.cityId, query.q, price, query.inStock, query.verified].filter(
+  const set = [query.type, query.category, query.subcategory, query.cityId, query.q, price, query.inStock, query.verified].filter(
     (value) => value !== undefined,
   ).length
   return set + (query.options?.length ?? 0)
@@ -131,11 +131,11 @@ function SubcategoryBranch({ category, query }: { category: Category; query: Cat
   return (
     <ul aria-label={`Подкатегории: ${category.name}`} className="mt-1 ml-4 flex flex-col border-l border-border pl-3">
       {category.children.map((child) => {
-        const active = query.subcategoryId === child.id
+        const active = query.subcategory?.id === child.id
         return (
           <li key={child.id}>
             <Link
-              href={catalogHref(BASE, { ...query, subcategoryId: active ? undefined : child.id })}
+              href={catalogHref(BASE, { ...query, subcategory: active ? undefined : child })}
               aria-current={active ? "true" : undefined}
               className={cn(
                 "flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-sm transition-colors",
@@ -153,11 +153,11 @@ function SubcategoryBranch({ category, query }: { category: Category; query: Cat
 }
 
 function CategoryRow({ category, query }: { category: Category; query: CatalogQuery }) {
-  const active = query.categoryId === category.id
+  const active = query.category?.id === category.id
   return (
     <div>
       <Link
-        href={catalogHref(BASE, { ...query, categoryId: active ? undefined : category.id, subcategoryId: undefined, options: undefined })}
+        href={catalogHref(BASE, { ...query, category: active ? undefined : category, subcategory: undefined, options: undefined })}
         aria-current={active ? "true" : undefined}
         className={cn(
           "flex w-full items-center justify-between gap-2 rounded-xl border px-4 py-3 text-left transition-all",
@@ -174,7 +174,7 @@ function CategoryRow({ category, query }: { category: Category; query: CatalogQu
 
 /** The categories as rows; the ones after the first few fold under "Показать ещё", and stay open when the chosen one is among them. */
 function CategoryRows({ categories: offered, query }: { categories: Category[]; query: CatalogQuery }) {
-  const categories = withLinkedCategory(offered, query.categoryId)
+  const categories = withLinkedCategory(offered, query.category)
   const shown = categories.slice(0, VISIBLE_CATEGORIES)
   const rest = categories.slice(VISIBLE_CATEGORIES)
   return (
@@ -183,7 +183,7 @@ function CategoryRows({ categories: offered, query }: { categories: Category[]; 
         <CategoryRow key={category.id} category={category} query={query} />
       ))}
       {rest.length > 0 ? (
-        <details open={rest.some((category) => category.id === query.categoryId)} className="group/more flex flex-col">
+        <details open={rest.some((category) => category.id === query.category?.id)} className="group/more flex flex-col">
           <summary className="flex cursor-pointer list-none items-center gap-1 py-1 text-sm font-medium text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
             <span className="group-open/more:hidden">Показать ещё {rest.length}</span>
             <span className="hidden group-open/more:inline">Свернуть</span>
@@ -235,7 +235,7 @@ interface ListingFiltersProps {
  */
 export function ListingFilters({ categories, query, withCity = false, facets }: ListingFiltersProps) {
   const count = listingFilterCount(query)
-  const category = categories.find((candidate) => candidate.id === query.categoryId)
+  const { category } = chosenCategory(categories, query)
   const features = featuresFor(category, query)
   const counts = new Map((facets?.counts ?? []).map((entry) => [entry.optionId, entry.count]))
   return (
@@ -292,12 +292,11 @@ interface ActiveChip {
 export function activeChipsOf(categories: Category[], query: CatalogQuery): ActiveChip[] {
   const chips: ActiveChip[] = []
   if (query.type) chips.push({ key: "type", label: LISTING_TYPE_FILTER_LABELS[query.type], without: { ...query, type: undefined } })
-  const category = categories.find((candidate) => candidate.id === query.categoryId)
+  const { category, subcategory } = chosenCategory(categories, query)
   if (category) {
-    chips.push({ key: "category", label: category.name, without: { ...query, categoryId: undefined, subcategoryId: undefined, options: undefined } })
+    chips.push({ key: "category", label: category.name, without: { ...query, category: undefined, subcategory: undefined, options: undefined } })
   }
-  const subcategory = category?.children.find((child) => child.id === query.subcategoryId)
-  if (subcategory) chips.push({ key: "subcategory", label: subcategory.name, without: { ...query, subcategoryId: undefined } })
+  if (subcategory) chips.push({ key: "subcategory", label: subcategory.name, without: { ...query, subcategory: undefined } })
   // Each chosen option of a feature, named with its feature ("Часть тела: Рука"); an id the category does not know is not shown.
   for (const feature of category?.features ?? []) {
     for (const option of feature.options.filter((candidate) => query.options?.includes(candidate.id))) {

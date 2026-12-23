@@ -10,6 +10,8 @@ import { experienceText, worksCountText } from "@/lib/format"
 
 interface CreatorProfileHeaderProps {
   creator: CreatorProfile
+  /** The page of the masters of the same category; by default the address that works for a hidden category too. */
+  categoryHref?: string
   /** What goes under the text, in practice the button "Написать". */
   children?: ReactNode
 }
@@ -23,7 +25,11 @@ interface CreatorProfileHeaderProps {
  * instead of below a picture as wide as half of it. From `sm` the picture is large and the text is its column; from `lg` the place and
  * the tags are a third column.
  */
-export function CreatorProfileHeader({ creator, children }: CreatorProfileHeaderProps) {
+export function CreatorProfileHeader({
+  creator,
+  categoryHref = catalogHref("/creators", { category: { id: creator.category.id } }),
+  children,
+}: CreatorProfileHeaderProps) {
   return (
     <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 pb-6 sm:items-start sm:gap-x-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-8">
       {creator.avatar ? (
@@ -48,7 +54,7 @@ export function CreatorProfileHeader({ creator, children }: CreatorProfileHeader
         </div>
         <RatingLine rating={creator.rating} />
         <Link
-          href={catalogHref("/creators", { categoryId: creator.category.id })}
+          href={categoryHref}
           className="mt-1 inline-block text-muted-foreground underline-offset-4 hover:underline"
         >
           {creator.category.name}

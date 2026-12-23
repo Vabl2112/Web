@@ -72,7 +72,9 @@ export function ShowcaseTabs({ tabs }: { tabs: ShowcaseTab[] }) {
       </TabsList>
       <div className="mt-1 h-px w-full bg-border" />
       {tabs.map((tab) => (
-        <TabsContent key={tab.id} value={tab.id} className="mt-6">
+        // Every section is in the HTML, for the search engines and for the search of the browser; a style hides the closed ones.
+        <TabsContent key={tab.id} value={tab.id} forceMount className="mt-6 data-[state=inactive]:hidden">
+          <h2 className="sr-only">{tab.label}</h2>
           {tab.content}
         </TabsContent>
       ))}

@@ -3,8 +3,13 @@ import { LegalArticle } from "@/components/legal-article"
 import { MetrikaSettings } from "@/components/metrika"
 import { SiteFrame } from "@/components/site-frame"
 import { metrikaId } from "@/lib/metrika-server"
+import { pageMetadata } from "@/lib/seo"
 
-export const metadata: Metadata = { title: "Политика обработки персональных данных — EGG" }
+export const metadata: Metadata = pageMetadata({
+  title: "Политика обработки персональных данных",
+  description: "Какие сведения собирает EGG, зачем они нужны, сколько хранятся и как попросить их удалить.",
+  path: "/privacy",
+})
 
 const H2 = "text-xl font-semibold"
 const LIST = "list-disc pl-6 flex flex-col gap-1"

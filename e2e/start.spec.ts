@@ -79,7 +79,7 @@ test("on a phone the first screen of the landing has the search of masters, the 
     expect(box, "on the first screen").not.toBeNull()
     expect(box!.y + box!.height, "on the first screen").toBeLessThanOrEqual(812)
   }
-  await expect(categories.getByRole("link").first()).toHaveAttribute("href", /^\/creators\?categoryId=/)
+  await expect(categories.getByRole("link").first()).toHaveAttribute("href", /^\/creators\/category\/[a-z0-9-]+$/)
   await expect(works.getByRole("link").first()).toHaveAttribute("href", /^\/creators\/[0-9a-f-]{36}$/)
   expect(await page.evaluate(() => document.documentElement.scrollWidth), "nothing is wider than the phone").toBeLessThanOrEqual(375)
 

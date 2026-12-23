@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/client"
 import { type Page, unwrap } from "@/lib/api/hooks"
 import { initialsOf } from "@/lib/auth/initials"
-import type { CatalogQuery, GalleryItem, PortfolioItem } from "@/lib/catalog"
+import { type CatalogQuery, type GalleryItem, type PortfolioItem, continuedHref, galleryApiQuery } from "@/lib/catalog"
 import { useMore } from "@/lib/use-more"
 
 /** Who made a work of the gallery and the way to the showcase, under the work on the whole screen. */
@@ -42,14 +42,15 @@ function GalleryAuthorRow({ item }: { item: GalleryItem }) {
  * link to that showcase for a new tab (AC-04, ADR 0035).
  */
 export function GalleryList({ initial, query }: { initial: Page<GalleryItem>; query: CatalogQuery }) {
-  const { items, hasMore, loading, failure, loadMore } = useMore(initial, (cursor) =>
-    unwrap(api.GET("/v1/gallery", { params: { query: { categoryId: query.categoryId, subcategoryId: query.subcategoryId, cursor } } })),
+  const { items, cursor, hasMore, loading, failure, loadMore } = useMore(initial, (cursor) =>
+    unwrap(api.GET("/v1/gallery", { params: { query: { ...galleryApiQuery(query), cursor } } })),
   )
   const [open, setOpen] = useState<number | null>(null)
   if (items.length === 0) return <EmptyState>В этой категории пока нет работ.</EmptyState>
   return (
     <div className="flex flex-col gap-6">
       <MasonryGrid
+        first
         tiles={items.map((item) => ({
           id: item.id,
           image: item.image,
@@ -59,7 +60,7 @@ export function GalleryList({ initial, query }: { initial: Page<GalleryItem>; qu
         }))}
         onOpen={setOpen}
       />
-      <MoreButton hasMore={hasMore} loading={loading} failure={failure} onMore={loadMore} />
+      <MoreButton hasMore={hasMore} loading={loading} failure={failure} href={continuedHref("/gallery", query, cursor)} onMore={loadMore} />
       <ImageViewer
         items={items.map((item) => ({ id: item.id, image: item.image, title: item.title, details: <GalleryAuthorRow item={item} /> }))}
         index={open}
@@ -82,7 +83,7 @@ export function PortfolioList({ initial, creatorId }: { initial: Page<PortfolioI
   const [open, setOpen] = useState<number | null>(null)
   return (
     <div className="flex flex-col gap-6">
-      <MasonryGrid tiles={items.map((item) => ({ id: item.id, image: item.image, title: item.title }))} onOpen={setOpen} />
+      <MasonryGrid first tiles={items.map((item) => ({ id: item.id, image: item.image, title: item.title }))} onOpen={setOpen} />
       <MoreButton hasMore={hasMore} loading={loading} failure={failure} onMore={loadMore} />
       <ImageViewer
         items={items.map((item) => ({ id: item.id, image: item.image, title: item.title }))}

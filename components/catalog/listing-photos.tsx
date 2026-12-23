@@ -18,7 +18,7 @@ export function ListingPhotos({ photos, title }: { photos: ImageRef[]; title: st
   return (
     <div className="flex flex-col gap-3">
       <button type="button" className={FRAME} aria-label={`Открыть фото «${title}» на весь экран`} onClick={() => setOpen(0)}>
-        <EggImage image={first} alt={title} sizes="(min-width: 1024px) 50vw, 100vw" className="h-auto w-full" />
+        <EggImage image={first} alt={title} sizes="(min-width: 1024px) 50vw, 100vw" priority className="h-auto w-full" />
       </button>
       {others.length > 0 ? (
         <ul className="grid grid-cols-2 gap-3">

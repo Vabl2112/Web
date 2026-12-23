@@ -75,7 +75,8 @@ test("a person leaves feedback after the creator has answered, the stars show on
   await adminPage.getByRole("menuitem", { name: "Отметить как проверенного" }).click()
   await expect(adminPage.getByText("Проверен", { exact: true }).first()).toBeVisible()
   await guest.reload()
-  await expect(guest.getByText("Проверен")).toBeVisible()
+  // The cards of the closed section «Услуги и товары» are in the HTML too and have the same mark.
+  await expect(guest.getByText("Проверен").filter({ visible: true })).toBeVisible()
 
   // The author deletes the feedback, and the stars go with it.
   await page.getByRole("button", { name: "Удалить мой отзыв" }).click()

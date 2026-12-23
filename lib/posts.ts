@@ -61,9 +61,17 @@ export function postMessagePrefill(text: string | undefined): string {
 
 export const subscribersText = (count: number) => `${count} ${pluralRu(count, ["подписчик", "подписчика", "подписчиков"])}`
 
+/** One time zone for the days on the public pages: the server and the browser both write them and have to write the same day. */
+export const SITE_TIME_ZONE = "Europe/Moscow"
+
 /** The date of a post for a person: "4 декабря" this year, "4 декабря 2025 г." before. */
 export function postDateText(iso: string, now: Date = new Date()): string {
   const date = new Date(iso)
-  const sameYear = date.getFullYear() === now.getFullYear()
-  return date.toLocaleDateString("ru-RU", { day: "numeric", month: "long", ...(sameYear ? {} : { year: "numeric" }) })
+  const yearOf = (day: Date) => day.toLocaleDateString("ru-RU", { year: "numeric", timeZone: SITE_TIME_ZONE })
+  return date.toLocaleDateString("ru-RU", {
+    day: "numeric",
+    month: "long",
+    ...(yearOf(date) === yearOf(now) ? {} : { year: "numeric" }),
+    timeZone: SITE_TIME_ZONE,
+  })
 }

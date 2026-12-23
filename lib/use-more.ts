@@ -29,5 +29,5 @@ export function useMore<T>(initial: Page<T>, loadPage: (cursor: string) => Promi
     }
   }, [cursor, loading, loadPage])
 
-  return { items, hasMore: cursor !== null, loading, failure, loadMore }
+  return { items, cursor, hasMore: cursor !== null, loading, failure, loadMore }
 }

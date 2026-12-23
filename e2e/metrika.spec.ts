@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test"
 import { METRIKA_CHOICE_KEY, METRIKA_OPTIONS, METRIKA_SCRIPT } from "../lib/metrika"
+import { holdCode } from "./support/early"
 import { BASE_URL } from "./support/world"
 
 /** The counter the web client was started with (`EGG_METRIKA_ID`); the workflow E2E of the backend starts it with this one. */
@@ -49,6 +50,30 @@ test.describe("Yandex Metrika", () => {
     await expect(page.getByRole("region", { name: "Яндекс Метрика" })).toHaveCount(0)
     expect(asked).toEqual([])
     expect(await calls(page)).toBeNull()
+    await context.close()
+  })
+
+  test("[AC-69] the banner comes with the page, keeps a choice made before the code arrives, and does not flash for who has chosen", async ({ browser }) => {
+    const { context, page, asked } = await visitor(browser)
+    const arrive = await holdCode(page)
+    await page.goto("/creators", { waitUntil: "commit" })
+    const banner = page.getByRole("region", { name: "Яндекс Метрика" })
+    await banner.getByRole("button", { name: "Отказаться" }).click()
+    await expect(banner).toBeHidden()
+    expect(await choiceOf(page)).toBe("denied")
+    arrive()
+    await page.waitForLoadState("networkidle")
+    await expect(banner).toHaveCount(0)
+
+    // The next page has the banner in its HTML and hides it before the code comes.
+    const arriveAgain = await holdCode(page)
+    await page.goto("/listings", { waitUntil: "commit" })
+    await expect(page.getByRole("heading", { name: "Услуги и товары", level: 1 })).toBeVisible()
+    await expect(page.locator("[data-metrika-early]")).toBeAttached()
+    await expect(banner).toBeHidden()
+    arriveAgain()
+    await expect(banner).toHaveCount(0)
+    expect(asked).toEqual([])
     await context.close()
   })
 

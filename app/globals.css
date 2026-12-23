@@ -141,3 +141,15 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* The banner of the consent that came with the page (ADR 0051): hidden before the first paint when this browser has chosen already. */
+[data-metrika-chosen] [data-metrika-early] {
+  display: none;
+}
+
+/* Without scripts nothing can be chosen and the counter cannot run either: there is nothing to ask. */
+@media (scripting: none) {
+  [data-metrika-early] {
+    display: none;
+  }
+}

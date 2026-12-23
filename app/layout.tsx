@@ -1,39 +1,50 @@
 import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
+import { cookies } from 'next/headers'
 import { ApiNotices } from '@/components/api-notices'
 import { BetaFeedback } from '@/components/beta-feedback'
 import { ChatProvider } from '@/components/messaging/chat-provider'
 import { Metrika } from '@/components/metrika'
 import { ThemeProvider } from '@/components/theme-provider'
 import { ViewTracker } from '@/components/views/view-tracker'
+import { KnownAtStart } from '@/components/known-at-start'
+import { serverApi } from '@/lib/api/server'
 import { metrikaId } from '@/lib/metrika-server'
-import { OPEN_GRAPH } from '@/lib/site'
+import { OPEN_GRAPH, siteOrigin } from '@/lib/site'
+import { SESSION_MARKER_COOKIE } from '@/proxy'
 import './globals.css'
 
-const geist = Geist({ subsets: ["latin"] });
-const geistMono = Geist_Mono({ subsets: ["latin"] });
+// The site is in Russian: the Cyrillic part of the font loads with the page, not after the first text has been drawn without it.
+const geist = Geist({ subsets: ["latin", "cyrillic"] });
+// Only a few pages of the cabinet write in it, so it loads where it is used.
+const geistMono = Geist_Mono({ subsets: ["latin"], preload: false });
 
-export const metadata: Metadata = {
-  title: 'EGG — витрины творческих людей',
-  description: 'Находите мастеров, смотрите их работы и договаривайтесь напрямую.',
-  openGraph: { ...OPEN_GRAPH, type: 'website' },
-  icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    // The addresses in the head of every page (`canonical`, the picture of the preview) are absolute, under the address of the visitor.
+    metadataBase: new URL(await siteOrigin()),
+    title: 'EGG — витрины творческих людей',
+    description: 'Находите мастеров, смотрите их работы и договаривайтесь напрямую.',
+    openGraph: { ...OPEN_GRAPH, type: 'website' },
+    twitter: { card: 'summary_large_image' },
+    icons: {
+      icon: [
+        {
+          url: '/icon-light-32x32.png',
+          media: '(prefers-color-scheme: light)',
+        },
+        {
+          url: '/icon-dark-32x32.png',
+          media: '(prefers-color-scheme: dark)',
+        },
+        {
+          url: '/icon.svg',
+          type: 'image/svg+xml',
+        },
+      ],
+      apple: '/apple-icon.png',
+    },
+  }
 }
 
 /** Web analytics belong to the demo on Vercel only (OD-24): the build for the VM never loads the package. */
@@ -41,6 +52,15 @@ async function analytics() {
   if (process.env.VERCEL !== '1') return null
   const { Analytics } = await import('@vercel/analytics/next')
   return <Analytics />
+}
+
+/**
+ * What the server knows before the browser asks: the features of the backend, and that nobody is signed in when the browser has no marker
+ * of a session. With them the first HTML already has the buttons of the page. A failure only leaves the browser to ask itself.
+ */
+async function knownAtStart() {
+  const [answer, jar] = await Promise.all([serverApi.GET('/v1/meta/client-versions').catch(() => undefined), cookies()])
+  return { versions: answer?.data, guest: !jar.get(SESSION_MARKER_COOKIE)?.value }
 }
 
 export default async function RootLayout({
@@ -53,11 +73,13 @@ export default async function RootLayout({
     <html lang="ru" className={`${geist.className} ${geistMono.className}`} suppressHydrationWarning>
       <body className="font-sans antialiased">
         <ThemeProvider>
-          <ChatProvider>{children}</ChatProvider>
-          <ApiNotices />
-          <BetaFeedback />
-          <ViewTracker />
-          <Metrika id={await metrikaId()} />
+          <KnownAtStart {...await knownAtStart()}>
+            <ChatProvider>{children}</ChatProvider>
+            <ApiNotices />
+            <BetaFeedback />
+            <ViewTracker />
+            <Metrika id={await metrikaId()} />
+          </KnownAtStart>
         </ThemeProvider>
         {await analytics()}
       </body>

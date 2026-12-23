@@ -47,6 +47,21 @@ export function parseChoice(raw: string | null): MetrikaChoice | null {
   }
 }
 
+/** The attributes the early banner and its script know each other by; `app/globals.css` hides the banner with them. */
+export const EARLY_BANNER = "data-metrika-early"
+export const CHOSEN = "data-metrika-chosen"
+export const CHOICE = "data-metrika-choice"
+
+/**
+ * The script before the banner that the server draws (ADR 0051): it hides the banner before the first paint when this browser has chosen
+ * already, and keeps a choice pressed before the code of the page has come. It reads and writes the same record as `parseChoice` and
+ * `choiceRecord`; nothing of the counter is loaded here.
+ */
+export function earlyScript(): string {
+  const [key, version] = [METRIKA_CHOICE_KEY, METRIKA_CONSENT_VERSION].map((value) => JSON.stringify(value))
+  return `(function(){var k=${key},v=${version},r=document.documentElement;function hide(){r.setAttribute("${CHOSEN}","")}try{var c=JSON.parse(localStorage.getItem(k));if(c&&c.version===v&&(c.choice==="granted"||c.choice==="denied"))hide()}catch(e){}document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[${EARLY_BANNER}] [${CHOICE}]");if(!b)return;try{localStorage.setItem(k,JSON.stringify({choice:b.getAttribute("${CHOICE}"),version:v,at:new Date().toISOString().slice(0,10)}));hide()}catch(e){}})})()`
+}
+
 /** The work of the staff, and the pages whose address may carry a token from a letter. */
 const NOT_COUNTED = ["/admin", "/reset-password", "/verify-email", "/unsubscribe"]
 

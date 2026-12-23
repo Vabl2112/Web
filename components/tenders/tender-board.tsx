@@ -17,7 +17,7 @@ import { type CatalogQuery, filterCount } from "@/lib/catalog"
 import { useTenderList } from "@/lib/tenders-hooks"
 import { TENDERS_PATH, TENDER_LIST_TABS, TENDER_VIEW_TABS, type TenderListState, type TenderView, parseTenderView, tendersHref } from "@/lib/tenders"
 
-type BoardFilter = Pick<CatalogQuery, "categoryId" | "cityId" | "cityName">
+type BoardFilter = Pick<CatalogQuery, "category" | "cityId" | "cityName">
 
 const NEW_PATH = `${TENDERS_PATH}/new`
 
@@ -60,7 +60,7 @@ function TenderPages({ view, state, filter }: { view: TenderView; state: TenderL
   }
   if (error && items.length === 0) return <FormAlert message={errorTextOf(error)} />
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
-  if (items.length === 0) return <Empty view={view} state={state} filtered={Boolean(filter.categoryId ?? filter.cityId)} />
+  if (items.length === 0) return <Empty view={view} state={state} filtered={Boolean(filter.category ?? filter.cityId)} />
   return (
     <div className="flex flex-col gap-6">
       <ul className="flex flex-col gap-4">

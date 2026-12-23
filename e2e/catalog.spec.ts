@@ -289,7 +289,7 @@ test.describe("the public catalog", () => {
       await expect(sheet).toBeFocused()
 
       await sheet.getByRole("link", { name: "Тату", exact: true }).click()
-      await expect(page).toHaveURL(/categoryId=/)
+      await expect(page).toHaveURL(/\/category\//)
       await expect(sheet).toBeHidden()
       await expect(page.getByRole("button", { name: /Фильтры/ })).toContainText("1")
     })

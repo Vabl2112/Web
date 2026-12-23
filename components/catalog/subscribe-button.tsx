@@ -69,7 +69,14 @@ export function SubscribeButton({ creatorId, initialCount, compact = false, init
 
   const number = compact || count === 0 ? null : <span className="text-sm text-muted-foreground">{subscribersText(count)}</span>
   let button = null
-  if (!isLoading && !own) {
+  if (isLoading) {
+    // The same place while the browser asks who is signed in, so the page does not jump.
+    button = (
+      <Button type="button" disabled aria-hidden size={compact ? "sm" : "default"} variant="secondary" className="invisible">
+        Подписаться
+      </Button>
+    )
+  } else if (!own) {
     button =
       account === null ? (
         <Button asChild size={compact ? "sm" : "default"} variant="secondary">

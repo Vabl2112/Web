@@ -18,15 +18,15 @@ const decode = (html: string) => html.replaceAll("&amp;", "&")
 
 describe("ListingFilters", () => {
   it("has the type and the categories as links, a chosen one leading to the address without it", () => {
-    const html = decode(renderToStaticMarkup(<ListingFilters categories={[CERAMICS, JEWELRY]} query={{ type: "SERVICE", categoryId: CERAMICS.id }} />))
+    const html = decode(renderToStaticMarkup(<ListingFilters categories={[CERAMICS, JEWELRY]} query={{ type: "SERVICE", category: CERAMICS }} />))
 
     expect(html).toContain(">Тип<")
     expect(html).toContain("Готовые товары")
-    expect(html).toContain(`href="/listings?categoryId=${CERAMICS.id}&type=READY_PRODUCT"`)
+    expect(html).toContain(`href="/listings/category/ceramics?type=READY_PRODUCT"`)
     // The chosen type and category take themselves off.
-    expect(html).toContain(`href="/listings?categoryId=${CERAMICS.id}"`)
+    expect(html).toContain(`href="/listings/category/ceramics"`)
     expect(html).toContain(`href="/listings?type=SERVICE"`)
-    expect(html).toContain(`href="/listings?categoryId=${JEWELRY.id}&type=SERVICE"`)
+    expect(html).toContain(`href="/listings/category/jewelry?type=SERVICE"`)
     expect(html).toContain("Сбросить фильтры (2)")
     expect(html).not.toContain("CITY")
   })
@@ -46,7 +46,7 @@ describe("ListingFilters", () => {
       name: `Категория ${i + 1}`,
     }))
     const folded = renderToStaticMarkup(<ListingFilters categories={many} query={{}} />)
-    const opened = renderToStaticMarkup(<ListingFilters categories={many} query={{ categoryId: many[VISIBLE_CATEGORIES + 1].id }} />)
+    const opened = renderToStaticMarkup(<ListingFilters categories={many} query={{ category: many[VISIBLE_CATEGORIES + 1] }} />)
 
     expect(folded).toContain("Показать ещё 3")
     expect(folded).toMatch(/<details class="group\/more[^"]*">/)
@@ -62,13 +62,13 @@ describe("ListingFilters", () => {
 
 describe("the chips of what is set", () => {
   it("names every filter that is set and leads to the address without it", () => {
-    const query = { type: "MADE_TO_ORDER" as const, categoryId: CERAMICS.id, cityId: CITY, cityName: "Казань", q: "ваза" }
+    const query = { type: "MADE_TO_ORDER" as const, category: CERAMICS, cityId: CITY, cityName: "Казань", q: "ваза" }
 
     expect(activeChipsOf([CERAMICS], query).map((chip) => chip.label)).toEqual(["На заказ", "Керамика", "Казань", "«ваза»"])
     expect(listingFilterCount(query)).toBe(4)
     const html = decode(renderToStaticMarkup(<ActiveFilters categories={[CERAMICS]} query={query} />))
     expect(html).toContain('aria-label="Убрать фильтр: Казань"')
-    expect(html).toContain(`href="/listings?categoryId=${CERAMICS.id}&type=MADE_TO_ORDER&q=`)
+    expect(html).toContain(`href="/listings/category/ceramics?type=MADE_TO_ORDER&q=`)
     expect(html).toContain("Сбросить все")
   })
 
@@ -77,7 +77,7 @@ describe("the chips of what is set", () => {
   })
 
   it("names the subcategory, the price, the stock and the mark, and counts the price as one filter", () => {
-    const query = { categoryId: WITH_CHILDREN.id, subcategoryId: MUGS.id, priceMin: 1000, priceMax: 5000, inStock: true as const, verified: true as const }
+    const query = { category: WITH_CHILDREN, subcategory: MUGS, priceMin: 1000, priceMax: 5000, inStock: true as const, verified: true as const }
 
     // Russian numbers are grouped with a no-break space; the words are compared with plain spaces.
     expect(activeChipsOf([WITH_CHILDREN], query).map((chip) => chip.label.replace(/\s/g, " "))).toEqual([
@@ -96,12 +96,12 @@ describe("the chips of what is set", () => {
 describe("the tree, the price and the extras", () => {
   it("opens the subcategories under the chosen category only, a chosen one taking itself off", () => {
     const closed = decode(renderToStaticMarkup(<ListingFilters categories={[WITH_CHILDREN]} query={{}} />))
-    const open = decode(renderToStaticMarkup(<ListingFilters categories={[WITH_CHILDREN]} query={{ categoryId: WITH_CHILDREN.id, subcategoryId: MUGS.id }} />))
+    const open = decode(renderToStaticMarkup(<ListingFilters categories={[WITH_CHILDREN]} query={{ category: WITH_CHILDREN, subcategory: MUGS }} />))
 
     expect(closed).not.toContain("Посуда")
     expect(open).toContain('aria-label="Подкатегории: Керамика"')
-    expect(open).toContain(`href="/listings?categoryId=${WITH_CHILDREN.id}"`)
-    expect(open).toContain(`href="/listings?categoryId=${WITH_CHILDREN.id}&subcategoryId=${VASES.id}"`)
+    expect(open).toContain(`href="/listings/category/ceramics"`)
+    expect(open).toContain(`href="/listings/category/ceramics/vases"`)
   })
 
   it("asks the price in a form that keeps every other filter, and has the stock and the mark as boxes", () => {
@@ -137,20 +137,20 @@ describe("the features of the chosen category (ADR 0023)", () => {
   it("shows the features with the counts, a chosen option taking itself off and an empty one pale", () => {
     const facets = { counts: [{ optionId: ARM.id, count: 4 }, { optionId: BACK.id, count: 0 }, { optionId: SMALL.id, count: 2 }] }
     const html = decode(
-      renderToStaticMarkup(<ListingFilters categories={[WITH_FEATURES]} query={{ categoryId: CERAMICS.id, options: [ARM.id] }} facets={facets} />),
+      renderToStaticMarkup(<ListingFilters categories={[WITH_FEATURES]} query={{ category: CERAMICS, options: [ARM.id] }} facets={facets} />),
     )
 
     expect(html).toContain("Керамика: характеристики")
     expect(html).toContain("Часть тела")
     expect(html).toMatch(/Рука<span[^>]*>\(4\)<\/span>/)
     // The chosen option leads to the address without it; another one adds itself.
-    expect(html).toContain(`href="/listings?categoryId=${CERAMICS.id}"`)
-    expect(html).toContain(`href="/listings?categoryId=${CERAMICS.id}&option=${ARM.id}&option=${BACK.id}"`)
+    expect(html).toContain(`href="/listings/category/ceramics"`)
+    expect(html).toContain(`href="/listings/category/ceramics?option=${ARM.id}&option=${BACK.id}"`)
     expect(html).toMatch(/opacity-50[^"]*"[^>]*>Спина/)
   })
 
   it("leaves out a feature of another type and has no section without a category", () => {
-    const products = renderToStaticMarkup(<ListingFilters categories={[WITH_FEATURES]} query={{ categoryId: CERAMICS.id, type: "READY_PRODUCT" }} />)
+    const products = renderToStaticMarkup(<ListingFilters categories={[WITH_FEATURES]} query={{ category: CERAMICS, type: "READY_PRODUCT" }} />)
     const none = renderToStaticMarkup(<ListingFilters categories={[WITH_FEATURES]} query={{}} />)
 
     expect(products).toContain("Часть тела")
@@ -159,7 +159,7 @@ describe("the features of the chosen category (ADR 0023)", () => {
   })
 
   it("names a chosen option with its feature in a chip, counts it, and drops the options with the category", () => {
-    const query = { categoryId: CERAMICS.id, options: [ARM.id, SMALL.id] }
+    const query = { category: CERAMICS, options: [ARM.id, SMALL.id] }
     const chips = activeChipsOf([WITH_FEATURES], query)
 
     expect(chips.map((chip) => chip.label)).toEqual(["Керамика", "Часть тела: Рука", "Размер: До 5 см"])

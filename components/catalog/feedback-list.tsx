@@ -8,8 +8,9 @@ import { expectOk } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import type { Feedback } from "@/lib/catalog"
+import { SITE_TIME_ZONE } from "@/lib/posts"
 
-const DATE = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric" })
+const DATE = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: SITE_TIME_ZONE })
 
 interface DeleteFeedbackButtonProps {
   id: string
