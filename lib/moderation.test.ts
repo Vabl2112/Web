@@ -14,6 +14,7 @@ import {
   oldestWaiting,
   parseQueueState,
   pendingRefsOf,
+  postsForReview,
   previewOf,
   queueOf,
   reasonProblem,
@@ -132,6 +133,15 @@ const view = (parts: Partial<AdminCreatorView>): AdminCreatorView => ({
   portfolioItems: [],
   posts: [],
   ...parts,
+})
+
+describe("postsForReview", () => {
+  it("puts the posts changed since the review first and keeps the order otherwise (ADR 0050)", () => {
+    const post = (id: string, changedSinceReview: boolean) => ({ id, changedSinceReview }) as MyPost
+    const posts = [post("new", false), post("newer edit", true), post("middle", false), post("old edit", true)]
+    expect(postsForReview(posts).map(({ id }) => id)).toEqual(["newer edit", "old edit", "new", "middle"])
+    expect(postsForReview([])).toEqual([])
+  })
 })
 
 describe("pendingRefsOf", () => {

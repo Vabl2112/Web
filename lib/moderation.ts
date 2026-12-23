@@ -103,6 +103,11 @@ export function pendingRefsOf(view: AdminCreatorView): ContentRef[] {
   return refs
 }
 
+/** The posts of the card: first those that the creator has changed since the last review, which may be very old, then the newest (ADR 0050). */
+export function postsForReview(posts: AdminCreatorView["posts"]): AdminCreatorView["posts"] {
+  return [...posts.filter((post) => post.changedSinceReview), ...posts.filter((post) => !post.changedSinceReview)]
+}
+
 /**
  * What the moderator decides about the showcase as a whole (ADR 0042): the showcase itself while it waits for its review, then everything
  * new of a published one, then its edited text. Nothing when none of it waits.
