@@ -5,9 +5,9 @@ import Link from "next/link"
 import { ReasonDialog } from "@/components/admin/reason-dialog"
 import { FormAlert } from "@/components/auth/form-alert"
 import { ComplaintButton } from "@/components/complaint-button"
+import { PhotoTiles } from "@/components/photo-tiles"
 import { BidList } from "@/components/tenders/bid-list"
 import { BidPanel } from "@/components/tenders/bid-panel"
-import { TenderPhotos } from "@/components/tenders/tender-photos"
 import { TenderStateBadge, buyerText } from "@/components/tenders/tender-summary"
 import { TendersGate } from "@/components/tenders/tenders-gate"
 import { Button } from "@/components/ui/button"
@@ -133,7 +133,7 @@ function Card({ id }: { id: string }) {
         ))}
       </dl>
       {tender.text ? <p className="max-w-2xl break-words whitespace-pre-wrap">{tender.text}</p> : null}
-      <TenderPhotos photos={tender.photos} title={tender.title} />
+      <PhotoTiles photos={tender.photos} label="Фото к заявке" title={tender.title} sizes="(min-width: 640px) 130px, 33vw" className="max-w-2xl grid-cols-3 sm:grid-cols-5" />
       {tender.mine && tender.state === "OPEN" ? <CloseButton tender={tender} /> : null}
       {tender.mine ? <BidList tender={tender} /> : null}
       {!tender.mine && isCreator ? <BidPanel key={tender.myBid?.id ?? "none"} tender={tender} /> : null}

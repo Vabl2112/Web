@@ -3,22 +3,19 @@
 import { type FormEvent, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { X } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { CityField } from "@/components/cabinet/city-field"
 import { SelectField, TextAreaField } from "@/components/cabinet/fields"
 import { UploadButton } from "@/components/cabinet/upload-button"
-import { EggImage } from "@/components/egg-image"
+import { ChosenPhotos, type PhotoPicker, usePhotoPicker } from "@/components/photo-picker"
 import { TendersGate } from "@/components/tenders/tenders-gate"
 import { Button } from "@/components/ui/button"
 import { unwrap } from "@/lib/api/answers"
 import { api, withReturnTo } from "@/lib/api/client"
-import { errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
 import { useCategories } from "@/lib/cabinet-hooks"
 import type { City } from "@/lib/catalog"
-import { type MediaUpload, imageFileProblem, uploadImage } from "@/lib/media"
 import {
   type FormErrors,
   MAX_TENDER_PHOTOS,
@@ -36,64 +33,17 @@ import { useUnsavedWarning } from "@/lib/unsaved"
 
 const EMPTY: TenderForm = { title: "", text: "", categoryId: "", budget: "", wantedBy: "" }
 
-interface PhotosProps {
-  photos: MediaUpload[]
-  onChange(photos: MediaUpload[]): void
-  busy: boolean
-  onBusy(busy: boolean): void
-}
-
-/** The examples of what is wanted: they are uploaded as they are chosen and shown at once; any of them can be taken away. */
-function Photos({ photos, onChange, busy, onBusy }: PhotosProps) {
-  const [failure, setFailure] = useState<string | null>(null)
-
-  const add = async (files: File[]) => {
-    const fitting = files.slice(0, MAX_TENDER_PHOTOS - photos.length)
-    const problem = fitting.map(imageFileProblem).find((found) => found !== null)
-    if (problem) return setFailure(problem)
-    setFailure(files.length > fitting.length ? `Не больше ${MAX_TENDER_PHOTOS} фото: лишние не добавлены.` : null)
-    onBusy(true)
-    const added = [...photos]
-    try {
-      for (const file of fitting) {
-        added.push(await uploadImage(file))
-        onChange([...added])
-      }
-    } catch (error) {
-      setFailure(errorTextOf(error))
-    } finally {
-      onBusy(false)
-    }
-  }
-
+/** The examples of what is wanted. */
+function Photos({ picker }: { picker: PhotoPicker }) {
   return (
     <div className="flex flex-col gap-2">
       <span className="text-sm leading-none font-medium">Фото-примеры (необязательно)</span>
-      {photos.length > 0 ? (
-        <ul aria-label="Выбранные фото" className="flex flex-wrap gap-2">
-          {photos.map((photo, at) => (
-            <li key={photo.id} className="relative">
-              <EggImage image={photo.image} alt={`Фото ${at + 1}`} sizes="96px" className="size-24 rounded-lg border border-border object-cover" />
-              <Button
-                type="button"
-                variant="secondary"
-                size="icon"
-                className="absolute top-1 right-1 size-7 rounded-full"
-                aria-label={`Убрать фото ${at + 1}`}
-                disabled={busy}
-                onClick={() => onChange(photos.filter(({ id }) => id !== photo.id))}
-              >
-                <X aria-hidden className="size-4" />
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <ChosenPhotos picker={picker} />
       <div>
-        <UploadButton label="Добавить фото" busy={busy} disabled={photos.length >= MAX_TENDER_PHOTOS} onFiles={(files) => void add(files)} />
+        <UploadButton label="Добавить фото" busy={picker.busy} disabled={picker.full} onFiles={(files) => void picker.add(files)} />
       </div>
       <p className="text-sm text-muted-foreground">До {MAX_TENDER_PHOTOS} фото: что понравилось, эскиз, место для вещи.</p>
-      {failure ? <FormAlert message={failure} /> : null}
+      {picker.failure ? <FormAlert message={picker.failure} /> : null}
     </div>
   )
 }
@@ -103,13 +53,12 @@ function NewTenderForm() {
   const categories = useCategories()
   const [form, setForm] = useState(EMPTY)
   const [city, setCity] = useState<City | null>(null)
-  const [photos, setPhotos] = useState<MediaUpload[]>([])
+  const picker = usePhotoPicker(MAX_TENDER_PHOTOS)
   const [errors, setErrors] = useState<FormErrors<TenderForm>>({})
   const [failure, setFailure] = useState<string | null>(null)
-  const [uploading, setUploading] = useState(false)
   const [busy, setBusy] = useState(false)
   const [published, setPublished] = useState(false)
-  useUnsavedWarning(!published && (photos.length > 0 || city !== null || Object.values(form).some((value) => value !== "")))
+  useUnsavedWarning(!published && (picker.photos.length > 0 || city !== null || Object.values(form).some((value) => value !== "")))
 
   const change = (key: keyof TenderForm) => (event: { target: { value: string } }) => {
     setForm((current) => ({ ...current, [key]: event.target.value }))
@@ -121,7 +70,7 @@ function NewTenderForm() {
     const checked = checkTender(
       form,
       city?.id,
-      photos.map((photo) => photo.id),
+      picker.photos.map((photo) => photo.id),
     )
     if ("errors" in checked) {
       setErrors(checked.errors)
@@ -170,11 +119,11 @@ function NewTenderForm() {
         <TextField label="Бюджет до, ₽ (необязательно)" inputMode="decimal" value={form.budget} onChange={change("budget")} error={errors.budget} />
         <TextField label="Желаемая дата (необязательно)" type="date" min={todayText()} value={form.wantedBy} onChange={change("wantedBy")} error={errors.wantedBy} />
       </div>
-      <Photos photos={photos} onChange={setPhotos} busy={uploading} onBusy={setUploading} />
+      <Photos picker={picker} />
       <p className="rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">
         Заявку сразу увидят мастера с опубликованной витриной. Изменить её нельзя, но можно закрыть и разместить новую. Она открыта 30 дней.
       </p>
-      <Button type="submit" className="w-fit" disabled={busy || uploading}>
+      <Button type="submit" className="w-fit" disabled={busy || picker.busy}>
         {busy ? "Размещаем…" : "Разместить заявку"}
       </Button>
     </form>

@@ -12,6 +12,7 @@ import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session"
 import { useFeatures } from "@/lib/features"
+import type { MessageContent } from "@/lib/messaging"
 import { refreshInbox } from "@/lib/messaging-hooks"
 import { cn } from "@/lib/utils"
 
@@ -91,10 +92,8 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
     setDismissed(true)
   }
 
-  const send = async (text: string, clientMessageId: string) => {
-    const conversation = await unwrap(
-      api.POST("/v1/conversations", { body: { creatorId, ...(listing ? { listingId: listing.id } : {}), text, clientMessageId } }),
-    )
+  const send = async (content: MessageContent) => {
+    const conversation = await unwrap(api.POST("/v1/conversations", { body: { creatorId, ...(listing ? { listingId: listing.id } : {}), ...content } }))
     await refreshInbox()
     close()
     chat.open(conversation.id)

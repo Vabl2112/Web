@@ -1,15 +1,19 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { type ClipboardEvent, useRef, useState } from "react"
+import { ImagePlus } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
+import { UploadButton } from "@/components/cabinet/upload-button"
+import { ChosenPhotos, usePhotoPicker } from "@/components/photo-picker"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { errorTextOf } from "@/lib/api/errors"
-import { MAX_MESSAGE_LENGTH, messageTextProblem } from "@/lib/messaging"
+import { pastedImages } from "@/lib/media"
+import { MAX_MESSAGE_LENGTH, MAX_MESSAGE_PHOTOS, type MessageContent, messageContent, messageProblem } from "@/lib/messaging"
 
 interface MessageComposerProps {
-  /** Sends the text with the given `clientMessageId`; throws when the send failed. */
-  onSend(text: string, clientMessageId: string): Promise<void>
+  /** Sends the message; throws when the send failed. */
+  onSend(content: MessageContent): Promise<void>
   placeholder?: string
   submitLabel?: string
   /** The text the box starts with, for a message that is prepared (the summary of the calculator). */
@@ -17,31 +21,47 @@ interface MessageComposerProps {
 }
 
 /**
- * The box to write a message. The `clientMessageId` is made when the person presses send and kept until the send succeeds: a retry after
- * a failure carries the same id, so a message that did arrive is never doubled; a changed text is a new message with a new id.
+ * The box to write a message: words, up to five photos (chosen or pasted, ADR 0052) or both. The `clientMessageId` is made when the person
+ * presses send and kept until the send succeeds: a retry after a failure carries the same id, so a message that did arrive is never
+ * doubled; a changed message is a new one with a new id.
  */
 export function MessageComposer({ onSend, placeholder = "Напишите сообщение", submitLabel = "Отправить", initialText = "" }: MessageComposerProps) {
   const [text, setText] = useState(initialText)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const picker = usePhotoPicker(MAX_MESSAGE_PHOTOS)
   const pendingId = useRef<string | null>(null)
+  const photoIds = picker.photos.map(({ id }) => id)
 
   const send = async () => {
-    if (busy) return
-    const problem = messageTextProblem(text)
+    if (busy || picker.busy) return
+    const problem = messageProblem(text, photoIds.length)
     if (problem) return setFailure(problem)
     pendingId.current ??= crypto.randomUUID()
     setBusy(true)
     setFailure(null)
     try {
-      await onSend(text.trim(), pendingId.current)
+      await onSend(messageContent(text, photoIds, pendingId.current))
       setText("")
+      picker.clear()
       pendingId.current = null
     } catch (error) {
       setFailure(errorTextOf(error))
     } finally {
       setBusy(false)
     }
+  }
+
+  const add = (files: File[]) => {
+    pendingId.current = null
+    void picker.add(files)
+  }
+
+  const paste = (event: ClipboardEvent) => {
+    const files = pastedImages(Array.from(event.clipboardData.files), event.clipboardData.getData("text/plain"))
+    if (files.length === 0) return
+    event.preventDefault()
+    if (!busy) add(files)
   }
 
   return (
@@ -53,6 +73,18 @@ export function MessageComposer({ onSend, placeholder = "Напишите соо
       className="flex flex-col gap-2"
     >
       {failure ? <FormAlert message={failure} /> : null}
+      {picker.failure ? <FormAlert message={picker.failure} /> : null}
+      <ChosenPhotos
+        picker={{
+          ...picker,
+          remove: (id) => {
+            pendingId.current = null
+            picker.remove(id)
+          },
+        }}
+        disabled={busy}
+        className="size-14 sm:size-18"
+      />
       <Textarea
         value={text}
         // Read-only while the message is on its way: what is typed meanwhile would be wiped when the send succeeds.
@@ -65,6 +97,7 @@ export function MessageComposer({ onSend, placeholder = "Напишите соо
           setText(event.target.value)
           pendingId.current = null
         }}
+        onPaste={paste}
         onKeyDown={(event) => {
           if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
             event.preventDefault()
@@ -73,8 +106,13 @@ export function MessageComposer({ onSend, placeholder = "Напишите соо
         }}
       />
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">Ctrl + Enter — отправить</span>
-        <Button type="submit" disabled={busy || text.trim() === ""}>
+        <div className="flex items-center gap-1 text-xs text-muted-foreground">
+          <UploadButton label="Добавить фото" icon={<ImagePlus aria-hidden className="size-5" />} busy={picker.busy} disabled={busy || picker.full} onFiles={add} />
+          {/* A phone has no such keys; what is going on is said there too. */}
+          <span role="status">{picker.busy ? "Загружаем фото…" : ""}</span>
+          {picker.busy ? null : <span className="hidden sm:inline">Ctrl + Enter — отправить</span>}
+        </div>
+        <Button type="submit" disabled={busy || picker.busy || messageProblem(text, photoIds.length) !== null}>
           {busy ? "Отправляем…" : submitLabel}
         </Button>
       </div>
