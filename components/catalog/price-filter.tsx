@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useEffectEvent, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { HiddenFilters } from "@/components/catalog/filters"
 import { Input } from "@/components/ui/input"
@@ -14,6 +14,12 @@ const roublesOf = (text: string): number | undefined => {
   return text.trim() === "" || !Number.isFinite(value) || value < 0 ? undefined : Math.floor(value)
 }
 
+const typedIn = (form: HTMLFormElement | null) => {
+  if (!form) return null
+  const valueOf = (name: string) => roublesOf((form.elements.namedItem(name) as HTMLInputElement).value)
+  return { priceMin: valueOf("priceMin"), priceMax: valueOf("priceMax") }
+}
+
 /**
  * The bounds of the price in roubles, applied the way every other filter is, without a button to press: after a pause in typing, at
  * once on Enter or when the person leaves a field. It is still a plain `GET` form that keeps every other filter and has a submit button
@@ -23,9 +29,28 @@ export function PriceFilter({ basePath, query }: { basePath: string; query: Cata
   const router = useRouter()
   const form = useRef<HTMLFormElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const started = useRef(false)
+
+  const apply = () => {
+    clearTimeout(timer.current)
+    const typed = typedIn(form.current)
+    if (!typed || (typed.priceMin === query.priceMin && typed.priceMax === query.priceMax)) return
+    router.replace(catalogHref(basePath, { ...query, ...typed }), { scroll: false })
+  }
+  const later = () => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(apply, PAUSE_MS)
+  }
+
+  // What was typed before our code arrived came without an event; `apply` leaves the address alone when nothing was.
+  const applyTyped = useEffectEvent(later)
   useEffect(() => () => clearTimeout(timer.current), [])
   // The price left the address another way (its chip, the reset): the fields follow it, unless the person is typing in one.
   useEffect(() => {
+    if (!started.current) {
+      started.current = true
+      return applyTyped()
+    }
     const fields = form.current?.elements
     if (!fields) return
     for (const [name, value] of [["priceMin", query.priceMin], ["priceMax", query.priceMax]] as const) {
@@ -33,20 +58,6 @@ export function PriceFilter({ basePath, query }: { basePath: string; query: Cata
       if (input !== document.activeElement) input.value = value === undefined ? "" : String(value)
     }
   }, [query.priceMin, query.priceMax])
-
-  const apply = () => {
-    clearTimeout(timer.current)
-    const fields = form.current?.elements
-    if (!fields) return
-    const priceMin = roublesOf((fields.namedItem("priceMin") as HTMLInputElement).value)
-    const priceMax = roublesOf((fields.namedItem("priceMax") as HTMLInputElement).value)
-    if (priceMin === query.priceMin && priceMax === query.priceMax) return
-    router.replace(catalogHref(basePath, { ...query, priceMin, priceMax }), { scroll: false })
-  }
-  const later = () => {
-    clearTimeout(timer.current)
-    timer.current = setTimeout(apply, PAUSE_MS)
-  }
 
   return (
     <form

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import type { ReactNode, Ref } from "react"
 import Link from "next/link"
 import { Search } from "lucide-react"
 import { badgeVariants } from "@/components/ui/badge"
@@ -111,6 +111,7 @@ interface SearchFormProps {
   action: string
   query: CatalogQuery
   placeholder: string
+  field?: Ref<HTMLInputElement>
   /** Called with the text on every change: `LiveSearch` uses it to filter as the person types. Without it the form sends `GET` on Enter. */
   onTextChange?: (text: string) => void
 }
@@ -134,12 +135,13 @@ export function HiddenFilters({ query }: { query: CatalogQuery }) {
   )
 }
 
-export function SearchForm({ action, query, placeholder, onTextChange }: SearchFormProps) {
+export function SearchForm({ action, query, placeholder, field, onTextChange }: SearchFormProps) {
   return (
     <form action={action} method="get" role="search" className="relative flex-1 sm:max-w-md">
       <HiddenFilters query={{ ...query, q: undefined }} />
       <Search aria-hidden className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
+        ref={field}
         type="search"
         name="q"
         defaultValue={query.q ?? ""}
