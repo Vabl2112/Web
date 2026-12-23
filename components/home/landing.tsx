@@ -343,14 +343,14 @@ function Invitation() {
   return (
     <section className="py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4">
-        <div className="rounded-3xl bg-foreground px-6 py-16 text-center text-background sm:px-12">
+        <div className="rounded-3xl bg-panel px-6 py-16 text-center text-panel-foreground sm:px-12">
           <h2 className="text-3xl font-bold sm:text-4xl">Присоединяйтесь к EGG</h2>
-          <p className="mx-auto mt-4 max-w-xl text-background/70">
+          <p className="mx-auto mt-4 max-w-xl text-panel-foreground/70">
             Зарегистрируйтесь и откройте для себя мир творчества: находите уникальные работы, договаривайтесь с мастерами об услугах или начните
             показывать свои изделия.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-4">
-            <Button asChild size="lg" variant="secondary" className="gap-2 rounded-full px-8">
+            <Button asChild size="lg" className="gap-2 rounded-full bg-panel-foreground px-8 text-panel hover:bg-panel-foreground/90">
               <Link href="/register">
                 Создать аккаунт
                 <ArrowRight aria-hidden className="size-5" />
@@ -360,7 +360,7 @@ function Invitation() {
               asChild
               size="lg"
               variant="outline"
-              className="rounded-full border-background/20 bg-transparent px-8 text-background hover:bg-background/10 hover:text-background"
+              className="rounded-full border-panel-foreground/20 bg-transparent px-8 text-panel-foreground hover:bg-panel-foreground/10 hover:text-panel-foreground"
             >
               <Link href="/login">Уже есть аккаунт</Link>
             </Button>

@@ -4,6 +4,7 @@ import { ApiNotices } from '@/components/api-notices'
 import { BetaFeedback } from '@/components/beta-feedback'
 import { ChatProvider } from '@/components/messaging/chat-provider'
 import { Metrika } from '@/components/metrika'
+import { ThemeProvider } from '@/components/theme-provider'
 import { ViewTracker } from '@/components/views/view-tracker'
 import { metrikaId } from '@/lib/metrika-server'
 import { OPEN_GRAPH } from '@/lib/site'
@@ -48,13 +49,16 @@ export default async function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <html lang="ru" className={`${geist.className} ${geistMono.className}`}>
+    // The script of the theme changes the class of this element before React sees it (ADR 0049).
+    <html lang="ru" className={`${geist.className} ${geistMono.className}`} suppressHydrationWarning>
       <body className="font-sans antialiased">
-        <ChatProvider>{children}</ChatProvider>
-        <ApiNotices />
-        <BetaFeedback />
-        <ViewTracker />
-        <Metrika id={await metrikaId()} />
+        <ThemeProvider>
+          <ChatProvider>{children}</ChatProvider>
+          <ApiNotices />
+          <BetaFeedback />
+          <ViewTracker />
+          <Metrika id={await metrikaId()} />
+        </ThemeProvider>
         {await analytics()}
       </body>
     </html>

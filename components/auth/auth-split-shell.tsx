@@ -30,24 +30,24 @@ interface AuthSplitShellProps {
 export function AuthSplitShell({ pitch, pitchText, points, title, description, aside, panelSide = "left", children }: AuthSplitShellProps) {
   return (
     <div className="flex min-h-screen bg-background">
-      <div className={cn("relative hidden w-1/2 bg-foreground lg:block", panelSide === "right" && "order-2")}>
-        <div className="absolute inset-0 bg-gradient-to-br from-foreground to-foreground/80" />
+      <div className={cn("relative hidden w-1/2 bg-panel lg:block", panelSide === "right" && "order-2")}>
+        <div className="absolute inset-0 bg-gradient-to-br from-panel to-panel/80" />
         <div className="absolute inset-0 opacity-10">
           <svg aria-hidden className="size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
             <defs>
               <pattern id="auth-grid" width="10" height="10" patternUnits="userSpaceOnUse">
-                <path d="M 10 0 L 0 0 0 10" fill="none" stroke="currentColor" strokeWidth="0.5" className="text-background" />
+                <path d="M 10 0 L 0 0 0 10" fill="none" stroke="currentColor" strokeWidth="0.5" className="text-panel-foreground" />
               </pattern>
             </defs>
             <rect width="100" height="100" fill="url(#auth-grid)" />
           </svg>
         </div>
-        <div className="relative flex h-full flex-col items-center justify-center p-16 text-background">
+        <div className="relative flex h-full flex-col items-center justify-center p-16 text-panel-foreground">
           <div className="mb-8">
             <span className="text-6xl font-bold text-amber-500">EGG</span>
           </div>
           <p className="mb-4 text-center text-3xl font-bold">{pitch}</p>
-          <p className="mb-12 max-w-md text-center text-lg text-background/70">{pitchText}</p>
+          <p className="mb-12 max-w-md text-center text-lg text-panel-foreground/70">{pitchText}</p>
           <ul className="space-y-6">
             {points.map((point) => (
               <li key={point.title} className="flex items-start gap-4">
@@ -56,7 +56,7 @@ export function AuthSplitShell({ pitch, pitchText, points, title, description, a
                 </div>
                 <div>
                   <p className="font-semibold">{point.title}</p>
-                  <p className="text-sm text-background/70">{point.text}</p>
+                  <p className="text-sm text-panel-foreground/70">{point.text}</p>
                 </div>
               </li>
             ))}

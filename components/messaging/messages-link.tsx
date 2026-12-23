@@ -31,7 +31,7 @@ export function MessagesLink() {
     >
       <MessageSquare className="size-5" />
       {unread > 0 ? (
-        <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-white">
+        <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] dark:bg-red-600 font-semibold text-white">
           {badgeText(unread)}
         </span>
       ) : null}

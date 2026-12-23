@@ -64,7 +64,7 @@ function useScrollToNewest(messages: Message[]) {
 
 function Bubble({ message, onNavigate }: { message: Message; onNavigate(): void }) {
   return (
-    <li className={cn("max-w-[80%] rounded-2xl px-4 py-2", message.mine ? "self-end bg-foreground text-background" : "self-start bg-muted")}>
+    <li className={cn("max-w-[80%] rounded-2xl px-4 py-2", message.mine ? "self-end bg-bubble text-bubble-foreground" : "self-start bg-muted")}>
       {message.listing ? (
         <Link href={`/listings/${message.listing.id}`} onClick={onNavigate} className="mb-1 block text-xs underline underline-offset-4">
           О позиции: {message.listing.title}

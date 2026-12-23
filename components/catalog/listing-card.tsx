@@ -65,7 +65,7 @@ function MakerFacts({ listing }: { listing: ListingSummary }) {
     <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
       <RatingCompact rating={listing.creatorRating} />
       {listing.creatorVerified ? (
-        <span className="flex items-center gap-1 text-green-700">
+        <span className="flex items-center gap-1 text-green-700 dark:text-green-400">
           <BadgeCheck aria-hidden className="size-4" />
           Проверен
         </span>
@@ -80,7 +80,7 @@ function Details({ listing }: { listing: ListingSummary }) {
   return (
     <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
       <span>{listing.subcategory ? `${listing.category.name} · ${listing.subcategory.name}` : listing.category.name}</span>
-      {listing.inStock === false ? <span className="text-amber-700">Нет в наличии</span> : null}
+      {listing.inStock === false ? <span className="text-amber-700 dark:text-amber-400">Нет в наличии</span> : null}
       {place ? (
         <span className="flex items-center gap-1">
           <MapPin aria-hidden className="size-3.5" />
