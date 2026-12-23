@@ -35,7 +35,7 @@ function Empty({ role, state }: { role: OrderRole; state: OrderListState }) {
 
 function OrderPages({ role, state }: { role: OrderRole; state: OrderListState }) {
   const { items, error, isLoading, hasMore, loadingMore, loadMore } = useOrderList(role, state)
-  if (error) return <FormAlert message={errorTextOf(error)} />
+  if (error && items.length === 0) return <FormAlert message={errorTextOf(error)} />
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   if (items.length === 0) return <Empty role={role} state={state} />
   return (

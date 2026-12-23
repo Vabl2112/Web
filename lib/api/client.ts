@@ -58,6 +58,11 @@ export function returnToOf(pathname: string, search = ""): string {
   return resolved.origin === THIS_SITE ? `${resolved.pathname}${resolved.search}` : "/"
 }
 
+/** [path] of a page of signing in that passes on where the person was going; the front page is where everybody lands anyway. */
+export function withReturnTo(path: string, returnTo: string): string {
+  return returnTo === "/" ? path : `${path}?returnTo=${encodeURIComponent(returnTo)}`
+}
+
 export interface ClientHooks {
   /** The page needs a session: send the person to the login page. */
   onLogin(returnTo: string): void

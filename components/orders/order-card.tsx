@@ -22,7 +22,8 @@ export function OrderCard({ id }: { id: string }) {
   const { data: order, error } = useOrder(orders ? id : null)
   if (!orders) return <p className="text-sm text-muted-foreground">Заказы пока недоступны.</p>
   if (error?.status === 404 || error?.status === 400) return <FormAlert message="Заказ не найден." />
-  if (error) return <FormAlert message={errorTextOf(error)} />
+  // A reading that failed on the return to the tab leaves the page as it was: a step may be half filled in.
+  if (error && !order) return <FormAlert message={errorTextOf(error)} />
   if (!order) return <p className="text-sm text-muted-foreground">Загружаем…</p>
 
   const waiting = waitingText(order)

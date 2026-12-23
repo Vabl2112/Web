@@ -2,6 +2,8 @@ import type { Metadata } from "next"
 import Link from "next/link"
 import { AuthSplitShell } from "@/components/auth/auth-split-shell"
 import { RegisterForm } from "@/components/auth/register-form"
+import { returnToOf, withReturnTo } from "@/lib/api/client"
+import { firstOf, type SearchParams } from "@/lib/search-params"
 
 export const metadata: Metadata = { title: "Регистрация — EGG" }
 
@@ -12,7 +14,8 @@ const POINTS = [
   { title: "Своя витрина", text: "Покажите свои работы, услуги и товары, когда будете готовы" },
 ]
 
-export default function RegisterPage() {
+export default async function RegisterPage({ searchParams }: { searchParams: SearchParams }) {
+  const returnTo = returnToOf(firstOf((await searchParams).returnTo) ?? "")
   return (
     <AuthSplitShell
       pitch="Присоединяйтесь к нам"
@@ -23,13 +26,13 @@ export default function RegisterPage() {
       aside={
         <>
           Уже есть аккаунт?{" "}
-          <Link href="/login" className="font-medium text-foreground underline-offset-4 hover:underline">
+          <Link href={withReturnTo("/login", returnTo)} className="font-medium text-foreground underline-offset-4 hover:underline">
             Войти
           </Link>
         </>
       }
     >
-      <RegisterForm />
+      <RegisterForm returnTo={returnTo} />
     </AuthSplitShell>
   )
 }

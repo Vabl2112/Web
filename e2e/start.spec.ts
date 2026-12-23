@@ -15,6 +15,19 @@ test("the header has the sections of the prototype", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Услуги и товары", level: 1 })).toBeVisible()
 })
 
+// A person with a keyboard does not go through the whole header on every page.
+test("the first link of a page leads past the header", async ({ page }) => {
+  await page.goto("/creators")
+  const skip = page.getByRole("link", { name: "Перейти к содержанию" })
+  await page.keyboard.press("Tab")
+  await expect(skip).toBeFocused()
+  await expect(skip).toBeInViewport()
+  await page.keyboard.press("Enter")
+  await expect(page.locator("#content")).toBeFocused()
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("banner").locator(":focus")).toHaveCount(0)
+})
+
 // The front page of the first web: a guest gets the landing made of real works and masters.
 test("a guest gets the landing of the first front page", async ({ page }) => {
   await prepareCreator("landing", { publish: true })

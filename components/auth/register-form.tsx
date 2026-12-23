@@ -11,7 +11,7 @@ import { TextField } from "@/components/auth/text-field"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
-import { api } from "@/lib/api/client"
+import { api, withReturnTo } from "@/lib/api/client"
 import { ApiError, errorTextOf, fieldErrorsOf, messageOf } from "@/lib/api/errors"
 import { unwrap } from "@/lib/api/hooks"
 import { type RegisterValues, MIN_PASSWORD_LENGTH, registerSchema } from "@/lib/auth/schemas"
@@ -71,9 +71,10 @@ const FORM_FIELDS = ["email", "name", "password"] as const
 
 /**
  * Register, then sign in with the same data (the API does not sign the person in) and go to the page that asks to confirm the
- * e-mail. If the sign-in fails the account still exists, so the person is told to sign in by hand.
+ * e-mail. If the sign-in fails the account still exists, so the person is told to sign in by hand. `returnTo` goes along to the page
+ * where the person was before (the form of a request, a master to write to).
  */
-export function RegisterForm() {
+export function RegisterForm({ returnTo }: { returnTo: string }) {
   const router = useRouter()
   const { signedIn } = useSession()
   const [failure, setFailure] = useState<string | null>(null)
@@ -101,7 +102,7 @@ export function RegisterForm() {
     }
     try {
       await signedIn(await unwrap(api.POST("/v1/auth/login", { body: { email, password } })))
-      router.replace("/verify-email")
+      router.replace(withReturnTo("/verify-email", returnTo))
     } catch {
       setCreated(true)
     }
@@ -122,7 +123,7 @@ export function RegisterForm() {
       <div className="flex flex-col gap-4">
         <FormAlert tone="info" message="Аккаунт создан, мы отправили письмо со ссылкой для подтверждения почты. Войдите, чтобы продолжить." />
         <Button asChild>
-          <Link href="/login">Войти</Link>
+          <Link href={withReturnTo("/login", returnTo)}>Войти</Link>
         </Button>
       </div>
     )

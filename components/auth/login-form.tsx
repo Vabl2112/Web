@@ -9,7 +9,7 @@ import { useForm } from "react-hook-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { Button } from "@/components/ui/button"
-import { api } from "@/lib/api/client"
+import { api, withReturnTo } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { unwrap } from "@/lib/api/hooks"
 import { type LoginValues, loginSchema } from "@/lib/auth/schemas"
@@ -97,7 +97,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
       </form>
       <p className="text-center text-sm text-muted-foreground">
         Нет аккаунта?{" "}
-        <Link href="/register" className="font-medium text-foreground underline-offset-4 hover:underline">
+        <Link href={withReturnTo("/register", returnTo)} className="font-medium text-foreground underline-offset-4 hover:underline">
           Зарегистрироваться
         </Link>
       </p>

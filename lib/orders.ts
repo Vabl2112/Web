@@ -131,10 +131,21 @@ export interface OrderEvent {
   note?: string
 }
 
-/** What an order is called on its own page and, without a listing, in a list: who started it, or that it comes from the board (ADR 0047). */
+/** What an order is called on its own page: who started it, or that it comes from the board (ADR 0047). */
 export function orderTitleOf(order: Pick<Order, "initiator" | "tenderId">): string {
   if (order.tenderId) return "Заказ по заявке"
   return order.initiator === "BUYER" ? "Запрос заказа" : "Предложение заказа"
+}
+
+/**
+ * What the order is about, for a list: the listing, or the title of the request of the board, which is the first line of the text of such
+ * an order (ADR 0047). [text] is what is left to say below it.
+ */
+export function orderSubjectOf(order: Pick<Order, "initiator" | "tenderId" | "listing" | "text">): { title: string; text: string } {
+  if (order.listing) return { title: order.listing.title, text: order.text }
+  if (!order.tenderId) return { title: orderTitleOf(order), text: order.text }
+  const [title, ...rest] = order.text.split("\n")
+  return { title, text: rest.join("\n").trim() }
 }
 
 /** The history of an order from its moments: made, accepted, ready, and how it ended (by whom, and why). */

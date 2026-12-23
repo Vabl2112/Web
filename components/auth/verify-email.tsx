@@ -6,7 +6,7 @@ import { FormAlert } from "@/components/auth/form-alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { api } from "@/lib/api/client"
+import { api, withReturnTo } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { expectOk } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
@@ -70,9 +70,10 @@ function CodeForm({ onConfirmed }: { onConfirmed(): Promise<unknown> }) {
 /**
  * The page of the link in the confirmation letter. With a token it confirms the address at once (the token is spent once, so the
  * call is made once even when React starts the effect twice). Without a token it is the page after registration: "look in your
- * mail", with the field for the code of the letter (ADR 0027) and a button for another letter.
+ * mail", with the field for the code of the letter (ADR 0027) and a button for another letter; it then leads on to `returnTo`, where the
+ * person was going when they registered.
  */
-export function VerifyEmail({ token }: { token?: string }) {
+export function VerifyEmail({ token, returnTo }: { token?: string; returnTo: string }) {
   const { account, isGuest, refresh } = useSession()
   const [phase, setPhase] = useState<Phase>(token ? { kind: "working" } : { kind: "idle" })
   const [resend, setResend] = useState<Resend>({ kind: "idle" })
@@ -107,11 +108,12 @@ export function VerifyEmail({ token }: { token?: string }) {
   if (phase.kind === "working") return <p className="text-sm text-muted-foreground">Подтверждаем адрес…</p>
 
   if (phase.kind === "done" || (token === undefined && account?.emailVerified)) {
+    const onward = returnTo === "/" ? { href: "/cabinet", label: "Перейти в кабинет" } : { href: returnTo, label: "Продолжить" }
     return (
       <div className="flex flex-col gap-4">
         <FormAlert tone="info" message="Адрес почты подтверждён." />
         <Button asChild>
-          <Link href={isGuest ? "/login" : "/cabinet"}>{isGuest ? "Войти" : "Перейти в кабинет"}</Link>
+          <Link href={isGuest ? withReturnTo("/login", returnTo) : onward.href}>{isGuest ? "Войти" : onward.label}</Link>
         </Button>
       </div>
     )
@@ -123,8 +125,8 @@ export function VerifyEmail({ token }: { token?: string }) {
         <FormAlert message={phase.message} />
       ) : (
         <p className="text-sm text-muted-foreground">
-          Мы отправили письмо с кодом и ссылкой для подтверждения адреса. Введите код или откройте ссылку: они действуют 24 часа. Если письма
-          нет, загляните в «Спам».
+          Мы отправили письмо с кодом и ссылкой для подтверждения адреса{account ? <strong className="font-medium text-foreground"> {account.email}</strong> : null}. Введите код
+          или откройте ссылку: они действуют 24 часа. Если письма нет, загляните в «Спам».
         </p>
       )}
       {account && token === undefined ? <CodeForm onConfirmed={refresh} /> : null}
@@ -138,7 +140,7 @@ export function VerifyEmail({ token }: { token?: string }) {
         </Button>
       ) : (
         <Button asChild variant="outline">
-          <Link href="/login?returnTo=%2Fverify-email">Войти, чтобы отправить письмо ещё раз</Link>
+          <Link href={withReturnTo("/login", withReturnTo("/verify-email", returnTo))}>Войти, чтобы отправить письмо ещё раз</Link>
         </Button>
       )}
     </div>

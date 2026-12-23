@@ -13,6 +13,7 @@ import { initialsOf } from "@/lib/auth/initials"
 import { type Category, type CreatorSummary, type GalleryItem, type ListingSummary, catalogHref } from "@/lib/catalog"
 import { formatAverage, feedbackCountText } from "@/lib/format"
 import { type FrontPageHero, type FrontPageWhy, type ShownFrontPage, shownFrontPage } from "@/lib/front-page"
+import { CONTENT_TARGET } from "@/lib/content"
 import type { ImageRef } from "@/lib/image-srcset"
 import type { StatItem } from "@/lib/stats"
 import { cn } from "@/lib/utils"
@@ -427,7 +428,7 @@ export function Landing(props: LandingProps) {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main>
+      <main {...CONTENT_TARGET} className="scroll-mt-16 outline-none">
         <LandingSections {...props} />
       </main>
       <Footer />
