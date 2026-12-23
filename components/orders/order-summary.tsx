@@ -6,7 +6,7 @@ import { OrderSteps } from "@/components/orders/order-steps"
 import { Badge } from "@/components/ui/badge"
 import { formatPrice } from "@/lib/format"
 import { counterpartName } from "@/lib/messaging"
-import { type Order, type OrderState, STATE_LABELS, formatOrderDate, orderTitleOf, waitingText } from "@/lib/orders"
+import { type Order, type OrderState, STATE_LABELS, formatOrderDate, formatOrderMoment, orderSubjectOf, waitingText } from "@/lib/orders"
 
 const VARIANTS = {
   REQUESTED: "outline",
@@ -42,11 +42,11 @@ interface OrderSummaryProps {
 }
 
 /**
- * An order in a list or in the strip of a chat: who, what, the terms, what it waits for, the rating of the buyer for the master, and the
+ * An order in a list or in the strip of a chat: who, what, the terms, when it was made, what it waits for, the rating of the buyer for the master, and the
  * caller's steps.
  */
 export function OrderSummary({ order, href, onNavigate, compact = false }: OrderSummaryProps) {
-  const title = order.listing?.title ?? orderTitleOf(order)
+  const { title, text } = orderSubjectOf(order)
   const waiting = waitingText(order)
   const terms = orderTermsOf(order)
   return (
@@ -67,7 +67,12 @@ export function OrderSummary({ order, href, onNavigate, compact = false }: Order
         {order.myRole === "BUYER" ? "Мастер" : "Покупатель"}: {counterpartName(order.counterpart)}
         {terms.length > 0 ? ` · ${terms.join(" · ")}` : null}
       </p>
-      {compact ? null : <p className="line-clamp-3 text-sm break-words whitespace-pre-wrap">{order.text}</p>}
+      {compact ? null : <p className="line-clamp-3 text-sm break-words whitespace-pre-wrap">{text}</p>}
+      {compact ? null : (
+        <p className="text-sm text-muted-foreground">
+          Создан <time dateTime={order.createdAt}>{formatOrderMoment(order.createdAt)}</time>
+        </p>
+      )}
       {waiting ? <p className="text-sm">{waiting}</p> : null}
       <BuyerRating order={order} />
       <OrderSteps order={order} />

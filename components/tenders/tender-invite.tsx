@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { withReturnTo } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session"
 import { useFeatures } from "@/lib/features"
 import { TENDERS_PATH } from "@/lib/tenders"
@@ -21,7 +22,7 @@ export function TenderInvite() {
       {/* A guest goes to the login page by its own address: a link to the form is prefetched as a redirect to that page, and Next would
           follow the remembered redirect after the login too. */}
       <Button asChild variant="outline" className="shrink-0">
-        <Link href={account === null ? `/login?returnTo=${encodeURIComponent(form)}` : form}>Разместить заявку</Link>
+        <Link href={account === null ? withReturnTo("/login", form) : form}>Разместить заявку</Link>
       </Button>
     </aside>
   )

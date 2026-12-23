@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { Button } from "@/components/ui/button"
+import { CONTENT_TARGET } from "@/lib/content"
 
 /** The sections a lost visitor is offered, the same as the menu of the header. */
 const SECTIONS = [
@@ -19,7 +20,7 @@ export function NotFoundScreen({ signedIn }: { signedIn: boolean }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <main className="flex flex-1 items-center bg-gradient-to-b from-amber-50/50 to-background dark:from-amber-950/20">
+      <main {...CONTENT_TARGET} className="flex flex-1 scroll-mt-16 items-center bg-gradient-to-b outline-none from-amber-50/50 to-background dark:from-amber-950/20">
         <div className="mx-auto flex max-w-2xl flex-col items-center px-4 py-16 text-center sm:py-24">
           <p aria-hidden className="text-7xl font-bold tracking-tight text-amber-500 sm:text-8xl">
             404

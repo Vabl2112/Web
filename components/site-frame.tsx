@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { useSession } from "@/lib/auth/session"
+import { CONTENT_TARGET } from "@/lib/content"
 
 /** The footer for a page that does not know the session on the server: the links to sign in show once the person is known to be a guest. */
 export function SiteFooter() {
@@ -19,7 +20,9 @@ export function SiteFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <div className="flex-1">{children}</div>
+      <div {...CONTENT_TARGET} className="flex-1 scroll-mt-16 outline-none">
+        {children}
+      </div>
       <SiteFooter />
     </div>
   )

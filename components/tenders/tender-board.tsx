@@ -58,7 +58,7 @@ function TenderPages({ view, state, filter }: { view: TenderView; state: TenderL
   if (error?.code === "PUBLIC_SHOWCASE_REQUIRED") {
     return <Notice text="Заявки покупателей видят мастера с опубликованной витриной. Опубликуйте свою, и сможете откликаться." href="/cabinet" label="К витрине" />
   }
-  if (error) return <FormAlert message={errorTextOf(error)} />
+  if (error && items.length === 0) return <FormAlert message={errorTextOf(error)} />
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   if (items.length === 0) return <Empty view={view} state={state} filtered={Boolean(filter.categoryId ?? filter.cityId)} />
   return (

@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
+import { CONTENT_TARGET } from "@/lib/content"
 import { FEED_PAGE_SIZE, type FeedItem, type FeedPage, REASON_LABELS, feedItemKey, feedKey, isDrawable, sideCreatorsOf } from "@/lib/feed"
 import { useMore } from "@/lib/use-more"
 
@@ -158,7 +159,7 @@ export function FeedScreen() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <main className="flex flex-1 flex-col gap-6 px-4 py-6 sm:py-8">
+      <main {...CONTENT_TARGET} className="flex flex-1 scroll-mt-16 flex-col gap-6 px-4 py-6 outline-none sm:py-8">
         <h1 className="sr-only">Лента</h1>
         <Suspense fallback={<FeedSkeleton />}>
           <FeedBody />

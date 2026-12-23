@@ -13,7 +13,7 @@ import { EggImage } from "@/components/egg-image"
 import { TendersGate } from "@/components/tenders/tenders-gate"
 import { Button } from "@/components/ui/button"
 import { unwrap } from "@/lib/api/answers"
-import { api } from "@/lib/api/client"
+import { api, withReturnTo } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
 import { useCategories } from "@/lib/cabinet-hooks"
@@ -193,9 +193,9 @@ export function NewTender() {
         <h2 className="text-2xl font-semibold">Новая заявка</h2>
         {account && !account.emailVerified ? (
           <div className="flex max-w-xl flex-col items-start gap-3">
-            <FormAlert tone="info" message="Чтобы разместить заявку, сначала подтвердите адрес почты: ссылка в письме, которое мы отправили при регистрации." />
+            <FormAlert tone="info" message="Чтобы разместить заявку, сначала подтвердите адрес почты: код и ссылка в письме, которое мы отправили при регистрации." />
             <Button asChild variant="outline">
-              <Link href="/verify-email">Подтвердить почту</Link>
+              <Link href={withReturnTo("/verify-email", `${TENDERS_PATH}/new`)}>Подтвердить почту</Link>
             </Button>
           </div>
         ) : null}

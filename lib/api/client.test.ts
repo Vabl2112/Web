@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createApiClient, isProtectedPage, reactionTo, returnToOf, type ClientHooks } from "./client"
+import { createApiClient, isProtectedPage, reactionTo, returnToOf, type ClientHooks, withReturnTo } from "./client"
 
 describe("isProtectedPage", () => {
   it("is true for the cabinet, the messages and the administration with everything below them", () => {
@@ -51,6 +51,19 @@ describe("reactionTo", () => {
 
   it("treats a POST to /v1/me as an ordinary call", () => {
     expect(reactionTo(401, { method: "POST", path: "/v1/me" }, "/masters")).toBe("offer-login")
+  })
+})
+
+describe("withReturnTo", () => {
+  it("passes on where the person was going, through one page of signing in after another", () => {
+    expect(withReturnTo("/register", "/creators/1?write=1")).toBe("/register?returnTo=%2Fcreators%2F1%3Fwrite%3D1")
+    const login = withReturnTo("/login", withReturnTo("/verify-email", "/cabinet/tenders/new"))
+    const verify = new URL(login, "http://site").searchParams.get("returnTo")!
+    expect(new URL(verify, "http://site").searchParams.get("returnTo")).toBe("/cabinet/tenders/new")
+  })
+
+  it("adds nothing for the front page", () => {
+    expect(withReturnTo("/register", "/")).toBe("/register")
   })
 })
 

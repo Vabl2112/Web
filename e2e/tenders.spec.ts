@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { solidPng } from "./support/image"
+import { waitForMail } from "./support/mail"
 import { ADMIN, Api, type Creator, type Person, adminApi, boardIsOn, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // ADR 0047 (AC-71..74 in the part of the web client): the board where buyers ask and masters answer with a price.
@@ -174,6 +175,55 @@ test("the board is for masters with a published showcase, and a guest comes to t
   await guest.getByLabel("Пароль").fill(buyer.password)
   await guest.getByRole("button", { name: "Войти" }).click()
   await expect(guest.getByRole("heading", { name: "Новая заявка" })).toBeVisible()
+})
+
+test("a new person who wants to publish a request is back at the form after the registration", async ({ page }) => {
+  const person = newPerson("newcomer")
+  await page.goto("/listings")
+  await page.getByRole("complementary", { name: "Биржа" }).getByRole("link", { name: "Разместить заявку" }).click()
+  await page.getByRole("link", { name: "Зарегистрироваться" }).click()
+  await page.getByLabel("Имя").fill(person.name)
+  await page.getByLabel("Почта").fill(person.email)
+  await page.getByLabel("Пароль").fill(person.password)
+  await page.getByRole("checkbox", { name: /Я принимаю/ }).click()
+  await page.getByRole("checkbox", { name: /18 лет/ }).click()
+  await page.getByRole("button", { name: "Создать аккаунт" }).click()
+
+  // The page names the address, so a mistake in it is seen at once.
+  await expect(page).toHaveURL(/\/verify-email\?returnTo=/)
+  await expect(page.getByRole("main")).toContainText(person.email)
+  const mail = await waitForMail(person.email, /Подтвердите/)
+  await page.getByLabel("Код из письма").fill(/код ([0-9]{6})/.exec(mail.subject)![1]!)
+  await page.getByRole("button", { name: "Подтвердить" }).click()
+  await page.getByRole("link", { name: "Продолжить" }).click()
+  await expect(page.getByRole("heading", { name: "Новая заявка" })).toBeVisible()
+  await expect(page.getByLabel("Что вам нужно")).toBeVisible()
+})
+
+// The page reads the request again when the person comes back to the tab; a failure of that must not throw away a half-written answer.
+test("an answer that is being written survives a reading of the page that failed", async ({ page }) => {
+  const creator = await prepareCreator("writer", { publish: true })
+  const buyer = newPerson("waiting")
+  await registerConfirmed(buyer)
+  const buyerApi = await Api.login(buyer.email, buyer.password)
+  const request = await publish(buyerApi, buyer)
+  await buyerApi.dispose()
+  await signIn(page, creator.person, `/cabinet/tenders/${request.id}`)
+  const text = page.getByLabel("Сообщение покупателю")
+  await text.fill("Обожгу дважды, упакую в коробку.")
+
+  let failed = 0
+  await page.route(`**/v1/tenders/${request.id}`, async (route) => {
+    failed += 1
+    await route.fulfill({ status: 503, contentType: "application/problem+json", body: "{}" })
+  })
+  await expect
+    .poll(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event("focus")))
+      return failed
+    }, { timeout: 15_000 })
+    .toBeGreaterThan(0)
+  await expect(text).toHaveValue("Обожгу дважды, упакую в коробку.")
 })
 
 test("a master complains about a request, and an administrator takes it down with a reason (AC-74)", async ({ page, browser }) => {

@@ -89,6 +89,7 @@ function RemoveButton({ tender }: { tender: Tender }) {
 /** Where the page leads back: the list the person came from; an administrator without a showcase comes from the complaints. */
 function backOf(tender: Tender, isCreator: boolean): { href: string; label: string } {
   if (tender.mine) return { href: tendersHref("MINE"), label: "← Мои заявки" }
+  if (tender.myBid) return { href: tendersHref("ANSWERED"), label: "← Мои отклики" }
   return isCreator ? { href: tendersHref("BOARD"), label: "← Все заявки" } : { href: "/admin/complaints", label: "← Жалобы" }
 }
 
@@ -96,7 +97,8 @@ function Card({ id }: { id: string }) {
   const { account, isCreator, isAdmin } = useSession()
   const { data: tender, error } = useTender(id)
   if (error?.status === 404 || error?.status === 400) return <FormAlert message="Заявка не найдена или уже закрыта." />
-  if (error) return <FormAlert message={errorTextOf(error)} />
+  // A reading that failed on the return to the tab leaves the page as it was: the master may be writing an answer.
+  if (error && !tender) return <FormAlert message={errorTextOf(error)} />
   if (!tender || account === null) return <p className="text-sm text-muted-foreground">Загружаем…</p>
 
   const outcome = outcomeText(tender)

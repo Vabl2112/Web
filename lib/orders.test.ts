@@ -7,6 +7,7 @@ import {
   formatOrderDate,
   historyOf,
   orderTextProblem,
+  orderSubjectOf,
   orderTitleOf,
   parseOrderListState,
   parseOrderRole,
@@ -100,6 +101,13 @@ describe("orders", () => {
     expect(historyOf(chosen).map((event) => event.label)).toEqual(["Покупатель выбрал отклик мастера"])
     expect(orderTitleOf(order)).toBe("Запрос заказа")
     expect(orderTitleOf({ initiator: "CREATOR" })).toBe("Предложение заказа")
+  })
+
+  it("names an order in a list by its listing, by the title of the request of the board, or by who started it", () => {
+    const listing = { id: order.id, title: "Кружка", type: "READY_PRODUCT" as const }
+    expect(orderSubjectOf({ ...order, listing, text: "Две штуки." })).toEqual({ title: "Кружка", text: "Две штуки." })
+    expect(orderSubjectOf({ initiator: "CREATOR", tenderId: order.id, text: "Шесть тарелок\n\nБелые.\nС каймой." })).toEqual({ title: "Шесть тарелок", text: "Белые.\nС каймой." })
+    expect(orderSubjectOf({ initiator: "BUYER", text: "Две чашки." })).toEqual({ title: "Запрос заказа", text: "Две чашки." })
   })
 
   it("says what the order waits for, from the caller's side", () => {
