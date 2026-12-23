@@ -23,5 +23,17 @@ night, and on demand with the branch of this repository to test (Actions, E2E, R
 
 ## Run
 `pnpm e2e` (that is `playwright test`). `E2E_CHANNEL=chrome pnpm e2e` uses the installed Chrome (`msedge` works the same); without
-`E2E_CHANNEL` run `pnpm exec playwright install chromium` once. All 18 specs pass against the real backend (about 1 minute). `E2E_BASE_URL`, `E2E_MAIL_URL`, `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD`
+`E2E_CHANNEL` run `pnpm exec playwright install chromium` once. All specs pass against the real backend (about 5 minutes). `E2E_BASE_URL`, `E2E_MAIL_URL`, `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD`
 change the defaults. The specs make their own people with unique addresses; the administrator is registered on the first run.
+
+### Firefox and Safari
+`E2E_BROWSER=firefox` or `webkit` (the engine of Safari) runs the same specs there; `pnpm exec playwright install firefox webkit` once (about
+180 MB). Firefox needs nothing else and takes about 7 minutes. WebKit sends the session cookie over https only, so it needs one more process
+in front of the stack, `e2e/dev/https-lite.mjs`, which also serves `/media/` from the address of the site as nginx does:
+1. A certificate, never committed: `openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 7 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost"`.
+2. `node e2e/dev/https-lite.mjs --key key.pem --cert cert.pem` listens on `https://localhost:3443`.
+3. The backend with `EGG_WEB_BASE_URL=https://localhost:3443` and `EGG_MEDIA_BASE_URL=https://localhost:3443/media`, the web client built with
+   `EGG_MEDIA_ORIGIN=https://localhost:3443`.
+4. `E2E_BROWSER=webkit E2E_BASE_URL=https://localhost:3443 NODE_EXTRA_CA_CERTS=cert.pem pnpm e2e`.
+
+The WebKit of Playwright on Windows draws every weight of a variable font as the regular one, so headings look thin on its screenshots only.
