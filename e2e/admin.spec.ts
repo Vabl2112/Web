@@ -133,6 +133,15 @@ test.describe("moderation", () => {
 
     await signIn(page, ADMIN, `/admin/moderation/${creator.creatorId}?state=CHANGED`)
     await expect(page.getByText("Текст изменён после проверки")).toBeVisible()
+    // The creator edits the text once more while the card is open: nothing is approved unseen, and the card shows the new text (ADR 0050).
+    await creator.api.ok(
+      creator.api.put("/me/creator-profile", { displayName: mine.displayName, bio: "Пишите мне в другом месте.", categoryId: mine.category.id, tags: [] }),
+    )
+    await page.getByRole("button", { name: "Текст в порядке" }).click()
+    await expect(page.getByText("Пока карточка была открыта, мастер изменил витрину.")).toBeVisible()
+    await expect(page.getByText("Пишите мне в другом месте.")).toBeVisible()
+    const unseen = await creator.api.ok<{ changedSinceReview: boolean }>(creator.api.get("/me/creator-profile"))
+    expect(unseen.changedSinceReview).toBe(true)
     await page.getByRole("button", { name: "Текст в порядке" }).click()
     await expect(page.getByText(`Текст витрины «${creator.displayName}» проверен.`)).toBeVisible()
 

@@ -166,12 +166,19 @@ export async function prepareCreator(prefix: string, options: CreatorOptions = {
   return creator
 }
 
+/** The body of an approval of the showcase as it is now: the revision of the card that the administrator reads (ADR 0050). */
+export async function seenBy(admin: Api, creator: Pick<Creator, "creatorId">): Promise<{ revision: string }> {
+  const { revision } = await admin.ok<{ revision: string }>(admin.get(`/admin/creators/${creator.creatorId}`), 200)
+  return { revision }
+}
+
 /** Sends the showcase to review and approves it, content and all, as the administrator. */
 export async function publishCreator(creator: Creator): Promise<void> {
   await creator.api.ok(creator.api.post("/me/creator-profile/submit"), 200)
   const admin = await adminApi()
-  await admin.ok(admin.post(`/admin/creators/${creator.creatorId}/content/approve`), 204)
-  await admin.ok(admin.post(`/admin/creators/${creator.creatorId}/approve`), 200)
+  // Every approval names the revision of the card it was decided on, and the first one makes a new card.
+  await admin.ok(admin.post(`/admin/creators/${creator.creatorId}/content/approve`, await seenBy(admin, creator)), 204)
+  await admin.ok(admin.post(`/admin/creators/${creator.creatorId}/approve`, await seenBy(admin, creator)), 200)
   await admin.dispose()
 }
 

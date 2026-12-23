@@ -3,7 +3,7 @@ import { EggImage } from "@/components/egg-image"
 import { Badge } from "@/components/ui/badge"
 import { formatAverage } from "@/lib/format"
 import { formatOrderMoment } from "@/lib/orders"
-import { type Tender, type TenderState, TENDERS_PATH, TENDER_STATE_LABELS, bidCountText, outcomeText, tenderTermsOf } from "@/lib/tenders"
+import { type Tender, type TenderState, TENDERS_PATH, TENDER_STATE_LABELS, bidCountText, outcomeText, tenderTermsOf, titleOf } from "@/lib/tenders"
 
 const VARIANTS = {
   OPEN: "outline",
@@ -34,12 +34,12 @@ export function TenderSummary({ tender }: { tender: Tender }) {
           {tender.mine || tender.state !== "OPEN" ? <TenderStateBadge state={tender.state} /> : null}
           <h3 className="min-w-0 font-semibold break-words">
             <Link href={`${TENDERS_PATH}/${tender.id}`} className="underline-offset-4 hover:underline">
-              {tender.title}
+              {titleOf(tender)}
             </Link>
           </h3>
         </div>
         <p className="text-sm text-muted-foreground">{tenderTermsOf(tender).join(" · ")}</p>
-        <p className="line-clamp-3 text-sm break-words whitespace-pre-wrap">{tender.text}</p>
+        {tender.text ? <p className="line-clamp-3 text-sm break-words whitespace-pre-wrap">{tender.text}</p> : null}
         {outcome ? <p className="text-sm font-medium break-words">{outcome}</p> : null}
         <p className="text-sm text-muted-foreground">
           {tender.mine ? null : `${buyerText(tender)} · `}

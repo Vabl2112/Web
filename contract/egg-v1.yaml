@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EGG API
-  version: 0.3.0
+  version: 0.4.0
   description: |
     REST API of the EGG platform, a marketplace of creative people. This file is the source of truth for the backend and the web client.
 
@@ -2558,10 +2558,18 @@ paths:
       summary: Approve a showcase
       description: |
         `PENDING_REVIEW` to `PUBLISHED`; sets `publishedAt` and queues the e-mail to the creator. The owner must be `ACTIVE` (`409 OWNER_NOT_ACTIVE`) and the showcase must carry no suspension reason (`409 SHOWCASE_SUSPENDED`); a showcase in another status answers `409 INVALID_SHOWCASE_STATE`. When rejected content leaves the showcase below the minimum for publication (a name, a category, one listing, three works), the answer is `409 SHOWCASE_MINIMUM_VIOLATION` and nothing changes: reject the showcase with a reason instead.
+
+        `revision` is the one of the preview the administrator decides on (ADR 0050). When the creator has changed the showcase since, the answer is `409 CONTENT_CHANGED` and nothing changes: read the preview again.
       x-egg-auth: admin
       parameters:
         - $ref: '#/components/parameters/EggClient'
         - $ref: '#/components/parameters/CreatorId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApproveCreatorRequest'
       responses:
         '200':
           description: The showcase is published.
@@ -2569,6 +2577,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/MyCreatorProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -2685,7 +2695,7 @@ paths:
       tags: [moderation]
       operationId: setCreatorVerified
       summary: Set or remove the mark "verified" of a showcase
-      description: The mark `verified` is shown on the cards and on the showcase. Only an administrator sets or removes it, in any status; the change is written to the audit log. Repeating the same value is not an error.
+      description: The mark `verified` is shown on the cards and on the showcase. Only an administrator sets it, in any status; it goes when an administrator removes it or when the creator changes the name of the showcase (ADR 0050). Both are written to the audit log. Repeating the same value is not an error.
       x-egg-auth: admin
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -2716,13 +2726,14 @@ paths:
       tags: [moderation]
       operationId: approveCreatorContent
       summary: Approve new content of a published showcase
-      description: Approves the listed pending content (new avatar, photos, works, listings); without a body approves everything that waits.
+      description: |
+        Approves the listed pending content (new avatar, photos, works, listings, posts); without `items` approves everything that waits. `revision` is the one of the preview the administrator decides on (ADR 0050): when the creator has changed the showcase since, the answer is `409 CONTENT_CHANGED` and nothing is approved.
       x-egg-auth: admin
       parameters:
         - $ref: '#/components/parameters/EggClient'
         - $ref: '#/components/parameters/CreatorId'
       requestBody:
-        required: false
+        required: true
         content:
           application/json:
             schema:
@@ -2738,6 +2749,16 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: The creator has changed the showcase after the preview was read.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: The showcase has changed
+                status: 409
+                code: CONTENT_CHANGED
         '422':
           description: Some of the listed content does not wait for approval.
           content:
@@ -6764,7 +6785,7 @@ components:
           format: uuid
         verified:
           type: boolean
-          description: The mark that an administrator sets; the creator cannot change it.
+          description: The mark that an administrator sets. The creator cannot set it, and loses it by changing `displayName` (ADR 0050).
         experienceSinceYear:
           type: integer
           minimum: 1950
@@ -7727,8 +7748,10 @@ components:
     AdminCreatorView:
       type: object
       description: Everything a moderator needs to decide, including content that waits for approval.
-      required: [profile, owner, listings, portfolioItems, posts]
+      required: [profile, owner, listings, portfolioItems, posts, revision]
       properties:
+        revision:
+          $ref: '#/components/schemas/ShowcaseRevision'
         profile:
           $ref: '#/components/schemas/MyCreatorProfile'
         calculator:
@@ -7775,9 +7798,24 @@ components:
       example:
         kind: PORTFOLIO_ITEM
         id: 0192f1c6-4444-7000-8000-000000000004
+    ShowcaseRevision:
+      type: string
+      minLength: 1
+      maxLength: 64
+      description: Stands for everything a preview of a showcase holds; it is another one as soon as the creator changes anything. Opaque.
+      example: 5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456
+    ApproveCreatorRequest:
+      type: object
+      required: [revision]
+      properties:
+        revision:
+          $ref: '#/components/schemas/ShowcaseRevision'
     ApproveContentRequest:
       type: object
+      required: [revision]
       properties:
+        revision:
+          $ref: '#/components/schemas/ShowcaseRevision'
         items:
           type: array
           minItems: 1
@@ -8357,7 +8395,7 @@ components:
     Tender:
       type: object
       description: |
-        A request of a buyer on the board (ADR 0047). Masters see how many answers there are, never their prices or texts.
+        A request of a buyer on the board (ADR 0047). Masters see how many answers there are, never their prices or texts. Of a request that an administrator has removed a master who answered it gets empty `title` and `text` and no photos, city, budget or date (ADR 0050).
       required: [id, state, mine, buyer, title, text, category, currency, photos, bidCount, createdAt]
       properties:
         id:

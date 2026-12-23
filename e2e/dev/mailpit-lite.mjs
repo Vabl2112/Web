@@ -97,7 +97,7 @@ netServer((socket) => {
     }
   })
   socket.on("error", () => {})
-}).listen(1025, () => console.log("smtp on 1025"))
+}).listen(1025, "127.0.0.1", () => console.log("smtp on 1025"))
 
 const json = (response, status, body) => {
   response.writeHead(status, { "content-type": "application/json; charset=utf-8" })
@@ -147,7 +147,7 @@ httpServer((request, response) => {
   }
   response.writeHead(404)
   return response.end()
-}).listen(8025, () => console.log("mail page on http://localhost:8025/ and api on http://localhost:8025/api/v1/"))
+}).listen(8025, "127.0.0.1", () => console.log("mail page on http://localhost:8025/ and api on http://localhost:8025/api/v1/"))
 
 const mediaIndex = process.argv.indexOf("--media")
 if (mediaIndex >= 0) {
@@ -162,5 +162,5 @@ if (mediaIndex >= 0) {
     }
     response.writeHead(200, { "content-type": types[extname(file)] ?? "application/octet-stream", "cache-control": "no-store" })
     return response.end(readFileSync(file))
-  }).listen(8090, () => console.log(`media on http://localhost:8090/media/ from ${mediaDir}`))
+  }).listen(8090, "127.0.0.1", () => console.log(`media on http://localhost:8090/media/ from ${mediaDir}`))
 }

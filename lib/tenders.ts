@@ -59,7 +59,9 @@ export function bidCountText(count: number): string {
 }
 
 /** What the buyer asks for in one line: the category, the city, the budget and the wished date. */
-export function tenderTermsOf(tender: Pick<Tender, "category" | "city" | "budgetMinor" | "currency" | "wantedBy">): string[] {
+export function tenderTermsOf(tender: Pick<Tender, "title" | "category" | "city" | "budgetMinor" | "currency" | "wantedBy">): string[] {
+  // Without its title it is a request taken down, and its terms are gone with it: "any city" would be untrue.
+  if (!tender.title) return [tender.category.name]
   return [
     tender.category.name,
     tender.city?.name ?? "Любой город",
@@ -71,6 +73,11 @@ export function tenderTermsOf(tender: Pick<Tender, "category" | "city" | "budget
 /** The price and the date of an answer in one line. */
 export function bidTermsOf(bid: Pick<Bid, "priceMinor" | "currency" | "dueDate">): string[] {
   return [formatPrice(bid.priceMinor, bid.currency), ...(bid.dueDate ? [`срок ${formatOrderDate(bid.dueDate)}`] : [])]
+}
+
+/** A request that an administrator has taken down comes without its title and text to the masters who answered it (ADR 0050). */
+export function titleOf(tender: Pick<Tender, "title">): string {
+  return tender.title || "Заявка снята"
 }
 
 /** How the request stands for the person who looks at it; `null` when there is nothing to add to its state. */

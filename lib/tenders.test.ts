@@ -14,6 +14,7 @@ import {
   tenderErrorText,
   tenderNotice,
   tenderTermsOf,
+  titleOf,
   tendersHref,
   todayText,
 } from "@/lib/tenders"
@@ -76,6 +77,13 @@ describe("the words of a request", () => {
     expect(tenderTermsOf(tender)).toEqual(["Керамика", "Любой город", "Бюджет не указан"])
     const full = { ...tender, city: { id: "1", name: "Казань" } as Tender["city"], budgetMinor: 1_500_000, wantedBy: "2027-01-20" }
     expect(tenderTermsOf(full).map(plain)).toEqual(["Керамика", "Казань", "Бюджет до 15 000 ₽", "Желательно к 20 января 2027 г."])
+  })
+
+  it("has only the category left of a request that is taken down (ADR 0050)", () => {
+    const gone = { ...tender, state: "REMOVED" as const, title: "", text: "" }
+    expect(titleOf(gone)).toBe("Заявка снята")
+    expect(titleOf(tender)).toBe(tender.title)
+    expect(tenderTermsOf(gone)).toEqual(["Керамика"])
   })
 
   it("names the price and the date of an answer", () => {

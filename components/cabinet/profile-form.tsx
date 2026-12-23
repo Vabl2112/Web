@@ -124,7 +124,16 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
       <form onSubmit={save} noValidate className="flex flex-col gap-4">
         {failure ? <FormAlert message={failure} /> : null}
         {note ? <FormAlert tone="info" message={note} /> : null}
-        <TextField label="Название витрины" hint="Имя или название студии, как его увидят посетители." error={errors.displayName?.message} {...register("displayName")} />
+        <TextField
+          label="Название витрины"
+          hint={
+            profile.verified
+              ? "Имя или название студии. С новым названием отметка «Проверен» пропадёт, вернуть её может администратор."
+              : "Имя или название студии, как его увидят посетители."
+          }
+          error={errors.displayName?.message}
+          {...register("displayName")}
+        />
         <SelectField
           label="Категория"
           placeholder="Выберите категорию"

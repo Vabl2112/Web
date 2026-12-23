@@ -1336,6 +1336,8 @@ export interface paths {
         /**
          * Approve a showcase
          * @description `PENDING_REVIEW` to `PUBLISHED`; sets `publishedAt` and queues the e-mail to the creator. The owner must be `ACTIVE` (`409 OWNER_NOT_ACTIVE`) and the showcase must carry no suspension reason (`409 SHOWCASE_SUSPENDED`); a showcase in another status answers `409 INVALID_SHOWCASE_STATE`. When rejected content leaves the showcase below the minimum for publication (a name, a category, one listing, three works), the answer is `409 SHOWCASE_MINIMUM_VIOLATION` and nothing changes: reject the showcase with a reason instead.
+         *
+         *     `revision` is the one of the preview the administrator decides on (ADR 0050). When the creator has changed the showcase since, the answer is `409 CONTENT_CHANGED` and nothing changes: read the preview again.
          */
         post: operations["approveCreator"];
         delete?: never;
@@ -1414,7 +1416,7 @@ export interface paths {
         get?: never;
         /**
          * Set or remove the mark "verified" of a showcase
-         * @description The mark `verified` is shown on the cards and on the showcase. Only an administrator sets or removes it, in any status; the change is written to the audit log. Repeating the same value is not an error.
+         * @description The mark `verified` is shown on the cards and on the showcase. Only an administrator sets it, in any status; it goes when an administrator removes it or when the creator changes the name of the showcase (ADR 0050). Both are written to the audit log. Repeating the same value is not an error.
          */
         put: operations["setCreatorVerified"];
         post?: never;
@@ -1435,7 +1437,7 @@ export interface paths {
         put?: never;
         /**
          * Approve new content of a published showcase
-         * @description Approves the listed pending content (new avatar, photos, works, listings); without a body approves everything that waits.
+         * @description Approves the listed pending content (new avatar, photos, works, listings, posts); without `items` approves everything that waits. `revision` is the one of the preview the administrator decides on (ADR 0050): when the creator has changed the showcase since, the answer is `409 CONTENT_CHANGED` and nothing is approved.
          */
         post: operations["approveCreatorContent"];
         delete?: never;
@@ -3694,7 +3696,7 @@ export interface components {
         MyCreatorProfile: {
             /** Format: uuid */
             id: string;
-            /** @description The mark that an administrator sets; the creator cannot change it. */
+            /** @description The mark that an administrator sets. The creator cannot set it, and loses it by changing `displayName` (ADR 0050). */
             verified: boolean;
             experienceSinceYear?: number;
             status: components["schemas"]["ShowcaseStatus"];
@@ -4384,6 +4386,7 @@ export interface components {
         };
         /** @description Everything a moderator needs to decide, including content that waits for approval. */
         AdminCreatorView: {
+            revision: components["schemas"]["ShowcaseRevision"];
             profile: components["schemas"]["MyCreatorProfile"];
             calculator?: components["schemas"]["Calculator"];
             owner: components["schemas"]["AdminUserRef"];
@@ -4417,7 +4420,16 @@ export interface components {
              */
             id?: string;
         };
+        /**
+         * @description Stands for everything a preview of a showcase holds; it is another one as soon as the creator changes anything. Opaque.
+         * @example 5df6e0e2761359d30a8275058e299fcc0381534545f55cf43e41983f5d4c9456
+         */
+        ShowcaseRevision: string;
+        ApproveCreatorRequest: {
+            revision: components["schemas"]["ShowcaseRevision"];
+        };
         ApproveContentRequest: {
+            revision: components["schemas"]["ShowcaseRevision"];
             /** @description What to approve; omit to approve everything that waits. */
             items?: components["schemas"]["ContentRef"][];
         };
@@ -4898,7 +4910,7 @@ export interface components {
             deleted: boolean;
         };
         /**
-         * @description A request of a buyer on the board (ADR 0047). Masters see how many answers there are, never their prices or texts.
+         * @description A request of a buyer on the board (ADR 0047). Masters see how many answers there are, never their prices or texts. Of a request that an administrator has removed a master who answered it gets empty `title` and `text` and no photos, city, budget or date (ADR 0050).
          * @example {
          *       "id": "0192f1c6-aaaa-7000-8000-00000000000a",
          *       "state": "OPEN",
@@ -8094,7 +8106,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveCreatorRequest"];
+            };
+        };
         responses: {
             /** @description The showcase is published. */
             200: {
@@ -8105,6 +8121,7 @@ export interface operations {
                     "application/json": components["schemas"]["MyCreatorProfile"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
@@ -8286,7 +8303,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
                 "application/json": components["schemas"]["ApproveContentRequest"];
             };
@@ -8303,6 +8320,22 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description The creator has changed the showcase after the preview was read. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "The showcase has changed",
+                     *       "status": 409,
+                     *       "code": "CONTENT_CHANGED"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
             /** @description Some of the listed content does not wait for approval. */
             422: {
                 headers: {

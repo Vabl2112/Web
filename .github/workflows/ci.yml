@@ -33,6 +33,9 @@ jobs:
       # pnpm comes from the "packageManager" field of package.json
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
+      # known vulnerabilities, "high" or worse, in what the site runs with (ADR 0050 of egg-backend). It goes red without a change here when
+      # a new one is published: raise the package, or name it with a reason in "pnpm.auditConfig" of package.json when it cannot reach us.
+      - run: pnpm audit --prod --audit-level high
       # the contract copy is untouched and lib/api/schema.d.ts is what the generator makes of it
       - run: pnpm api:check
       - run: pnpm typecheck

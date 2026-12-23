@@ -18,7 +18,7 @@ import { errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
 import { formatPrice } from "@/lib/format"
 import { formatOrderDate, formatOrderMoment } from "@/lib/orders"
-import { type Tender, outcomeText, tenderErrorText, tendersHref } from "@/lib/tenders"
+import { type Tender, outcomeText, tenderErrorText, tendersHref, titleOf } from "@/lib/tenders"
 import { refreshTenders, useTender } from "@/lib/tenders-hooks"
 
 /** The facts of a request as pairs; what the buyer has not named is said in words, so a master does not guess. */
@@ -26,8 +26,13 @@ function factsOf(tender: Tender): [string, string][] {
   return [
     ...(tender.mine ? [] : ([["Покупатель", buyerText(tender)]] as [string, string][])),
     ["Категория", tender.category.name],
-    ["Город", tender.city?.name ?? "Любой"],
-    ["Бюджет", tender.budgetMinor === undefined ? "Не указан" : `До ${formatPrice(tender.budgetMinor, tender.currency)}`],
+    // A master who answered a request that is taken down gets it without its terms; "any city" would then be untrue.
+    ...(tender.title
+      ? ([
+          ["Город", tender.city?.name ?? "Любой"],
+          ["Бюджет", tender.budgetMinor === undefined ? "Не указан" : `До ${formatPrice(tender.budgetMinor, tender.currency)}`],
+        ] as [string, string][])
+      : []),
     ...(tender.wantedBy ? ([["Желательно к", formatOrderDate(tender.wantedBy)]] as [string, string][]) : []),
     ["Размещена", formatOrderMoment(tender.createdAt)],
     ...(tender.closesAt ? ([["Открыта до", formatOrderMoment(tender.closesAt)]] as [string, string][]) : []),
@@ -110,7 +115,7 @@ function Card({ id }: { id: string }) {
         {back.label}
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="min-w-0 text-2xl font-semibold break-words">{tender.title}</h2>
+        <h2 className="min-w-0 text-2xl font-semibold break-words">{titleOf(tender)}</h2>
         <TenderStateBadge state={tender.state} />
       </div>
       {outcome && tender.state !== "OPEN" ? <p className="font-medium break-words">{outcome}</p> : null}
@@ -127,12 +132,12 @@ function Card({ id }: { id: string }) {
           </div>
         ))}
       </dl>
-      <p className="max-w-2xl break-words whitespace-pre-wrap">{tender.text}</p>
+      {tender.text ? <p className="max-w-2xl break-words whitespace-pre-wrap">{tender.text}</p> : null}
       <TenderPhotos photos={tender.photos} title={tender.title} />
       {tender.mine && tender.state === "OPEN" ? <CloseButton tender={tender} /> : null}
       {tender.mine ? <BidList tender={tender} /> : null}
       {!tender.mine && isCreator ? <BidPanel key={tender.myBid?.id ?? "none"} tender={tender} /> : null}
-      {!tender.mine && !isAdmin ? <ComplaintButton targetKind="TENDER" targetId={tender.id} /> : null}
+      {!tender.mine && !isAdmin && tender.state !== "REMOVED" ? <ComplaintButton targetKind="TENDER" targetId={tender.id} /> : null}
       {!tender.mine && removable ? <RemoveButton tender={tender} /> : null}
     </section>
   )
