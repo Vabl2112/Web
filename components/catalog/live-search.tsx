@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useEffect, useEffectEvent, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { SearchForm } from "@/components/catalog/filters"
 import { type CatalogQuery, catalogHref } from "@/lib/catalog"
@@ -19,13 +19,23 @@ interface LiveSearchProps {
  */
 export function LiveSearch({ basePath, query, placeholder }: LiveSearchProps) {
   const router = useRouter()
+  const field = useRef<HTMLInputElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
 
   const change = (text: string) => {
     clearTimeout(timer.current)
     timer.current = setTimeout(() => router.replace(catalogHref(basePath, { ...query, q: text.trim() === "" ? undefined : text.trim() }), { scroll: false }), PAUSE_MS)
   }
 
-  return <SearchForm action={basePath} query={query} placeholder={placeholder} onTextChange={change} />
+  // What was typed before our code arrived came without an event.
+  const applyTyped = useEffectEvent(() => {
+    const typed = field.current?.value ?? ""
+    if (typed.trim() !== (query.q ?? "").trim()) change(typed)
+  })
+  useEffect(() => {
+    applyTyped()
+    return () => clearTimeout(timer.current)
+  }, [])
+
+  return <SearchForm action={basePath} query={query} placeholder={placeholder} field={field} onTextChange={change} />
 }

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { foundListing } from "./support/catalog"
+import { holdCode } from "./support/early"
 import { Api, BASE_URL, messagingIsOn, ordersAreOn, prepareCreator, publishCreator } from "./support/world"
 
 // AC-01, AC-04, AC-05 and AC-32 in the part of the web client.
@@ -320,6 +321,23 @@ test.describe("the public catalog", () => {
     await expect(page).toHaveURL(/[?&]sort=NEWEST/)
     await expect(names.nth(0)).toHaveText(`Студия ${word}`)
     await expect(names.nth(1)).toHaveText(word)
+  })
+
+  test("a search and a price typed before the code of the page arrives are applied when it does", async ({ page }) => {
+    const arrive = await holdCode(page)
+    await page.goto("/creators", { waitUntil: "commit" })
+    await page.getByRole("searchbox", { name: "Имя, занятие или тег" }).fill("early")
+    arrive()
+    await expect(page).toHaveURL(/[?&]q=early/)
+
+    const arriveAgain = await holdCode(page)
+    await page.goto("/listings", { waitUntil: "commit" })
+    const sidebar = page.getByRole("complementary", { name: "Фильтры" })
+    await sidebar.getByLabel("Цена от, ₽").fill("3000")
+    await sidebar.getByLabel("Цена до, ₽").fill("9000")
+    arriveAgain()
+    await expect(page).toHaveURL(/priceMin=3000/)
+    await expect(page).toHaveURL(/priceMax=9000/)
   })
 
   test("the search filters while the person types, without a button to press", async ({ page }) => {

@@ -68,7 +68,8 @@ export function MasonryGrid({ tiles, onOpen }: { tiles: MasonryTile[]; onOpen?: 
         )
         const label = tile.title ?? tile.author?.name
         return (
-          <li key={tile.id} className="mb-4 break-inside-avoid">
+          // Padding, not a margin: Safari carries the margin of the last tile of a column over to the top of the next one.
+          <li key={tile.id} className="break-inside-avoid pb-4">
             {tile.href ? (
               // A picture without a title would be a link without a name for a screen reader.
               <Link
