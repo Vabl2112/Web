@@ -1,4 +1,4 @@
-import { z } from "zod"
+import { z } from "@/lib/zod"
 
 /** The limits of the contract (`RegisterRequest`, `PasswordResetConfirmRequest`); the API checks them again and also the list of common passwords. */
 export const MIN_PASSWORD_LENGTH = 10
