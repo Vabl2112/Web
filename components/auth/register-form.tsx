@@ -52,7 +52,7 @@ function CheckField({ checked, onChange, error, children }: CheckFieldProps) {
 function PasswordLength({ password }: { password: string }) {
   const met = password.length >= MIN_PASSWORD_LENGTH
   return (
-    <span className={cn("flex items-center gap-2 text-xs transition-colors", met ? "text-green-600" : "text-muted-foreground")}>
+    <span className={cn("flex items-center gap-2 text-xs transition-colors", met ? "text-green-600 dark:text-green-400" : "text-muted-foreground")}>
       <span
         aria-hidden
         className={cn(

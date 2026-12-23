@@ -21,6 +21,7 @@ import { CityMenu } from "@/components/city-menu"
 import { useChat } from "@/components/messaging/chat-provider"
 import { MessagesLink } from "@/components/messaging/messages-link"
 import { NotificationsBell } from "@/components/notifications-bell"
+import { ThemeMenu, ThemeRow } from "@/components/theme-switch"
 import { CONTENT_ID } from "@/lib/content"
 import { useFeatures } from "@/lib/features"
 import { TENDERS_PATH } from "@/lib/tenders"
@@ -118,6 +119,7 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-4">
+          <ThemeMenu />
           {isLoading ? <div className="hidden size-9 sm:block" aria-hidden /> : null}
           {!isLoading && account === null ? <GuestButtons /> : null}
           {account !== null ? (
@@ -207,6 +209,7 @@ export function Header() {
 
                 {/* Mobile Actions */}
                 <div className="mt-auto flex flex-col gap-2 border-t border-border p-4">
+                  <ThemeRow />
                   {account !== null ? (
                     <Button variant="outline" onClick={leave}>
                       <LogOut className="size-4" />

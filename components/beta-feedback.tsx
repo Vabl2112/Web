@@ -114,7 +114,8 @@ export function BetaFeedback() {
         type="button"
         variant="outline"
         size="sm"
-        className="fixed bottom-4 left-4 z-40 size-10 gap-2 rounded-full p-0 shadow-md sm:h-8 sm:w-auto sm:px-3"
+        // It floats over the page, so it is solid in the dark theme too, where an outlined button lets the page through.
+        className="fixed bottom-4 left-4 z-40 size-10 gap-2 rounded-full p-0 shadow-md sm:h-8 sm:w-auto sm:px-3 dark:bg-popover dark:hover:bg-accent"
         onClick={() => setOpen(true)}
       >
         <MessageSquareText className="size-4" aria-hidden />

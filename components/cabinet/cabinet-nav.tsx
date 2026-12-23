@@ -121,7 +121,7 @@ export function CabinetNav() {
               <button type="button" onClick={() => chat.open()} className={itemClass(false)}>
                 Сообщения
                 {unread > 0 ? (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-white">
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] dark:bg-red-600 font-semibold text-white">
                     {badgeText(unread)}
                   </span>
                 ) : null}
