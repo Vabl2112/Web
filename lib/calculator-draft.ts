@@ -1,29 +1,9 @@
-import { type Calculator, type CalculatorParameter, FormulaError, parseFormula } from "@/lib/calculator"
+import { type Calculator, type CalculatorParameter, type CalculatorRate, FormulaError, parseFormula } from "@/lib/calculator"
 
 export const MAX_PARAMETERS = 8
+export const MAX_RATES = 8
 export const MAX_OPTIONS = 12
 export const CURRENCIES = ["RUB", "KZT", "BYN", "USD", "EUR"] as const
-
-/** What a creator starts from when the showcase has no calculator yet: two questions and a formula that uses both. */
-export const STARTER: Calculator = {
-  title: "Рассчитайте стоимость",
-  currency: "RUB",
-  formula: "max(1000, amount * 500) * level",
-  parameters: [
-    { id: "amount", label: "Количество", kind: "SLIDER", min: 1, max: 10, step: 1, defaultValue: 1 },
-    {
-      id: "level",
-      label: "Сложность",
-      kind: "CHOICE",
-      options: [
-        { label: "Простая", value: 1 },
-        { label: "Средняя", value: 1.5 },
-        { label: "Сложная", value: 2 },
-      ],
-      defaultOption: 0,
-    },
-  ],
-}
 
 export function newSlider(id: string): CalculatorParameter {
   return { id, label: "Новый вопрос", kind: "SLIDER", min: 1, max: 10, step: 1, defaultValue: 1 }
@@ -42,12 +22,46 @@ export function newChoice(id: string): CalculatorParameter {
   }
 }
 
-/** A name for a new question that no other question has: `q1`, `q2`, ... */
-export function freeId(parameters: CalculatorParameter[]): string {
-  const taken = new Set(parameters.map((parameter) => parameter.id))
+export function newRate(id: string): CalculatorRate {
+  return { id, label: "Новая цена", value: 1000 }
+}
+
+/** The names that the formula may use: those of the questions and of the prices of the creator. */
+function namesOf(calculator: Calculator): string[] {
+  return [...calculator.parameters, ...(calculator.rates ?? [])].map(({ id }) => id)
+}
+
+/** A name for a new question or price that nothing in the calculator has: `q1`, `q2`, ... */
+export function freeId(calculator: Calculator, prefix: "q" | "price"): string {
+  const taken = new Set(namesOf(calculator))
   let number = 1
-  while (taken.has(`q${number}`)) number++
-  return `q${number}`
+  while (taken.has(`${prefix}${number}`)) number++
+  return `${prefix}${number}`
+}
+
+/** The names of the calculator that the formula does not use, so they change nothing; none while the formula does not read. */
+export function unusedNames(calculator: Calculator): Set<string> {
+  try {
+    const used = new Set(parseFormula(calculator.formula).names)
+    return new Set(namesOf(calculator).filter((name) => !used.has(name)))
+  } catch {
+    return new Set()
+  }
+}
+
+/** The prices of the creator and the numbers of the options that were left empty (`NaN` in the draft), by the name of the field. */
+export function emptyNumbers(calculator: Calculator): Record<string, string> {
+  const rates = (calculator.rates ?? []).map((rate, index) => [`rates[${index}].value`, rate.value] as const)
+  const options = calculator.parameters.flatMap((parameter, index) =>
+    (parameter.options ?? []).map((option, position) => [`parameters[${index}].options[${position}].value`, option.value] as const),
+  )
+  return Object.fromEntries([...rates, ...options].filter(([, value]) => Number.isNaN(value)).map(([field]) => [field, "Введите число."]))
+}
+
+/** A question in a line: the range of a slider, the options of a choice with their numbers. */
+export function outlineOf(parameter: CalculatorParameter): string {
+  if (parameter.kind === "SLIDER") return `От ${parameter.min ?? "?"} до ${parameter.max ?? "?"}${parameter.unit ? ` ${parameter.unit}` : ""}`
+  return (parameter.options ?? []).map(({ label, value }) => `${label} (${Number.isNaN(value) ? "?" : value.toLocaleString("ru-RU")})`).join(", ")
 }
 
 /** Another kind of the same question: the label and the name stay, the fields of the old kind give way to those of the new one. */
@@ -58,15 +72,15 @@ export function withKind(parameter: CalculatorParameter, kind: CalculatorParamet
 }
 
 /**
- * What the editor can tell before it asks the server: the formula does not read, or names a question that is not there. The server checks
+ * What the editor can tell before it asks the server: the formula does not read, or names a question or a price that is not there. The server checks
  * all the rest (and the same again), so this is only for the person to see it as they type.
  */
 export function formulaProblem(calculator: Calculator): string | null {
   try {
     const { names } = parseFormula(calculator.formula)
-    const known = new Set(calculator.parameters.map((parameter) => parameter.id))
+    const known = new Set(namesOf(calculator))
     const unknown = names.filter((name) => !known.has(name))
-    return unknown.length > 0 ? `В формуле есть имя, которого нет среди вопросов: ${unknown.join(", ")}.` : null
+    return unknown.length > 0 ? `В формуле есть имя, которого нет среди вопросов и цен: ${unknown.join(", ")}.` : null
   } catch (error) {
     if (!(error instanceof FormulaError)) throw error
     return error.code === "FORMULA_UNKNOWN_NAME"

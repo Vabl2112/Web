@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
-import { type Calculator, FormulaError, formatWhole, initialAnswers, parseFormula, priceOf, summaryOf, valuesOf } from "@/lib/calculator"
+import { type Calculator, FormulaError, currencySign, formatWhole, initialAnswers, parseFormula, priceOf, summaryOf, valuesOf } from "@/lib/calculator"
 
 interface Vectors {
   valid: { formula: string; values: Record<string, number>; value: number | string; names?: string[] }[]
@@ -66,6 +66,17 @@ describe("the answers of the visitor", () => {
     expect(valuesOf(calculator, { size: 20, complexity: 0 })).toEqual({ size: 20, complexity: 1 })
   })
 
+  it("go into the formula together with the prices of the creator (AC-75)", () => {
+    const rates = [
+      { id: "least", label: "Не дешевле", value: 3000 },
+      { id: "per_cm", label: "Цена за сантиметр", value: 700 },
+    ]
+    const priced = { ...calculator, formula: "max(least, size * per_cm) * complexity", rates }
+    expect(valuesOf(priced, initialAnswers(priced))).toEqual({ least: 3000, per_cm: 700, size: 15, complexity: 1.5 })
+    expect(priceOf(priced, initialAnswers(priced))).toBe(15750)
+    expect(summaryOf(priced, initialAnswers(priced))).not.toContain("Цена за сантиметр")
+  })
+
   it("give the price in whole units, half up", () => {
     expect(priceOf(calculator, initialAnswers(calculator))).toBe(11250)
     expect(priceOf(calculator, { size: 5, complexity: 2 })).toBe(6000)
@@ -85,5 +96,12 @@ describe("the answers of the visitor", () => {
     expect(text).toContain("Сложность: Тени")
     expect(text).toContain("Примерная стоимость: 11 250 ₽")
     expect(formatWhole(500, "RUB").replace(/\s/g, " ")).toBe("500 ₽")
+  })
+})
+
+describe("the sign of a currency", () => {
+  it("is what stands beside a sum", () => {
+    expect(currencySign("RUB")).toBe("₽")
+    expect(currencySign("EUR")).toBe("€")
   })
 })

@@ -909,7 +909,7 @@ export interface paths {
         /**
          * Set the price calculator of my showcase
          * @description Creates the calculator or replaces it as a whole. Every problem is reported at once, field by field: the formula must read (`FORMULA_SYNTAX`),
-         *     use only the names of the parameters (`FORMULA_UNKNOWN_NAME`) and give a finite price that is not negative at the ends of every
+         *     use only the names of the parameters and of the rates (`FORMULA_UNKNOWN_NAME`) and give a finite price that is not negative at the ends of every
          *     range (`FORMULA_RESULT`). On a published showcase the change is public at once and the showcase enters the "changed" queue of
          *     moderation (OD-10). `404` without a showcase.
          */
@@ -4308,13 +4308,36 @@ export interface components {
             defaultOption?: number;
         };
         /**
+         * @description A price of the creator that the formula uses by the name `id` (ADR 0048): the visitor is not asked about it. The names of the rates
+         *     and of the parameters are one list, so a rate may not have the name of a parameter.
+         */
+        CalculatorRate: {
+            id: string;
+            label: string;
+            /** Format: double */
+            value: number;
+        };
+        /**
          * @description A price calculator that a creator puts on the showcase: questions for the visitor and a formula that turns the answers into an
-         *     approximate price in whole units of `currency` (rounded half up). The formula has numbers, the names of the parameters, `+ - * /`,
-         *     brackets, a minus before a value and `min(a, b, ...)` / `max(a, b, ...)` of two to eight arguments. It is never run as code.
+         *     approximate price in whole units of `currency` (rounded half up). The formula has numbers, the names of the parameters and of the
+         *     rates, `+ - * /`, brackets, a minus before a value and `min(a, b, ...)` / `max(a, b, ...)` of two to eight arguments. It is never
+         *     run as code.
          * @example {
          *       "title": "Calculate the price",
          *       "currency": "RUB",
-         *       "formula": "max(3000, size * 500) * complexity",
+         *       "formula": "max(least, size * per_cm) * complexity",
+         *       "rates": [
+         *         {
+         *           "id": "least",
+         *           "label": "Not less than",
+         *           "value": 3000
+         *         },
+         *         {
+         *           "id": "per_cm",
+         *           "label": "Price of a centimetre",
+         *           "value": 500
+         *         }
+         *       ],
          *       "parameters": [
          *         {
          *           "id": "size",
@@ -4353,9 +4376,11 @@ export interface components {
             title: string;
             /** @example RUB */
             currency: string;
-            /** @example max(3000, size * 500) * complexity */
+            /** @example max(least, size * per_cm) * complexity */
             formula: string;
             parameters: components["schemas"]["CalculatorParameter"][];
+            /** @description The prices of the creator that the formula uses; absent when there are none. */
+            rates?: components["schemas"]["CalculatorRate"][];
         };
         /** @description Everything a moderator needs to decide, including content that waits for approval. */
         AdminCreatorView: {

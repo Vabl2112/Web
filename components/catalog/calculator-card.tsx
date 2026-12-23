@@ -77,7 +77,8 @@ function ChoiceControl({ parameter, value, onChange }: ControlProps) {
         value={String(value)}
         onValueChange={(next) => onChange(Number(next))}
         aria-label={parameter.label}
-        className="flex flex-wrap gap-0 rounded-full border border-border bg-background p-1"
+        // As round as a pill in one line, and the options still fit into the corners when a phone needs two.
+        className="flex flex-wrap gap-0 rounded-3xl border border-border bg-background p-1"
       >
         {options.map((option, index) => (
           <div key={index} className="flex items-center">

@@ -1,9 +1,11 @@
 "use client"
 
-import { useState } from "react"
-import { Plus, Trash2 } from "lucide-react"
+import { type FormEvent, useEffect, useRef, useState } from "react"
+import { LayoutTemplate, Plus, Undo2 } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
+import { type Errors, FormulaField, ParameterEditor, RatesEditor } from "@/components/cabinet/calculator-fields"
+import { TemplatePicker } from "@/components/cabinet/calculator-templates"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
 import { SelectField } from "@/components/cabinet/fields"
 import { CalculatorView } from "@/components/catalog/calculator-card"
@@ -11,194 +13,96 @@ import { Button } from "@/components/ui/button"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf, fieldErrorsOf } from "@/lib/api/errors"
-import type { Calculator, CalculatorParameter } from "@/lib/calculator"
-import {
-  CURRENCIES,
-  MAX_OPTIONS,
-  MAX_PARAMETERS,
-  STARTER,
-  formulaProblem,
-  freeId,
-  newChoice,
-  newSlider,
-  withKind,
-} from "@/lib/calculator-draft"
-import { refreshCabinet, useMyCalculator } from "@/lib/cabinet-hooks"
+import type { components } from "@/lib/api/schema"
+import { type Calculator, type CalculatorParameter, formatWhole, initialAnswers, priceOf } from "@/lib/calculator"
+import { CURRENCIES, MAX_PARAMETERS, emptyNumbers, formulaProblem, freeId, newChoice, newRate, newSlider, unusedNames } from "@/lib/calculator-draft"
+import { type OfferedTemplate, offeredTemplates } from "@/lib/calculator-templates"
+import { refreshCabinet, useCategories, useMyCalculator } from "@/lib/cabinet-hooks"
+import { useUnsavedWarning } from "@/lib/unsaved"
 
-type Errors = Record<string, string>
+type MyCreatorProfile = components["schemas"]["MyCreatorProfile"]
 
-function NumberField({
-  label,
-  value,
-  onChange,
-  error,
-}: {
-  label: string
-  value: number | undefined
-  onChange(value: number | undefined): void
-  error?: string
-}) {
-  return (
-    <TextField
-      label={label}
-      type="number"
-      step="any"
-      value={value ?? ""}
-      error={error}
-      onChange={(event) => onChange(event.target.value === "" ? undefined : Number(event.target.value))}
-    />
-  )
+const CHECK_FIELDS = "Проверьте поля, отмеченные красным."
+
+/** The sums of a calculator alone: to see whether those of a template were left as they are. */
+const sumsOf = (calculator: Calculator) => JSON.stringify((calculator.rates ?? []).map((rate) => rate.value))
+
+interface DraftFormProps {
+  initial: Calculator
+  /** The visitors see a calculator already: this one or the one before it. */
+  published: boolean
+  /** The sums of the template the draft began with; they are examples, so saving them unchanged asks first. */
+  exampleSums: string | null
+  /** The form came up by a button of this page, so the focus goes on at the prices: that is what a master has to set. */
+  focusFirst: boolean
+  onChange(draft: Calculator): void
+  onSaved(stored: Calculator): void
+  onRemoved(): void
 }
 
-interface ParameterEditorProps {
-  parameter: CalculatorParameter
-  index: number
-  errors: Errors
-  canRemove: boolean
-  onChange(next: CalculatorParameter): void
-  onRemove(): void
-}
-
-function OptionsEditor({ parameter, at, errors, onChange }: { parameter: CalculatorParameter; at: string; errors: Errors; onChange(next: CalculatorParameter): void }) {
-  const options = parameter.options ?? []
-  const setOptions = (next: typeof options, defaultOption = parameter.defaultOption ?? 0) =>
-    onChange({ ...parameter, options: next, defaultOption: Math.min(defaultOption, next.length - 1) })
-  return (
-    <div className="flex flex-col gap-3 sm:col-span-2">
-      <p className="text-sm font-medium">Варианты ответа</p>
-      {errors[`${at}.options`] ? (
-        <p role="alert" className="text-sm text-destructive">
-          {errors[`${at}.options`]}
-        </p>
-      ) : null}
-      {options.map((option, position) => (
-        <div key={position} className="grid grid-cols-[1fr_8rem_auto] items-end gap-2">
-          <TextField
-            label={`Вариант ${position + 1}`}
-            value={option.label}
-            error={errors[`${at}.options[${position}].label`]}
-            onChange={(event) => setOptions(options.map((other, i) => (i === position ? { ...other, label: event.target.value } : other)))}
-          />
-          <NumberField
-            label="Число"
-            value={option.value}
-            error={errors[`${at}.options[${position}].value`]}
-            onChange={(value) => setOptions(options.map((other, i) => (i === position ? { ...other, value: value ?? 0 } : other)))}
-          />
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={`Убрать вариант ${position + 1}`}
-            disabled={options.length <= 2}
-            onClick={() => setOptions(options.filter((_, i) => i !== position))}
-          >
-            <Trash2 className="size-4" />
-          </Button>
-        </div>
-      ))}
-      <div className="flex flex-wrap items-end gap-3">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={options.length >= MAX_OPTIONS}
-          onClick={() => setOptions([...options, { label: `Вариант ${options.length + 1}`, value: 1 }])}
-        >
-          <Plus className="size-4" />
-          Добавить вариант
-        </Button>
-        <div className="min-w-48">
-          <SelectField
-            label="Выбран сначала"
-            value={String(parameter.defaultOption ?? 0)}
-            options={options.map((option, position) => ({ value: String(position), label: option.label || `Вариант ${position + 1}` }))}
-            error={errors[`${at}.defaultOption`]}
-            onChange={(event) => onChange({ ...parameter, defaultOption: Number(event.target.value) })}
-          />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function ParameterEditor({ parameter, index, errors, canRemove, onChange, onRemove }: ParameterEditorProps) {
-  const at = `parameters[${index}]`
-  const set = (patch: Partial<CalculatorParameter>) => onChange({ ...parameter, ...patch })
-  return (
-    <fieldset className="grid gap-4 rounded-xl border border-border p-4 sm:grid-cols-2">
-      <legend className="px-2 text-sm font-medium">Вопрос {index + 1}</legend>
-      <TextField label="Вопрос посетителю" value={parameter.label} error={errors[`${at}.label`]} onChange={(event) => set({ label: event.target.value })} />
-      <TextField
-        label="Имя в формуле"
-        value={parameter.id}
-        hint="Латиница, цифры и _, с буквы."
-        error={errors[`${at}.id`]}
-        onChange={(event) => set({ id: event.target.value })}
-      />
-      <SelectField
-        label="Вид"
-        value={parameter.kind}
-        options={[
-          { value: "SLIDER", label: "Ползунок (число)" },
-          { value: "CHOICE", label: "Выбор из вариантов" },
-        ]}
-        onChange={(event) => onChange(withKind(parameter, event.target.value as CalculatorParameter["kind"]))}
-      />
-      {parameter.kind === "SLIDER" ? (
-        <>
-          <TextField label="Единица (необязательно)" value={parameter.unit ?? ""} maxLength={10} error={errors[`${at}.unit`]} onChange={(event) => set({ unit: event.target.value })} />
-          <NumberField label="Наименьшее" value={parameter.min} error={errors[`${at}.min`]} onChange={(min) => set({ min })} />
-          <NumberField label="Наибольшее" value={parameter.max} error={errors[`${at}.max`]} onChange={(max) => set({ max })} />
-          <NumberField label="Шаг" value={parameter.step} error={errors[`${at}.step`]} onChange={(step) => set({ step })} />
-          <NumberField label="Стоит сначала" value={parameter.defaultValue} error={errors[`${at}.defaultValue`]} onChange={(defaultValue) => set({ defaultValue })} />
-        </>
-      ) : (
-        <OptionsEditor parameter={parameter} at={at} errors={errors} onChange={onChange} />
-      )}
-      <div className="sm:col-span-2">
-        <Button type="button" variant="ghost" size="sm" disabled={!canRemove} onClick={onRemove}>
-          <Trash2 className="size-4" />
-          Убрать вопрос
-        </Button>
-      </div>
-    </fieldset>
-  )
-}
-
-function EditorBody({ initial, exists }: { initial: Calculator; exists: boolean }) {
-  const { change } = useMyCalculator()
+/** The form of the calculator. Its parent gives it a new `key` when the draft is replaced as a whole. */
+function DraftForm({ initial, published, exampleSums, focusFirst, onChange, onSaved, onRemoved }: DraftFormProps) {
   const [draft, setDraft] = useState(initial)
   const [errors, setErrors] = useState<Errors>({})
   const [failure, setFailure] = useState<string | null>(null)
-  const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [confirmRemove, setConfirmRemove] = useState(false)
-  const [saved, setSaved] = useState(exists)
-  const problem = formulaProblem(draft)
+  const [saved, setSaved] = useState(false)
+  const [asking, setAsking] = useState<"remove" | "examples" | null>(null)
+  const [formulaOpen, setFormulaOpen] = useState(!initial.rates?.length)
+  /** The place of the question added last, and how many were removed: after a removal the questions fold anew, for their places move. */
+  const [added, setAdded] = useState<number | null>(null)
+  const [removals, setRemovals] = useState(0)
+  const prices = useRef<HTMLHeadingElement>(null)
+  const form = useRef<HTMLFormElement>(null)
+  const unused = unusedNames(draft)
+  const price = priceOf(draft, initialAnswers(draft))
+  const full = draft.parameters.length >= MAX_PARAMETERS
 
-  const edit = (next: Calculator) => {
+  useEffect(() => {
+    if (focusFirst) prices.current?.focus()
+  }, [focusFirst])
+  // The form is long and its button is at the end: a refused save leads to the first field that needs a look.
+  useEffect(() => {
+    const field = Object.keys(errors).length > 0 ? form.current?.querySelector<HTMLElement>("[aria-invalid=true]") : null
+    // A part that the person has folded again would not take the focus.
+    field?.closest("details")?.setAttribute("open", "")
+    field?.focus()
+  }, [errors])
+
+  const edit = (patch: Partial<Calculator>) => {
+    const next = { ...draft, ...patch }
     setDraft(next)
-    setNote(null)
+    setAsking(null)
+    setSaved(false)
+    onChange(next)
   }
   const setParameter = (index: number, next: CalculatorParameter) =>
-    edit({ ...draft, parameters: draft.parameters.map((parameter, i) => (i === index ? next : parameter)) })
+    edit({ parameters: draft.parameters.map((parameter, i) => (i === index ? next : parameter)) })
+  const addParameter = (parameter: CalculatorParameter) => {
+    setAdded(draft.parameters.length)
+    edit({ parameters: [...draft.parameters, parameter] })
+  }
+  const removeParameter = (index: number) => {
+    setAdded(null)
+    setRemovals((count) => count + 1)
+    setErrors({})
+    edit({ parameters: draft.parameters.filter((_, i) => i !== index) })
+  }
 
   const save = async () => {
+    setAsking(null)
     setBusy(true)
     setFailure(null)
     setErrors({})
     try {
       const stored = await unwrap(api.PUT("/v1/me/calculator", { body: draft }))
-      await change(stored, { revalidate: false })
-      await refreshCabinet()
       setDraft(stored)
       setSaved(true)
-      setNote("Калькулятор сохранён и виден на вашей витрине.")
+      onSaved(stored)
     } catch (error) {
       if (error instanceof ApiError && error.status === 400) {
         setErrors(fieldErrorsOf(error))
-        setFailure("Проверьте поля, отмеченные красным.")
+        setFailure(CHECK_FIELDS)
       } else {
         setFailure(errorTextOf(error))
       }
@@ -207,16 +111,25 @@ function EditorBody({ initial, exists }: { initial: Calculator; exists: boolean 
     }
   }
 
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    const empty = emptyNumbers(draft)
+    if (Object.keys(empty).length > 0) {
+      setErrors(empty)
+      setFailure(CHECK_FIELDS)
+    } else if (exampleSums !== null && sumsOf(draft) === exampleSums) {
+      setAsking("examples")
+    } else {
+      void save()
+    }
+  }
+
   const remove = async () => {
     setBusy(true)
     setFailure(null)
     try {
       await expectOk(api.DELETE("/v1/me/calculator"))
-      await refreshCabinet()
-      setDraft(STARTER)
-      setSaved(false)
-      setConfirmRemove(false)
-      setNote("Калькулятор убран с витрины.")
+      onRemoved()
     } catch (error) {
       setFailure(errorTextOf(error))
     } finally {
@@ -225,110 +138,128 @@ function EditorBody({ initial, exists }: { initial: Calculator; exists: boolean 
   }
 
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <h2 className="text-xl font-semibold">Калькулятор цены</h2>
-        <p className="mt-1 max-w-2xl text-muted-foreground">
-          Посетители отвечают на ваши вопросы, а формула считает примерную цену. Калькулятор показывается на вкладке вашей витрины.
-          {saved ? "" : " Пока он не сохранён, посетители его не видят."}
-        </p>
-      </div>
-
-      {failure ? <FormAlert message={failure} /> : null}
-      {note ? <FormAlert tone="info" message={note} /> : null}
-
-      <form
-        className="flex flex-col gap-6"
-        onSubmit={(event) => {
-          event.preventDefault()
-          void save()
-        }}
-      >
-        <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
-          <TextField label="Заголовок" value={draft.title} maxLength={80} error={errors.title} onChange={(event) => edit({ ...draft, title: event.target.value })} />
-          <SelectField
-            label="Валюта"
-            value={draft.currency}
-            options={CURRENCIES.map((code) => ({ value: code, label: code }))}
-            onChange={(event) => edit({ ...draft, currency: event.target.value })}
+    <>
+      <form ref={form} noValidate className="flex flex-col gap-8" onSubmit={submit}>
+        <section aria-labelledby="calculator-prices" className="flex flex-col gap-4">
+          <div>
+            <h3 id="calculator-prices" ref={prices} tabIndex={-1} className="scroll-mt-24 text-lg font-semibold outline-none">
+              Ваши цены
+            </h3>
+            <p className="mt-1 text-sm text-muted-foreground">Из них складывается стоимость. Посетители видят только итог.</p>
+          </div>
+          <RatesEditor
+            draft={draft}
+            errors={errors}
+            onChange={(rates) => edit({ rates })}
+            onAdd={() => {
+              edit({ rates: [...(draft.rates ?? []), newRate(freeId(draft, "price"))] })
+              setFormulaOpen(true)
+            }}
           />
-        </div>
+          <p className="text-sm" aria-live="polite">
+            {price === null ? (
+              "С такими ценами и формулой стоимость не посчитать."
+            ) : (
+              <>
+                Пока посетитель не поменял ответы, калькулятор покажет <strong>≈ {formatWhole(price, draft.currency)}</strong>.
+              </>
+            )}
+          </p>
+        </section>
 
-        <div className="flex flex-col gap-4">
+        <section aria-labelledby="calculator-questions" className="flex flex-col gap-4">
+          <h3 id="calculator-questions" className="text-lg font-semibold">
+            Вопросы посетителю
+          </h3>
+          <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
+            <TextField label="Заголовок" value={draft.title} maxLength={80} error={errors.title} onChange={(event) => edit({ title: event.target.value })} />
+            <SelectField
+              label="Валюта"
+              value={draft.currency}
+              options={CURRENCIES.map((code) => ({ value: code, label: code }))}
+              onChange={(event) => edit({ currency: event.target.value })}
+            />
+          </div>
           {draft.parameters.map((parameter, index) => (
             <ParameterEditor
-              key={index}
+              key={`${removals}-${index}`}
               parameter={parameter}
               index={index}
               errors={errors}
+              unused={unused.has(parameter.id)}
               canRemove={draft.parameters.length > 1}
+              startsOpen={index === added}
               onChange={(next) => setParameter(index, next)}
-              onRemove={() => edit({ ...draft, parameters: draft.parameters.filter((_, i) => i !== index) })}
+              onRemove={() => removeParameter(index)}
             />
           ))}
           <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={draft.parameters.length >= MAX_PARAMETERS}
-              onClick={() => edit({ ...draft, parameters: [...draft.parameters, newSlider(freeId(draft.parameters))] })}
-            >
+            <Button type="button" variant="outline" disabled={full} onClick={() => addParameter(newSlider(freeId(draft, "q")))}>
               <Plus className="size-4" />
               Добавить ползунок
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={draft.parameters.length >= MAX_PARAMETERS}
-              onClick={() => edit({ ...draft, parameters: [...draft.parameters, newChoice(freeId(draft.parameters))] })}
-            >
+            <Button type="button" variant="outline" disabled={full} onClick={() => addParameter(newChoice(freeId(draft, "q")))}>
               <Plus className="size-4" />
               Добавить выбор
             </Button>
           </div>
-        </div>
+        </section>
 
-        <div className="flex flex-col gap-3">
-          <TextField
-            label="Формула цены"
-            value={draft.formula}
-            maxLength={300}
-            error={errors.formula ?? problem ?? undefined}
-            hint="Числа, имена вопросов, + − * /, скобки и min(a, b), max(a, b). Результат — сумма в выбранной валюте."
-            onChange={(event) => edit({ ...draft, formula: event.target.value })}
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm text-muted-foreground">Добавить имя:</span>
-            {draft.parameters.map((parameter, index) => (
-              <Button
-                key={index}
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => edit({ ...draft, formula: `${draft.formula} ${parameter.id}`.trim() })}
-              >
-                {parameter.id}
-              </Button>
-            ))}
-          </div>
-        </div>
+        <FormulaField
+          draft={draft}
+          error={errors.formula ?? formulaProblem(draft) ?? undefined}
+          open={formulaOpen}
+          onOpen={setFormulaOpen}
+          onChange={(formula) => edit({ formula })}
+        />
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={busy}>
-            {busy ? "Сохраняем…" : "Сохранить калькулятор"}
-          </Button>
-          {saved && !confirmRemove ? (
-            <Button type="button" variant="ghost" disabled={busy} onClick={() => setConfirmRemove(true)}>
+          {failure ? (
+            <div className="basis-full">
+              <FormAlert message={failure} />
+            </div>
+          ) : null}
+          {saved ? (
+            <div className="basis-full">
+              <FormAlert tone="info" message="Калькулятор сохранён и виден на вашей витрине." />
+            </div>
+          ) : null}
+          {asking === "examples" ? (
+            <>
+              <p role="status" className="basis-full text-sm">
+                Цены остались как в шаблоне, а там они для примера. Сохранить с ними?
+              </p>
+              <Button type="button" disabled={busy} onClick={() => void save()}>
+                Сохранить с этими ценами
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setAsking(null)
+                  prices.current?.focus()
+                }}
+              >
+                Изменить цены
+              </Button>
+            </>
+          ) : (
+            <Button type="submit" disabled={busy}>
+              {busy ? "Сохраняем…" : "Сохранить калькулятор"}
+            </Button>
+          )}
+          {published && asking === null ? (
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => setAsking("remove")}>
               Убрать калькулятор
             </Button>
           ) : null}
-          {confirmRemove ? (
+          {asking === "remove" ? (
             <>
               <span className="text-sm">Убрать калькулятор с витрины?</span>
               <Button type="button" variant="destructive" size="sm" disabled={busy} onClick={() => void remove()}>
                 Да, убрать
               </Button>
-              <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmRemove(false)}>
+              <Button type="button" variant="ghost" size="sm" onClick={() => setAsking(null)}>
                 Отмена
               </Button>
             </>
@@ -342,18 +273,120 @@ function EditorBody({ initial, exists }: { initial: Calculator; exists: boolean 
         </h3>
         <CalculatorView key={JSON.stringify(draft)} calculator={draft} />
       </section>
+    </>
+  )
+}
+
+/** What stands in the form: a stored calculator or a template; `exampleSums` as in the form. */
+interface Draft {
+  calculator: Calculator
+  exampleSums: string | null
+}
+
+function EditorBody({ stored, category }: { stored: Calculator | undefined; category: MyCreatorProfile["category"] }) {
+  const { change } = useMyCalculator()
+  const categories = useCategories()
+  const [published, setPublished] = useState(stored)
+  const [draft, setDraft] = useState<Draft | null>(stored ? { calculator: stored, exampleSums: null } : null)
+  /** What the last template took the place of, to put it back. */
+  const [before, setBefore] = useState<Draft | null>(null)
+  const [picking, setPicking] = useState(false)
+  const [focusFirst, setFocusFirst] = useState(false)
+  /** Grows when the draft is replaced as a whole, so the form starts anew. */
+  const [round, setRound] = useState(0)
+  const [note, setNote] = useState<string | null>(null)
+  useUnsavedWarning(draft !== null && JSON.stringify(draft.calculator) !== JSON.stringify(published))
+
+  const replace = (next: Draft | null, previous: Draft | null, text: string) => {
+    setDraft(next)
+    setBefore(previous)
+    setPicking(false)
+    setFocusFirst(true)
+    setRound((count) => count + 1)
+    setNote(text)
+  }
+  const showTemplates = (shown: boolean) => {
+    setPicking(shown)
+    setFocusFirst(true)
+  }
+  const pick = ({ name, calculator }: OfferedTemplate) =>
+    replace(
+      { calculator, exampleSums: sumsOf(calculator) },
+      draft,
+      `Шаблон «${name}» готов. Цены в нём для примера: поставьте свои и проверьте вопросы.${published ? " Пока вы не сохраните, посетители видят прежний калькулятор." : ""}`,
+    )
+  const saved = async (calculator: Calculator) => {
+    setPublished(calculator)
+    setDraft({ calculator, exampleSums: null })
+    setBefore(null)
+    setNote(null)
+    await change(calculator, { revalidate: false })
+    await refreshCabinet()
+  }
+  const removed = async () => {
+    setPublished(undefined)
+    replace(null, null, "Калькулятор убран с витрины.")
+    await refreshCabinet()
+  }
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-4">
+        <div>
+          <h2 className="text-xl font-semibold">Калькулятор цены</h2>
+          <p className="mt-1 max-w-2xl text-muted-foreground">
+            Посетители отвечают на ваши вопросы и сразу видят примерную стоимость. Калькулятор показывается на вкладке вашей витрины.
+            {draft && !published ? " Пока он не сохранён, посетители его не видят." : ""}
+          </p>
+        </div>
+        {note ? <FormAlert tone="info" message={note} /> : null}
+        {draft && !picking ? (
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={() => showTemplates(true)}>
+              <LayoutTemplate className="size-4" />
+              Взять другой шаблон
+            </Button>
+            {before ? (
+              <Button type="button" variant="outline" size="sm" onClick={() => replace(before, null, "Вернули то, что было до шаблона.")}>
+                <Undo2 className="size-4" />
+                Вернуть прежний
+              </Button>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+
+      {draft === null || picking ? (
+        <TemplatePicker
+          templates={offeredTemplates(categories, category)}
+          focusFirst={focusFirst}
+          onPick={pick}
+          onCancel={draft ? () => showTemplates(false) : undefined}
+        />
+      ) : (
+        <DraftForm
+          key={round}
+          initial={draft.calculator}
+          published={published !== undefined}
+          exampleSums={draft.exampleSums}
+          focusFirst={focusFirst}
+          onChange={(calculator) => setDraft({ ...draft, calculator })}
+          onSaved={(calculator) => void saved(calculator)}
+          onRemoved={() => void removed()}
+        />
+      )}
     </div>
   )
 }
 
-function CalculatorEditorLoader() {
+function CalculatorEditorLoader({ category }: { category: MyCreatorProfile["category"] }) {
   const { calculator, isLoading, none, error } = useMyCalculator()
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   if (error) return <FormAlert message={errorTextOf(error)} />
   if (!calculator && !none) return null
-  return <EditorBody initial={calculator ?? STARTER} exists={calculator !== undefined} />
+  return <EditorBody stored={calculator} category={category} />
 }
 
 export function CalculatorEditor() {
-  return <CreatorGate>{() => <CalculatorEditorLoader />}</CreatorGate>
+  return <CreatorGate>{(profile) => <CalculatorEditorLoader category={profile.category} />}</CreatorGate>
 }

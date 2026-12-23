@@ -2,6 +2,7 @@ import type { components } from "@/lib/api/schema"
 
 export type Calculator = components["schemas"]["Calculator"]
 export type CalculatorParameter = components["schemas"]["CalculatorParameter"]
+export type CalculatorRate = components["schemas"]["CalculatorRate"]
 
 const MAX_DEPTH = 16
 const MAX_ARGUMENTS = 8
@@ -148,7 +149,7 @@ function syntax(message: string) {
 }
 
 export interface ParsedFormula {
-  /** The names the formula uses; each must be a parameter of the calculator. */
+  /** The names the formula uses; each must be a parameter or a rate of the calculator. */
   names: string[]
   /** The value for the given answers; it may be infinite or not a number (a division by zero). */
   evaluate: (values: Record<string, number>) => number
@@ -174,14 +175,15 @@ export function initialAnswers(calculator: Calculator): Answers {
   )
 }
 
-/** The answers as the numbers the formula works with: a slider as it stands, a choice as the `value` of the chosen option. */
+/** The numbers the formula works with: a slider as it stands, a choice as the `value` of the chosen option, and the rates of the creator. */
 export function valuesOf(calculator: Calculator, answers: Answers): Record<string, number> {
-  return Object.fromEntries(
-    calculator.parameters.map((parameter) => {
+  return Object.fromEntries([
+    ...(calculator.rates ?? []).map((rate) => [rate.id, rate.value] as const),
+    ...calculator.parameters.map((parameter) => {
       const answer = answers[parameter.id] ?? 0
-      return [parameter.id, parameter.kind === "SLIDER" ? answer : (parameter.options?.[answer]?.value ?? 0)]
+      return [parameter.id, parameter.kind === "SLIDER" ? answer : (parameter.options?.[answer]?.value ?? 0)] as const
     }),
-  )
+  ])
 }
 
 /** The price in whole units of the currency, half up; `null` when the formula does not give a usable number. */
@@ -197,6 +199,12 @@ export function priceOf(calculator: Calculator, answers: Answers): number | null
 /** A whole amount in the currency: `11 250 ₽`. */
 export function formatWhole(amount: number, currency: string): string {
   return new Intl.NumberFormat("ru-RU", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount)
+}
+
+/** The sign of a currency: `₽` for `RUB`. */
+export function currencySign(currency: string): string {
+  const parts = new Intl.NumberFormat("ru-RU", { style: "currency", currency }).formatToParts(0)
+  return parts.find((part) => part.type === "currency")?.value ?? currency
 }
 
 /** The answer of a parameter as the visitor reads it: the number with its unit, or the label of the chosen option. */
