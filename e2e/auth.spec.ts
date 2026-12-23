@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { holdCode } from "./support/early"
 import { linkTo, waitForMail } from "./support/mail"
 import { Api, newPerson, PASSWORD, registerConfirmed, signIn } from "./support/world"
 
@@ -21,6 +22,31 @@ test.describe("registration and sign-in", () => {
     await page.getByRole("button", { name: "Войти" }).click()
     await expect(page).toHaveURL(/\/cabinet$/)
     await expect(page.getByText("Станьте мастером")).toBeVisible()
+  })
+
+  test("what is typed before the code of the page arrives stays, and the password never gets into the address", async ({ page }) => {
+    const person = newPerson("early")
+    await registerConfirmed(person)
+    const arrive = await holdCode(page)
+
+    await page.goto("/login?returnTo=%2Fcabinet", { waitUntil: "commit" })
+    await page.getByLabel("Почта").fill(person.email)
+    await page.getByLabel("Пароль").fill(person.password)
+    await expect(page.getByRole("button", { name: "Войти" })).toBeDisabled()
+    await page.getByLabel("Пароль").press("Enter")
+    // A program that fills in passwords may send the form past the button.
+    await page.locator("form").evaluate((form: HTMLFormElement) => form.submit())
+    await page.waitForLoadState("domcontentloaded")
+    expect(page.url()).not.toContain("password")
+
+    await page.goto("/login?returnTo=%2Fcabinet", { waitUntil: "commit" })
+    await page.getByLabel("Почта").fill(person.email)
+    await page.getByLabel("Пароль").fill(person.password)
+    arrive()
+    await expect(page.getByRole("button", { name: "Войти" })).toBeEnabled()
+    await expect(page.getByLabel("Почта")).toHaveValue(person.email)
+    await page.getByRole("button", { name: "Войти" }).click()
+    await expect(page).toHaveURL(/\/cabinet$/)
   })
 
   test("registration needs the consent and the age, refuses a common password and confirms the address by the link (AC-08, AC-10)", async ({ page }) => {

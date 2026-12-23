@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
+import { EarlyForm, keepTyped, useCodeReady } from "@/components/auth/early-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { Button } from "@/components/ui/button"
@@ -18,6 +19,7 @@ import { type ForgotPasswordValues, forgotPasswordSchema } from "@/lib/auth/sche
  */
 export function ForgotPasswordForm() {
   const [sent, setSent] = useState(false)
+  const ready = useCodeReady()
   const [failure, setFailure] = useState<string | null>(null)
   const {
     register,
@@ -47,15 +49,15 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+    <EarlyForm onSubmit={submit} className="flex flex-col gap-4">
       {failure ? <FormAlert message={failure} /> : null}
-      <TextField label="Почта" type="email" autoComplete="email" error={errors.email?.message} {...register("email")} />
-      <Button type="submit" disabled={isSubmitting}>
+      <TextField label="Почта" type="email" autoComplete="email" error={errors.email?.message} {...keepTyped(register("email"))} />
+      <Button type="submit" disabled={!ready || isSubmitting}>
         {isSubmitting ? "Отправляем…" : "Отправить ссылку"}
       </Button>
       <Link href="/login" className="text-sm text-muted-foreground underline underline-offset-4">
         Вернуться ко входу
       </Link>
-    </form>
+    </EarlyForm>
   )
 }
