@@ -17,7 +17,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { VerifiedBadge } from "@/components/catalog/verified-badge"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
-import { errorTextOf } from "@/lib/api/errors"
+import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
 import { creatorKey, refreshAdmin } from "@/lib/admin-hooks"
 import { type ReviewStatus, SUSPENSION_LABELS } from "@/lib/cabinet"
@@ -261,7 +261,7 @@ function MoreActions({ view: { profile, owner }, busy, act, ask }: MoreActionsPr
 }
 
 function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueueState }) {
-  const { profile, owner } = view
+  const { profile, owner, revision } = view
   const id = profile.id
   const name = profile.displayName ?? "Без названия"
   const router = useRouter()
@@ -288,6 +288,8 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
       await refreshAdmin()
     } catch (error) {
       setFailure(errorTextOf(error))
+      // The creator has changed the showcase meanwhile: the moderator gets to see how it is now before they decide again.
+      if (error instanceof ApiError && error.code === "CONTENT_CHANGED") await refreshAdmin()
     } finally {
       setBusy(false)
     }
@@ -299,8 +301,12 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
       await goOn(text)
     })
 
-  /** Without a list everything that waits is approved, and the edited text counts as seen. */
-  const approveAll = () => expectOk(api.POST("/v1/admin/creators/{id}/content/approve", path))
+  /**
+   * Without a list everything that waits is approved, and the edited text counts as seen. The revision of the card says what was on the
+   * screen: what the creator has added or changed since is not approved unseen (ADR 0050).
+   */
+  const approveContent = (items?: ContentRef[]) =>
+    expectOk(api.POST("/v1/admin/creators/{id}/content/approve", { ...path, body: { revision, ...(items ? { items } : {}) } }))
 
   const confirm = async (reason: string) => {
     if (dialog === null) return
@@ -353,7 +359,7 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
         <div className="flex flex-wrap items-center gap-2">
           {main === "showcase" ? (
             <>
-              <Button disabled={busy} onClick={() => void approve(`Витрина «${name}» одобрена.`, () => unwrap(api.POST("/v1/admin/creators/{id}/approve", path)))}>
+              <Button disabled={busy} onClick={() => void approve(`Витрина «${name}» одобрена.`, () => unwrap(api.POST("/v1/admin/creators/{id}/approve", { ...path, body: { revision } })))}>
                 Одобрить витрину
               </Button>
               <Button variant="destructive" disabled={busy} onClick={() => setDialog({ kind: "reject" })}>
@@ -362,12 +368,12 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
             </>
           ) : null}
           {main === "content" ? (
-            <Button disabled={busy} onClick={() => void approve(`Материалы витрины «${name}» одобрены.`, approveAll)}>
+            <Button disabled={busy} onClick={() => void approve(`Материалы витрины «${name}» одобрены.`, () => approveContent())}>
               Одобрить всё ожидающее ({pendingRefsOf(view).length})
             </Button>
           ) : null}
           {main === "text" ? (
-            <Button disabled={busy} onClick={() => void approve(`Текст витрины «${name}» проверен.`, approveAll)}>
+            <Button disabled={busy} onClick={() => void approve(`Текст витрины «${name}» проверен.`, () => approveContent())}>
               Текст в порядке
             </Button>
           ) : null}
@@ -378,7 +384,7 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
         view={view}
         controls={{
           busy,
-          approveContent: (ref) => void act(() => expectOk(api.POST("/v1/admin/creators/{id}/content/approve", { ...path, body: { items: [ref] } }))),
+          approveContent: (ref) => void act(() => approveContent([ref])),
           rejectContent: (ref) => setDialog({ kind: "reject-content", ref }),
         }}
       />

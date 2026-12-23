@@ -125,6 +125,7 @@ const listing = (id: string, reviewStatus: MyListing["reviewStatus"], photoStatu
   ({ id, reviewStatus, photos: photoStatuses.map((status, index) => ({ id: `${id}-p${index}`, image, reviewStatus: status })) }) as MyListing
 const work = (id: string, reviewStatus: MyPortfolioItem["reviewStatus"]) => ({ id, reviewStatus }) as MyPortfolioItem
 const view = (parts: Partial<AdminCreatorView>): AdminCreatorView => ({
+  revision: "r1",
   profile: profile(),
   owner: { id: "u1", email: "a@example.org", name: "Анна", status: "ACTIVE" },
   listings: [],

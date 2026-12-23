@@ -233,6 +233,8 @@ test("a master complains about a request, and an administrator takes it down wit
   await registerConfirmed(buyer)
   const buyerApi = await Api.login(buyer.email, buyer.password)
   const request = await publish(buyerApi, buyer, "Продаю курсы, пишите.")
+  const answered = await prepareCreator("answered", { publish: true })
+  await answer(answered, request, 1400000)
   await buyerApi.dispose()
 
   await signIn(page, creator.person, `/cabinet/tenders/${request.id}`)
@@ -254,6 +256,15 @@ test("a master complains about a request, and an administrator takes it down wit
 
   await page.reload()
   await expect(page.getByText("Заявка не найдена или уже закрыта.")).toBeVisible()
+  // The master who answered learns that it is gone and keeps the own answer, but not what the request said (ADR 0050).
+  const master = await (await browser.newContext()).newPage()
+  await signIn(master, answered.person, "/cabinet/tenders?view=answered")
+  await master.getByRole("link", { name: "Заявка снята" }).click()
+  await expect(master.getByRole("heading", { name: "Заявка снята" })).toBeVisible()
+  await expect(master.getByText("Администратор снял заявку.")).toBeVisible()
+  await expect(master.getByText("Продаю курсы, пишите.")).toHaveCount(0)
+  await expect(master.getByText("Любой", { exact: true })).toHaveCount(0)
+  await answered.api.dispose()
   const author = await (await browser.newContext()).newPage()
   await signIn(author, buyer, "/cabinet/tenders?view=mine&state=CLOSED")
   await expect(author.getByRole("article").filter({ hasText: request.title })).toContainText("Причина: Это реклама, а не заявка.")

@@ -117,6 +117,8 @@ export const UPGRADE_EVENT = "egg:upgrade-required"
 export const OFFER_LOGIN_EVENT = "egg:offer-login"
 
 const browserHooks: ClientHooks = {
+  // The session has ended: a full load, not a router push, drops everything the page still holds of the person who was signed in.
+  // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- see above
   onLogin: (returnTo) => window.location.assign(`/login?returnTo=${encodeURIComponent(returnTo)}`),
   onOfferLogin: () => window.dispatchEvent(new Event(OFFER_LOGIN_EVENT)),
   onUpgrade: () => window.dispatchEvent(new Event(UPGRADE_EVENT)),
