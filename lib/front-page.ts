@@ -1,4 +1,4 @@
-import { z } from "@/lib/zod"
+import { type Checked, z } from "@/lib/zod"
 import type { components } from "@/lib/api/schema"
 
 type Schemas = components["schemas"]
@@ -78,7 +78,7 @@ export const frontPageSchema = z.object({
     INVITATION: z.boolean(),
   }),
 })
-export type FrontPageValues = z.infer<typeof frontPageSchema>
+export type FrontPageValues = Checked<typeof frontPageSchema>
 
 export const heroValuesOf = (hero: FrontPageHero): FrontPageValues["hero"] => ({ ...hero, details: hero.details ?? "" })
 

@@ -1,4 +1,4 @@
-import { z } from "@/lib/zod"
+import { type Entered, z } from "@/lib/zod"
 import { type CreatorProfileInput, type ListingInput, type MyListing, type MyPortfolioItem, type PortfolioItemInput, minorOfRubles, rublesOfMinor, tagsOfText, textOfTags, type MyCreatorProfile } from "@/lib/cabinet"
 
 const MAX_TAGS = 10
@@ -22,7 +22,7 @@ export const becomeCreatorSchema = z.object({
   categoryId: z.string().min(1, "Выберите категорию."),
 })
 
-export type BecomeCreatorValues = z.input<typeof becomeCreatorSchema>
+export type BecomeCreatorValues = Entered<typeof becomeCreatorSchema>
 
 /** Every field of the showcase is optional on the API, so a draft can be saved step by step; the checklist says what is still missing. */
 export const profileSchema = z.object({
@@ -43,7 +43,7 @@ export const profileSchema = z.object({
     .optional(),
 })
 
-export type ProfileValues = z.input<typeof profileSchema>
+export type ProfileValues = Entered<typeof profileSchema>
 
 export function profileValuesOf(profile: MyCreatorProfile): ProfileValues {
   return {
@@ -88,7 +88,7 @@ export const listingSchema = z
     }
   })
 
-export type ListingValues = z.input<typeof listingSchema>
+export type ListingValues = Entered<typeof listingSchema>
 
 export const EMPTY_LISTING: ListingValues = {
   type: "SERVICE",
@@ -156,7 +156,7 @@ export const portfolioSchema = z.object({
   subcategoryId: z.string(),
 })
 
-export type PortfolioValues = z.input<typeof portfolioSchema>
+export type PortfolioValues = Entered<typeof portfolioSchema>
 
 /** What the form of a work starts with when it changes a work that exists. */
 export function portfolioValuesOf(item: MyPortfolioItem): PortfolioValues {
