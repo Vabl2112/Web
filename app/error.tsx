@@ -1,15 +1,20 @@
 "use client"
 
-import { startTransition } from "react"
+import { startTransition, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
+import { reportFromBrowser } from "@/lib/client-errors"
 
 /**
  * What a page shows when reading its data failed (the backend is down or busy): the same words for everybody, and a way to try again.
  * The data of these pages is read on the server, so trying again must read it again (`refresh`) and not only draw the same error anew.
  */
-export default function ErrorPage({ reset }: { reset(): void }) {
+export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset(): void }) {
   const router = useRouter()
+  useEffect(() => {
+    // An error with a digest happened on the web server, which has told of it already (instrumentation.ts).
+    if (!error.digest) reportFromBrowser("RENDER", error)
+  }, [error])
   const tryAgain = () =>
     startTransition(() => {
       router.refresh()

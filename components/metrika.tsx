@@ -124,7 +124,7 @@ function afterTitle(before: string | undefined, send: () => void): () => void {
  * A counter that runs cannot be stopped: when the visitor withdraws in another tab, or this tab goes to a page that is not counted, the
  * counter of this tab sends no more pages, and the next page of the tab is loaded again, without it.
  */
-export function Metrika({ id }: { id: number | null }) {
+export function Metrika({ id, nonce }: { id: number | null; nonce?: string }) {
   const choice = useChoice()
   const pathname = usePathname()
   const previous = useRef<{ url: string; title: string } | null>(null)
@@ -180,7 +180,8 @@ export function Metrika({ id }: { id: number | null }) {
   )
   return (
     <>
-      {early ? <script dangerouslySetInnerHTML={{ __html: earlyScript() }} /> : null}
+      {/* A browser hides the nonce from the scripts of the page, so React would see another value than the server wrote. */}
+      {early ? <script nonce={nonce} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: earlyScript() }} /> : null}
       {banner}
     </>
   )

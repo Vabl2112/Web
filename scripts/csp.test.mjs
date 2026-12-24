@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
-import { METRIKA_ORIGINS, contentSecurityPolicy } from "./csp.mjs"
+import { METRIKA_ORIGINS, contentSecurityPolicy as policyOf, originOf } from "./csp.mjs"
 
+const contentSecurityPolicy = (options = {}) => policyOf({ nonce: "abc", ...options })
 const directive = (policy, name) => policy.split("; ").find((part) => part.startsWith(`${name} `))
 
 describe("contentSecurityPolicy", () => {
@@ -20,7 +21,7 @@ describe("contentSecurityPolicy", () => {
   it("lets the counter of Yandex Metrika load and send, and nothing else of another site (ADR 0033)", () => {
     const policy = contentSecurityPolicy()
 
-    expect(directive(policy, "script-src")).toBe("script-src 'self' 'unsafe-inline' https://mc.yandex.ru https://yastatic.net")
+    expect(directive(policy, "script-src")).toBe("script-src 'self' 'nonce-abc' 'strict-dynamic' https://mc.yandex.ru https://yastatic.net")
     expect(directive(policy, "connect-src")).toBe(`connect-src 'self' ${metrika}`)
     expect(METRIKA_ORIGINS).toContain("https://mc.yandex.ru")
     expect(METRIKA_ORIGINS.every((origin) => /^https:\/\/mc\.yandex\.[a-z.]+$/.test(origin))).toBe(true)
@@ -28,8 +29,14 @@ describe("contentSecurityPolicy", () => {
     expect(policy).not.toContain("wss:")
   })
 
+  it("runs no script without the nonce of the answer (ADR 0055)", () => {
+    expect(directive(contentSecurityPolicy(), "script-src")).not.toContain("unsafe-inline")
+  })
+
   it("stops the build for a media origin that is not an address", () => {
-    expect(() => contentSecurityPolicy({ mediaOrigin: "media" })).toThrow()
+    expect(() => originOf("media")).toThrow()
+    expect(originOf("https://media.example.org/media/")).toBe("https://media.example.org")
+    expect(originOf(undefined)).toBe("")
   })
 
   it("forbids framing, plugins, other bases and forms to other sites", () => {

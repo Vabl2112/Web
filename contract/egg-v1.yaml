@@ -64,6 +64,33 @@ paths:
           $ref: '#/components/responses/TooManyRequests'
         '500':
           $ref: '#/components/responses/InternalServerError'
+  /v1/meta/client-errors:
+    post:
+      tags: [meta]
+      operationId: reportClientError
+      summary: Report an error of the client
+      description: |
+        The client tells that a page or a script of its own failed (ADR 0055). Nothing is stored: the error goes to the log of the server, without the address and the account, and a counter of such errors raises the alert of the team. The parameters of `page` are dropped, and e-mail addresses and tokens in the texts are masked.
+        Never answered with `426`. At most 10 per hour from one address and 500 per hour in all (`429`).
+      x-egg-auth: public
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientErrorInput'
+      responses:
+        '204':
+          description: Taken.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
 
   # ------------------------------------------------------------ identity
   /v1/auth/register:
@@ -6358,6 +6385,37 @@ components:
       type: string
       description: "`VIEW`: a showcase or a listing opened, a post seen. `WRITE`: «Написать» pressed on a showcase or a listing (not for a post)."
       enum: [VIEW, WRITE]
+    ClientErrorKind:
+      type: string
+      description: "`RENDER`: a page could not be drawn; `SCRIPT`: an error that nothing caught, a rejected promise included; `SERVER`: the web server failed while it drew a page."
+      enum: [RENDER, SCRIPT, SERVER]
+    ClientErrorInput:
+      type: object
+      required: [kind, message]
+      properties:
+        kind:
+          $ref: '#/components/schemas/ClientErrorKind'
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+        page:
+          type: string
+          maxLength: 500
+          description: The path of the page; the server drops everything from `?` or `#` on.
+        stack:
+          type: string
+          maxLength: 4000
+          description: The places in the scripts of the client, as the browser writes them.
+        digest:
+          type: string
+          maxLength: 100
+          description: The number that the web server gave to its error, to find it in the log of that server.
+      example:
+        kind: RENDER
+        message: Cannot read properties of undefined (reading 'title')
+        page: /listings/0192f1c6-3333-7000-8000-000000000003
+        stack: at tm (https://egg.example.org/_next/static/chunks/0a1b2c.js:1:2345)
     ViewInput:
       type: object
       required: [subject, id, source]

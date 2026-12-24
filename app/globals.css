@@ -153,3 +153,37 @@
     display: none;
   }
 }
+
+/* The next page is on its way (ADR 0055). The line waits a moment, so a page that comes at once shows none; it never reaches the end by itself. */
+.navigation-progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: 3px;
+  background: var(--foreground);
+  transform-origin: left;
+  pointer-events: none;
+  animation: navigation-progress 10s cubic-bezier(0.1, 0.7, 0.1, 1) 150ms both;
+}
+@keyframes navigation-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.92);
+  }
+}
+/* Less motion: the whole line appears at once and stays still. */
+@media (prefers-reduced-motion: reduce) {
+  .navigation-progress {
+    animation: navigation-progress-still 1ms linear 150ms both;
+  }
+}
+@keyframes navigation-progress-still {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

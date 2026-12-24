@@ -43,6 +43,9 @@ copy (`contract/SHA256SUMS`). `lib/api/schema.d.ts` is generated from the copy a
 - `next.config.mjs` takes the build number `N` for `X-EGG-Client: web/<N>` from `scripts/build-version.mjs` (commit time of HEAD).
   A build without git history fails on purpose; pass `EGG_WEB_VERSION=<N>` when there is none.
 - `scripts/compute-min-supported.mjs` decides `EGG_CLIENTS_WEB_MIN_SUPPORTED` for a deploy of the pair (used by the deploy step, P9.1).
+- A script runs only with the nonce of its answer (ADR 0055 of `egg-backend`; `proxy.ts`, `scripts/csp.mjs`). Next puts it on its own scripts; an inline
+  script of ours takes it as a prop from the layout. No handlers in attributes, no `eval`.
+- Forms take `z`, `Checked` and `Entered` from `lib/zod.ts`, never from `zod`: its own `z` brings the texts of errors in fifty languages.
 - No `.only` in tests (Vitest runs with `allowOnly: false`), no committed `eslint-disable` without a reason after `--`.
 - Keep TypeScript on 5.x: `openapi-typescript` 7 crashes on TypeScript 7.
 - ESLint is on 9.39 because the plugins behind `eslint-config-next` (react, import, jsx-a11y) do not support ESLint 10 yet; ESLint 9 is

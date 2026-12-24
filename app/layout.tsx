@@ -1,17 +1,18 @@
 import type { Metadata } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { ApiNotices } from '@/components/api-notices'
 import { BetaFeedback } from '@/components/beta-feedback'
 import { ChatProvider } from '@/components/messaging/chat-provider'
 import { Metrika } from '@/components/metrika'
+import { NavigationProgress } from '@/components/navigation-progress'
 import { ThemeProvider } from '@/components/theme-provider'
 import { ViewTracker } from '@/components/views/view-tracker'
 import { KnownAtStart } from '@/components/known-at-start'
 import { serverApi } from '@/lib/api/server'
 import { metrikaId } from '@/lib/metrika-server'
 import { OPEN_GRAPH, siteOrigin } from '@/lib/site'
-import { SESSION_MARKER_COOKIE } from '@/proxy'
+import { NONCE_HEADER, SESSION_MARKER_COOKIE } from '@/proxy'
 import './globals.css'
 
 // The site is in Russian: the Cyrillic part of the font loads with the page, not after the first text has been drawn without it.
@@ -60,17 +61,19 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined
   return (
     // The script of the theme changes the class of this element before React sees it (ADR 0049).
     <html lang="ru" className={`${geist.className} ${geistMono.className}`} suppressHydrationWarning>
       <body className="font-sans antialiased">
-        <ThemeProvider>
+        <ThemeProvider nonce={nonce}>
           <KnownAtStart {...await knownAtStart()}>
             <ChatProvider>{children}</ChatProvider>
             <ApiNotices />
             <BetaFeedback />
             <ViewTracker />
-            <Metrika id={await metrikaId()} />
+            <NavigationProgress />
+            <Metrika id={await metrikaId()} nonce={nonce} />
           </KnownAtStart>
         </ThemeProvider>
         {await analytics()}

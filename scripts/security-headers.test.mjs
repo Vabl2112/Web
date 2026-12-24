@@ -4,10 +4,8 @@ import { securityHeaders } from "./security-headers.mjs"
 const valueOf = (headers, key) => headers.find((header) => header.key === key)?.value
 
 describe("securityHeaders", () => {
-  it("carries the content security policy of the site, with the media origin", () => {
-    const headers = securityHeaders({ mediaOrigin: "https://media.example.org" })
-
-    expect(valueOf(headers, "Content-Security-Policy")).toContain("img-src 'self' data: https://media.example.org")
+  it("leaves the content security policy to proxy.ts: two of them would both hold", () => {
+    expect(valueOf(securityHeaders(), "Content-Security-Policy")).toBeUndefined()
   })
 
   it("forbids sniffing and framing, and cuts the referrer to the origin for other sites", () => {
