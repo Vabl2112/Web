@@ -207,6 +207,19 @@ test.describe("moderation", () => {
     await expect(tabs.getByRole("link", { name: "Метрики" })).toHaveAttribute("aria-current", "page")
     await expect(tabs.getByRole("link", { name: "Модерация" })).not.toHaveAttribute("aria-current", "page")
     await expect(page.getByText("Активных витрин").first()).toBeVisible()
+    // The chart in the dark theme: the labels of the axes are as light as other quiet text, and the legend follows the order of the bars.
+    await page.emulateMedia({ colorScheme: "dark" })
+    await expect(page.locator("html")).toHaveClass(/dark/)
+    const chart = page.locator("[data-chart]").first()
+    const quiet = await page.locator("html").evaluate((html) => {
+      const probe = html.ownerDocument.body.appendChild(html.ownerDocument.createElement("i"))
+      probe.style.color = "var(--muted-foreground)"
+      const color = getComputedStyle(probe).color
+      probe.remove()
+      return color
+    })
+    await expect(chart.locator("svg text").first()).toHaveCSS("fill", quiet)
+    await expect(chart.locator(".recharts-legend-wrapper")).toHaveText("Новые обращенияС ответом мастера")
     const admin = await adminApi()
     const showcases = await admin.ok<{ byStatus: { status: string; count: number }[] }>(admin.get("/admin/metrics/showcases"))
     await admin.dispose()
