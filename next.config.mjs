@@ -1,20 +1,20 @@
 import { computeBuildVersion } from "./scripts/build-version.mjs"
+import { originOf } from "./scripts/csp.mjs"
 import { securityHeaders } from "./scripts/security-headers.mjs"
 
 // Set for `pnpm dev` and for a build that has no web server in front of it (the demo on Vercel): `/api/v1/...` goes to the backend.
 // Behind nginx (the image for the VM) it is not set: nginx routes `/api/v1/` itself.
 const apiOrigin = process.env.EGG_API_ORIGIN
 
-const headers = securityHeaders({
-  mediaOrigin: process.env.EGG_MEDIA_ORIGIN,
-  development: process.env.NODE_ENV !== "production",
-})
+const headers = securityHeaders()
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // The build number sent as `X-EGG-Client: web/<N>`; a build without git history fails here on purpose.
   env: {
     NEXT_PUBLIC_EGG_WEB_VERSION: String(computeBuildVersion()),
+    // For the policy that proxy.ts makes: like the number, it belongs to the build.
+    EGG_MEDIA_ORIGIN: originOf(process.env.EGG_MEDIA_ORIGIN),
   },
   images: {
     unoptimized: true,

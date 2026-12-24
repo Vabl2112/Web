@@ -25,6 +25,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/meta/client-errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report an error of the client
+         * @description The client tells that a page or a script of its own failed (ADR 0055). Nothing is stored: the error goes to the log of the server, without the address and the account, and a counter of such errors raises the alert of the team. The parameters of `page` are dropped, and e-mail addresses and tokens in the texts are masked.
+         *     Never answered with `426`. At most 10 per hour from one address and 500 per hour in all (`429`).
+         */
+        post: operations["reportClientError"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/register": {
         parameters: {
             query?: never;
@@ -3327,6 +3348,29 @@ export interface components {
          */
         ViewEvent: "VIEW" | "WRITE";
         /**
+         * @description `RENDER`: a page could not be drawn; `SCRIPT`: an error that nothing caught, a rejected promise included; `SERVER`: the web server failed while it drew a page.
+         * @enum {string}
+         */
+        ClientErrorKind: "RENDER" | "SCRIPT" | "SERVER";
+        /**
+         * @example {
+         *       "kind": "RENDER",
+         *       "message": "Cannot read properties of undefined (reading 'title')",
+         *       "page": "/listings/0192f1c6-3333-7000-8000-000000000003",
+         *       "stack": "at tm (https://egg.example.org/_next/static/chunks/0a1b2c.js:1:2345)"
+         *     }
+         */
+        ClientErrorInput: {
+            kind: components["schemas"]["ClientErrorKind"];
+            message: string;
+            /** @description The path of the page; the server drops everything from `?` or `#` on. */
+            page?: string;
+            /** @description The places in the scripts of the client, as the browser writes them. */
+            stack?: string;
+            /** @description The number that the web server gave to its error, to find it in the log of that server. */
+            digest?: string;
+        };
+        /**
          * @example {
          *       "subject": "LISTING",
          *       "id": "0192f1c6-3333-7000-8000-000000000003",
@@ -5471,6 +5515,34 @@ export interface operations {
             };
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["InternalServerError"];
+        };
+    };
+    reportClientError: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientErrorInput"];
+            };
+        };
+        responses: {
+            /** @description Taken. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     registerAccount: {

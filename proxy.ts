@@ -1,15 +1,42 @@
 import { NextResponse, type NextRequest } from "next/server"
+import { contentSecurityPolicy } from "./scripts/csp.mjs"
 
 /** The cookie that says "a session exists": it has no secret, the token is another cookie that only the API sees (AC-40 (а)). */
 export const SESSION_MARKER_COOKIE = "egg_session"
 
+/** Hands the nonce of the answer to the layout, for the scripts that we write into the page ourselves. */
+export const NONCE_HEADER = "x-nonce"
+
+const NEEDS_SESSION = /^\/(cabinet|messages|admin|feed)(\/|$)/
+
 /**
- * Sends a guest from the pages that need a session to the login page, back to where they were going. It only looks for the marker
+ * Two things happen before a page is drawn.
+ *
+ * A guest goes from the pages that need a session to the login page, and back to where they were going. This only looks for the marker
  * cookie: it does not read the token and does not know the roles, so the API alone decides who may do what (a page that the API
  * refuses with `403` shows "no access").
+ *
+ * Every page gets a policy with a nonce of its own (ADR 0055). Next finds it in the headers of the request and puts it on its scripts.
  */
 export function proxy(request: NextRequest) {
-  if (request.cookies.get(SESSION_MARKER_COOKIE)?.value) return NextResponse.next()
+  const guest = !request.cookies.get(SESSION_MARKER_COOKIE)?.value
+  if (guest && NEEDS_SESSION.test(request.nextUrl.pathname)) return toLogin(request)
+
+  const nonce = crypto.randomUUID()
+  const policy = contentSecurityPolicy({
+    nonce,
+    mediaOrigin: process.env.EGG_MEDIA_ORIGIN,
+    development: process.env.NODE_ENV !== "production",
+  })
+  const headers = new Headers(request.headers)
+  headers.set(NONCE_HEADER, nonce)
+  headers.set("Content-Security-Policy", policy)
+  const response = NextResponse.next({ request: { headers } })
+  response.headers.set("Content-Security-Policy", policy)
+  return response
+}
+
+function toLogin(request: NextRequest) {
   const login = request.nextUrl.clone()
   login.pathname = "/login"
   login.search = `?returnTo=${encodeURIComponent(`${request.nextUrl.pathname}${request.nextUrl.search}`)}`
@@ -17,5 +44,19 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/cabinet/:path*", "/messages/:path*", "/admin/:path*", "/feed"],
+  matcher: [
+    // The pages that need a session, however they are asked for: a click asks for the data of the page only.
+    "/cabinet/:path*",
+    "/messages/:path*",
+    "/admin/:path*",
+    "/feed",
+    // The documents. The policy belongs to them; the data of a page and the files of the build run under the one of their document.
+    {
+      source: "/((?!api/|_next/).*)",
+      missing: [
+        { type: "header", key: "rsc" },
+        { type: "header", key: "next-router-prefetch" },
+      ],
+    },
+  ],
 }
