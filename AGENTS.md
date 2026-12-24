@@ -1,6 +1,6 @@
 # AGENTS.md - egg-web
 
-Web client of EGG, a marketplace of creative people: Next.js 16 (App Router), React 19, TypeScript 5.7, Tailwind 4, pnpm 10.
+Web client of EGG, a marketplace of creative people: Next.js 16 (App Router), React 19, TypeScript 6, Tailwind 4, pnpm 10.
 The backend, the API contract and the plan live in the repository `egg-backend` (`docs/`, `contract/`).
 
 ## Work from a path without non-ASCII characters (Windows)
@@ -27,7 +27,7 @@ copy (`contract/SHA256SUMS`). `lib/api/schema.d.ts` is generated from the copy a
   (or `EGG_BACKEND_DIR`), run `pnpm api:sync` (HEAD of that checkout) or `pnpm api:sync --ref contract-v0.2.0` (a tag), and commit
   `contract/` and `lib/api/schema.d.ts`. It copies the committed content from git, so uncommitted changes are never synced.
 - `pnpm api:gen` only regenerates the types; `pnpm api:check` fails when the copy was edited by hand or the types are stale. Types are
-  generated with `--default-non-nullable false` (optional request fields with defaults stay optional) and TypeScript 5.x.
+  generated with `--default-non-nullable false` (optional request fields with defaults stay optional).
 - The repository is public, so the contract is public too. There is no image pinning and no bot PR yet (they come with the staging
   deploy, P9.1).
 - Use the generated types with `openapi-fetch`: `createClient<paths>(...)` (see `docs/spikes/s2-client-check.ts` in `egg-backend` for
@@ -47,9 +47,11 @@ copy (`contract/SHA256SUMS`). `lib/api/schema.d.ts` is generated from the copy a
   script of ours takes it as a prop from the layout. No handlers in attributes, no `eval`.
 - Forms take `z`, `Checked` and `Entered` from `lib/zod.ts`, never from `zod`: its own `z` brings the texts of errors in fifty languages.
 - No `.only` in tests (Vitest runs with `allowOnly: false`), no committed `eslint-disable` without a reason after `--`.
-- Keep TypeScript on 5.x: `openapi-typescript` 7 crashes on TypeScript 7.
-- ESLint is on 9.39 because the plugins behind `eslint-config-next` (react, import, jsx-a11y) do not support ESLint 10 yet; ESLint 9 is
-  out of upstream support, so move to 10 as soon as those plugins allow it.
+- TypeScript stays on 6.0: `typescript-eslint` takes versions below 6.1 only, and `openapi-typescript` 7 crashes on TypeScript 7. Move to 7 when both
+  support it.
+- `pnpm.peerDependencyRules` in `package.json` lets four packages run next to a newer version than they declare: the react, import and jsx-a11y plugins
+  of ESLint (`eslint-config-next` supports ESLint 10 with them) and `openapi-typescript` with TypeScript 6. Drop an entry once its package declares
+  the version itself.
 - Pin new dependencies exactly; take releases that are at least two weeks old.
 
 ## Not here yet
