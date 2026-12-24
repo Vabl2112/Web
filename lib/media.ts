@@ -43,3 +43,22 @@ export function pastedImages(files: File[], text: string): File[] {
   if (words !== "" && !ADDRESS_ONLY.test(words)) return []
   return files.filter(({ type }) => type.startsWith("image/"))
 }
+
+/**
+ * Which of the chosen files can be added to the photos that are there already, at most `max` in all, and what to say about the others. One
+ * wrong file does not hold back the rest of the choice.
+ */
+export function chooseImages<F extends { name: string; size: number; type: string }>(
+  files: F[],
+  already: number,
+  max: number,
+): { fitting: F[]; note: string | null } {
+  const wrong = files.flatMap((file) => {
+    const problem = imageFileProblem(file)
+    return problem === null ? [] : [files.length === 1 ? problem : `«${file.name}» не добавлен. ${problem}`]
+  })
+  const good = files.filter((file) => imageFileProblem(file) === null)
+  const fitting = good.slice(0, Math.max(0, max - already))
+  const notes = good.length > fitting.length ? [...wrong, `Не больше ${max} фото: лишние не добавлены.`] : wrong
+  return { fitting, note: notes.length === 0 ? null : notes.join(" ") }
+}
