@@ -1,4 +1,4 @@
-import { z } from "@/lib/zod"
+import { type Entered, z } from "@/lib/zod"
 
 /** The limits of the contract (`RegisterRequest`, `PasswordResetConfirmRequest`); the API checks them again and also the list of common passwords. */
 export const MIN_PASSWORD_LENGTH = 10
@@ -52,10 +52,10 @@ export const changePasswordSchema = z
 
 export const changeEmailSchema = z.object({ email, current: currentPassword })
 
-export type LoginValues = z.input<typeof loginSchema>
-export type RegisterValues = z.input<typeof registerSchema>
-export type ForgotPasswordValues = z.input<typeof forgotPasswordSchema>
-export type ResetPasswordValues = z.input<typeof resetPasswordSchema>
-export type NameValues = z.input<typeof nameSchema>
-export type ChangePasswordValues = z.input<typeof changePasswordSchema>
-export type ChangeEmailValues = z.input<typeof changeEmailSchema>
+export type LoginValues = Entered<typeof loginSchema>
+export type RegisterValues = Entered<typeof registerSchema>
+export type ForgotPasswordValues = Entered<typeof forgotPasswordSchema>
+export type ResetPasswordValues = Entered<typeof resetPasswordSchema>
+export type NameValues = Entered<typeof nameSchema>
+export type ChangePasswordValues = Entered<typeof changePasswordSchema>
+export type ChangeEmailValues = Entered<typeof changeEmailSchema>
