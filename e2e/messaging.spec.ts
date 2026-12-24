@@ -213,6 +213,44 @@ test("a buyer sends photos with the first message, the creator answers with a pa
   await expect(thread.getByRole("button", { name: /^Открыть фото/ })).toHaveCount(1)
 })
 
+/** Drops files on an element, as a person does from a folder. */
+async function dropFiles(target: Locator, files: { name: string; mimeType: string; buffer: Buffer }[]): Promise<boolean> {
+  return target.evaluate(
+    (element, sent) => {
+      const dataTransfer = new DataTransfer()
+      for (const { name, type, base64 } of sent) {
+        dataTransfer.items.add(new File([Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))], name, { type }))
+      }
+      const fire = (type: string) => element.dispatchEvent(new DragEvent(type, { dataTransfer, bubbles: true, cancelable: true }))
+      fire("dragenter")
+      fire("dragover")
+      return !fire("drop")
+    },
+    files.map((file) => ({ name: file.name, type: file.mimeType, base64: file.buffer.toString("base64") })),
+  )
+}
+
+test("files dropped anywhere on the chat become photos, and a file that is not a picture is named (AC-76)", async ({ page }) => {
+  test.skip(!(await messagingIsOn()), "messaging is off in this backend")
+  const creator = await prepareCreator("drop-photo", { publish: true })
+  const buyer = newPerson("dropper")
+  await registerConfirmed(buyer)
+
+  await signIn(page, buyer, `/creators/${creator.creatorId}`)
+  await page.getByRole("button", { name: "Написать", exact: true }).click()
+  const form = page.getByRole("dialog", { name: "Написать мастеру" })
+  await form.getByLabel("Напишите сообщение").fill("Посмотрите")
+  const note = { name: "note.txt", mimeType: "text/plain", buffer: Buffer.from("text") }
+  const taken = await dropFiles(form.getByRole("heading", { name: "Написать мастеру" }), [solidPng("dropped", [90, 10, 90]), note])
+
+  expect(taken, "the browser must not open the file in place of the page").toBe(true)
+  await expect(form.getByRole("list", { name: "Выбранные фото" }).getByRole("listitem")).toHaveCount(1)
+  await expect(form.getByText("«note.txt» не добавлен.")).toBeVisible()
+  await form.getByRole("button", { name: "Отправить" }).click()
+  const talk = page.getByRole("dialog", { name: "Сообщения" }).getByRole("list", { name: "Переписка" })
+  await expect(talk.getByRole("button", { name: "Открыть фото 1 из 1" })).toBeVisible()
+})
+
 // A photo that another message has used, or that waited for more than a day, is refused in words that say what to do.
 test("a photo that is gone by the time of sending is named, and the message is not lost (AC-76)", async ({ page }) => {
   test.skip(!(await messagingIsOn()), "messaging is off in this backend")

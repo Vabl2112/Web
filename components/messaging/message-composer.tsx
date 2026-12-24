@@ -4,7 +4,7 @@ import { type ClipboardEvent, useRef, useState } from "react"
 import { ImagePlus } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { UploadButton } from "@/components/cabinet/upload-button"
-import { ChosenPhotos, usePhotoPicker } from "@/components/photo-picker"
+import { ChosenPhotos, usePhotoDrop, usePhotoPicker } from "@/components/photo-picker"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { errorTextOf } from "@/lib/api/errors"
@@ -21,7 +21,7 @@ interface MessageComposerProps {
 }
 
 /**
- * The box to write a message: words, up to five photos (chosen or pasted, ADR 0052) or both. The `clientMessageId` is made when the person
+ * The box to write a message: words, up to five photos (chosen, pasted or dropped on the window, ADR 0052) or both. The `clientMessageId` is made when the person
  * presses send and kept until the send succeeds: a retry after a failure carries the same id, so a message that did arrive is never
  * doubled; a changed message is a new one with a new id.
  */
@@ -57,6 +57,10 @@ export function MessageComposer({ onSend, placeholder = "Напишите соо
     void picker.add(files)
   }
 
+  const { box, over } = usePhotoDrop<HTMLFormElement>((files) => {
+    if (!busy && files.length > 0) add(files)
+  })
+
   const paste = (event: ClipboardEvent) => {
     const files = pastedImages(Array.from(event.clipboardData.files), event.clipboardData.getData("text/plain"))
     if (files.length === 0) return
@@ -66,6 +70,7 @@ export function MessageComposer({ onSend, placeholder = "Напишите соо
 
   return (
     <form
+      ref={box}
       onSubmit={(event) => {
         event.preventDefault()
         void send()
@@ -92,6 +97,7 @@ export function MessageComposer({ onSend, placeholder = "Напишите соо
         rows={3}
         maxLength={MAX_MESSAGE_LENGTH}
         placeholder={placeholder}
+        className={over ? "border-ring ring-[3px] ring-ring/50" : undefined}
         aria-label={placeholder}
         onChange={(event) => {
           setText(event.target.value)
@@ -109,8 +115,8 @@ export function MessageComposer({ onSend, placeholder = "Напишите соо
         <div className="flex items-center gap-1 text-xs text-muted-foreground">
           <UploadButton label="Добавить фото" icon={<ImagePlus aria-hidden className="size-5" />} busy={picker.busy} disabled={busy || picker.full} onFiles={add} />
           {/* A phone has no such keys; what is going on is said there too. */}
-          <span role="status">{picker.busy ? "Загружаем фото…" : ""}</span>
-          {picker.busy ? null : <span className="hidden sm:inline">Ctrl + Enter — отправить</span>}
+          <span role="status">{picker.busy ? "Загружаем фото…" : over ? "Отпустите, чтобы добавить фото" : ""}</span>
+          {picker.busy || over ? null : <span className="hidden sm:inline">Ctrl + Enter — отправить</span>}
         </div>
         <Button type="submit" disabled={busy || picker.busy || messageProblem(text, photoIds.length) !== null}>
           {busy ? "Отправляем…" : submitLabel}
