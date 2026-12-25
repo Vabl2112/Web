@@ -61,6 +61,7 @@ export interface paths {
          *     The password must be at least 10 characters and not among the 10 000 most common passwords.
          *     `consentVersion` is the version of the privacy/terms text the user accepted; `adultConfirmed` must be `true` (18+).
          *     An already registered e-mail answers `409 EMAIL_TAKEN`; the endpoint is rate limited.
+         *     A `name` with the address of a site is `400` with the field code `LINK_NOT_ALLOWED`: the name goes into mail.
          */
         post: operations["registerAccount"];
         delete?: never;
@@ -245,7 +246,7 @@ export interface paths {
         get?: never;
         /**
          * Change the name of the signed-in account
-         * @description The name the other side of a conversation or an order sees (ADR 0040); it changes at once. The rules of registration apply: 1 to 80 characters, one line, not white space only. The name of a showcase is its own and does not change with it.
+         * @description The name the other side of a conversation or an order sees (ADR 0040); it changes at once. The rules of registration apply: 1 to 80 characters, one line, not white space only, no address of a site (`LINK_NOT_ALLOWED`). The name of a showcase is its own and does not change with it.
          */
         put: operations["changeMyName"];
         post?: never;
@@ -2082,7 +2083,7 @@ export interface paths {
         put?: never;
         /**
          * Offer an order to the other side of a conversation
-         * @description The master offers an order with a price to the buyer of a conversation of the master's showcase (ADR 0029); the buyer accepts or declines it. A conversation that is not the caller's as the master, a showcase that is not public, or a listing that is not a public one of the showcase is `404`; an offer of the caller to this buyer that still waits is `409 ORDER_PENDING`; a buyer who has deleted the account is `409 COUNTERPART_DELETED`. At most 20 new orders a day per person (`429`).
+         * @description The master offers an order with a price to the buyer of a conversation of the master's showcase (ADR 0029); the buyer accepts or declines it. A conversation that is not the caller's as the master, a showcase that is not public, or a listing that is not a public one of the showcase is `404`; an offer of the caller to this buyer that still waits is `409 ORDER_PENDING`; a buyer who has deleted the account is `409 COUNTERPART_DELETED`, a suspended one `409 COUNTERPART_UNAVAILABLE`. At most 20 new orders a day per person (`429`).
          */
         post: operations["offerOrder"];
         delete?: never;
@@ -2142,7 +2143,7 @@ export interface paths {
         put?: never;
         /**
          * Accept an order
-         * @description The side that did not start the order accepts it (ADR 0029). The master accepting a request of the buyer gives the price (`priceMinor`, required) and may give the date (`dueDate`); the buyer accepts an offer as it is and the body is not read. A step that is not the caller's to take now is `409 ORDER_STATE`.
+         * @description The side that did not start the order accepts it (ADR 0029). The master accepting a request of the buyer gives the price (`priceMinor`, required) and may give the date (`dueDate`); the buyer accepts an offer as it is and the body is not read. A step that is not the caller's to take now is `409 ORDER_STATE`; when the account of the other side is deleted the answer is `409 COUNTERPART_DELETED`, when it is suspended `409 COUNTERPART_UNAVAILABLE` (declining and cancelling stay possible).
          */
         post: operations["acceptOrder"];
         delete?: never;
