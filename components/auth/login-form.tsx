@@ -65,7 +65,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
           autoComplete="current-password"
           className="h-12"
           labelAside={
-            <Link href="/forgot-password" className="text-sm text-muted-foreground transition-colors hover:text-foreground">
+            <Link href="/forgot-password" className="touch-area text-sm text-muted-foreground transition-colors hover:text-foreground">
               Забыли пароль?
             </Link>
           }
@@ -75,7 +75,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
               onClick={() => setShowPassword((shown) => !shown)}
               aria-label={showPassword ? "Скрыть символы" : "Показать символы"}
               aria-pressed={showPassword}
-              className="text-muted-foreground transition-colors hover:text-foreground"
+              className="touch-area pointer-coarse:min-w-8 flex justify-center text-muted-foreground transition-colors hover:text-foreground"
             >
               {showPassword ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
             </button>

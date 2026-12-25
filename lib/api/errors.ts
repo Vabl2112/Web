@@ -29,6 +29,9 @@ export function toApiError(status: number, body: unknown): ApiError {
   return new ApiError(status, isProblemDetail(body) ? body : null)
 }
 
+/** What is said when the session has ended; `FormAlert` adds the way to the login page to it (ADR 0061). */
+export const LOGIN_NEEDED = "Нужно войти."
+
 // What a person is told for the codes they can meet. A code that is not here gets the general text of its status.
 const MESSAGES: Record<string, string> = {
   VALIDATION_FAILED: "Проверьте введённые данные.",
@@ -48,7 +51,7 @@ const MESSAGES: Record<string, string> = {
   RATE_LIMITED: "Слишком много попыток. Попробуйте чуть позже.",
   CLIENT_UPGRADE_REQUIRED: "Обновите страницу.",
   SERVICE_BUSY: "Сервис занят. Попробуйте ещё раз через минуту.",
-  UNAUTHENTICATED: "Нужно войти.",
+  UNAUTHENTICATED: LOGIN_NEEDED,
   FORBIDDEN: "Недостаточно прав.",
   NOT_FOUND: "Не найдено.",
   PHOTO_NOT_FOUND: "Одно из фото больше недоступно: уберите фото и добавьте их заново.",
@@ -79,7 +82,7 @@ const MESSAGES: Record<string, string> = {
 
 const STATUS_MESSAGES: Record<number, string> = {
   400: "Проверьте введённые данные.",
-  401: "Нужно войти.",
+  401: LOGIN_NEEDED,
   403: "Недостаточно прав.",
   404: "Не найдено.",
   409: "Действие сейчас недоступно.",

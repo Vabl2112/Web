@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
+import { CategoriesPending } from "@/components/cabinet/categories-pending"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
 import { CityField } from "@/components/cabinet/city-field"
 import { SelectField, TextAreaField } from "@/components/cabinet/fields"
@@ -136,7 +137,7 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
     }
   }
 
-  if (categories.length === 0) return <p className="text-sm text-muted-foreground">Загружаем…</p>
+  if (categories.length === 0) return <CategoriesPending />
 
   return (
     <div className="flex max-w-xl flex-col gap-6">

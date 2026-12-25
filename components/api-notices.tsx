@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useEffectEvent, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
@@ -19,10 +19,14 @@ function useEvent(name: string): [boolean, () => void] {
 }
 
 /** The page on which the event happened, so that the notice belongs to that page only. */
-function useEventOnPage(name: string, pathname: string): [boolean, () => void] {
+function useEventOnPage(name: string, pathname: string, onEvent: () => void): [boolean, () => void] {
   const [page, setPage] = useState<string | null>(null)
+  const happened = useEffectEvent(onEvent)
   useEffect(() => {
-    const listener = () => setPage(window.location.pathname)
+    const listener = () => {
+      setPage(window.location.pathname)
+      happened()
+    }
     window.addEventListener(name, listener)
     return () => window.removeEventListener(name, listener)
   }, [name])
@@ -36,9 +40,12 @@ function useEventOnPage(name: string, pathname: string): [boolean, () => void] {
  */
 export function ApiNotices() {
   const pathname = usePathname()
-  const { account } = useSession()
+  const { account, refresh } = useSession()
   const [upgrade] = useEvent(UPGRADE_EVENT)
-  const [offered, dismiss] = useEventOnPage(OFFER_LOGIN_EVENT, pathname)
+  const [offered, dismiss] = useEventOnPage(OFFER_LOGIN_EVENT, pathname, () => {
+    // The page may still show the person whose session has just ended: it asks again who is here, and the notice shows (ADR 0061).
+    if (account !== null) void refresh()
+  })
   const offerLogin = offered && account === null
   if (!upgrade && !offerLogin) return null
 

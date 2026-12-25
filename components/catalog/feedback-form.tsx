@@ -138,7 +138,7 @@ export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
               onClick={() => setForm((form) => ({ ...form, rating: star }))}
               className="flex size-9 items-center justify-center rounded-md transition-colors hover:bg-muted pointer-coarse:size-11"
             >
-              <Star className={cn("size-6", star <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
+              <Star className={cn("size-6", star <= rating ? "fill-amber-400 text-amber-600 dark:text-amber-400" : "text-muted-foreground")} />
             </button>
           ))}
         </div>

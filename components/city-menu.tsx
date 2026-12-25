@@ -13,7 +13,17 @@ import { isCityList } from "@/lib/city-memory"
 
 // On a phone too: the catalog, the feed and the gallery are chosen by the city there as well, and the menu of the phone has no city.
 // It gives way to the buttons on the right of a narrow phone.
-const TRIGGER = "flex min-w-0 shrink gap-1.5 rounded-full px-2.5 sm:gap-2 sm:px-3"
+const TRIGGER = "touch-area flex min-w-0 shrink gap-1.5 rounded-full px-2.5 pointer-coarse:min-h-9 sm:gap-2 sm:px-3"
+
+/** A phone has room for one word beside four buttons. */
+function AllCities() {
+  return (
+    <>
+      <span className="sm:hidden">Город</span>
+      <span className="max-sm:hidden">Все города</span>
+    </>
+  )
+}
 
 function CityButton() {
   const router = useRouter()
@@ -45,9 +55,9 @@ function CityButton() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className={TRIGGER} aria-label="Выбрать город">
+        <Button variant="outline" size="sm" className={TRIGGER} aria-label={shown ? `Выбрать город, сейчас ${shown.name}` : "Выбрать город"}>
           <MapPin className="size-4" />
-          <span className="max-w-20 min-w-0 truncate sm:max-w-32">{shown?.name ?? "Все города"}</span>
+          <span className="max-w-20 min-w-0 truncate max-[350px]:hidden sm:max-w-32">{shown?.name ?? <AllCities />}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-72">
@@ -73,7 +83,7 @@ export function CityMenu() {
       fallback={
         <Button variant="outline" size="sm" className={TRIGGER} disabled>
           <MapPin className="size-4" />
-          Все города
+          <AllCities />
         </Button>
       }
     >

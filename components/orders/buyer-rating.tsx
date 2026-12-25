@@ -59,7 +59,7 @@ export function BuyerRating({ order }: { order: Order }) {
               onClick={() => setChosen(star)}
               className="flex size-8 items-center justify-center rounded-md transition-colors hover:bg-muted pointer-coarse:size-11"
             >
-              <Star aria-hidden className={cn("size-5", star <= mine ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
+              <Star aria-hidden className={cn("size-5", star <= mine ? "fill-amber-400 text-amber-600 dark:text-amber-400" : "text-muted-foreground")} />
             </button>
           ))}
           {chosen !== null && chosen !== stored ? (

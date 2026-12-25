@@ -29,7 +29,7 @@ const STRIP_SIZE = 3
 /** How many categories wrap into lines from a tablet up, before «Все категории»; a phone moves along all the given ones in one row. */
 const WIDE_CHIPS = 5
 
-const CHIP = "block rounded-full border border-border bg-background px-3 py-1.5 text-sm whitespace-nowrap transition-colors hover:border-foreground/30 hover:bg-muted"
+const CHIP = "flex items-center rounded-full border border-border bg-background px-3 py-1.5 text-sm pointer-coarse:min-h-11 whitespace-nowrap transition-colors hover:border-foreground/30 hover:bg-muted"
 
 /** The shape of each picture of the collage: the left column starts with a tall one, the right one with a square. */
 const COLLAGE = [
@@ -169,7 +169,7 @@ function Hero({ texts, works, stats, modestStats, categories }: { texts: FrontPa
               {texts.badge}
             </Badge>
             <h1 className="max-w-full text-4xl font-bold break-words tracking-tight text-balance sm:text-5xl lg:text-6xl">
-              {texts.title} <span className="text-amber-500">{texts.highlight}</span>
+              {texts.title} <span className="text-amber-600 dark:text-amber-500">{texts.highlight}</span>
             </h1>
             <p className="mt-3 max-w-lg text-base text-pretty text-muted-foreground sm:mt-6 sm:text-lg">
               {texts.description}

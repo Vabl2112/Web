@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { ConfirmAddress } from "@/components/auth/confirm-address"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
+import { CategoriesPending } from "@/components/cabinet/categories-pending"
 import { CityField } from "@/components/cabinet/city-field"
 import { SelectField, TextAreaField } from "@/components/cabinet/fields"
 import { UploadButton } from "@/components/cabinet/upload-button"
@@ -97,6 +98,7 @@ function NewTenderForm() {
     }
   }
 
+  if (categories.length === 0) return <CategoriesPending />
   return (
     <form onSubmit={(event) => void publish(event)} noValidate className="flex max-w-xl flex-col gap-5">
       {failure ? <FormAlert message={failure} /> : null}

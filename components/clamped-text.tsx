@@ -24,7 +24,7 @@ export function ClampedText({ text, className }: { text: string; className?: str
         {text}
       </p>
       {cut || open ? (
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="py-1 text-sm font-medium underline underline-offset-4 sm:hidden">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="touch-area py-1 text-sm font-medium underline underline-offset-4 sm:hidden">
           {open ? "Свернуть" : "Читать полностью"}
         </button>
       ) : null}

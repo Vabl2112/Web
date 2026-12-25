@@ -11,8 +11,13 @@ function Slider({
   value,
   min = 0,
   max = 100,
+  'aria-label': label,
+  valueText,
   ...props
-}: React.ComponentProps<typeof SliderPrimitive.Root>) {
+}: React.ComponentProps<typeof SliderPrimitive.Root> & {
+  /** What a screen reader says instead of the bare number, such as the number with its unit. */
+  valueText?: string
+}) {
   const _values = React.useMemo(
     () =>
       Array.isArray(value)
@@ -49,7 +54,10 @@ function Slider({
         <SliderPrimitive.Thumb
           data-slot="slider-thumb"
           key={index}
-          className="border-primary ring-ring/50 block size-4 shrink-0 rounded-full border bg-white shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
+          // The handle is what takes the focus and has the role, so the name is said there; on the frame nobody hears it.
+          aria-label={label}
+          aria-valuetext={valueText}
+          className="touch-area border-primary ring-ring/50 block size-4 pointer-coarse:size-6 shrink-0 rounded-full border bg-white shadow-sm transition-[color,box-shadow] hover:ring-4 focus-visible:ring-4 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50"
         />
       ))}
     </SliderPrimitive.Root>

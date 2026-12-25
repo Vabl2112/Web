@@ -167,7 +167,7 @@ export function RegisterForm({ returnTo }: { returnTo: string }) {
             onClick={() => setShowPassword((shown) => !shown)}
             aria-label={showPassword ? "Скрыть символы" : "Показать символы"}
             aria-pressed={showPassword}
-            className="text-muted-foreground transition-colors hover:text-foreground"
+            className="touch-area pointer-coarse:min-w-8 flex justify-center text-muted-foreground transition-colors hover:text-foreground"
           >
             {showPassword ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
           </button>

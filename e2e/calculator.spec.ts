@@ -108,6 +108,10 @@ test.describe("the price calculator", () => {
     await guest.goto(`/creators/${creator.creatorId}`)
     await guest.getByRole("link", { name: "Рассчитать стоимость" }).click()
     await expect(guest.getByText(/≈/)).toHaveText(shown)
+    // The handle of a slider says what it sets and in which units (ADR 0061).
+    const slider = guest.getByRole("slider").first()
+    await expect(slider).toHaveAccessibleName(/\S/)
+    await expect(slider).toHaveAttribute("aria-valuetext", /\d/)
     await guest.close()
 
     // The price is there after a reload, in its own field.
