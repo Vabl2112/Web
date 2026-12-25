@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto"
 import { expect, test } from "@playwright/test"
 import { solidPng } from "./support/image"
 import { Api, messagingIsOn, newPerson, prepareCreator, publishCreator, registerConfirmed, signIn } from "./support/world"
@@ -5,7 +6,8 @@ import { Api, messagingIsOn, newPerson, prepareCreator, publishCreator, register
 // What makes the pages fast and is easy to lose without noticing (ADR 0062).
 test("a list reads no page nobody asked for, and «Назад» gives back what «Показать ещё» has added and the place", async ({ page }) => {
   const creator = await prepareCreator("long")
-  const word = `Лукошко${creator.person.name.replace(/\D/g, "")}`
+  // The search forgives typos, so a word like the one of the last run would find its listings too: every letter is a new one.
+  const word = Array.from({ length: 12 }, () => "абвгдежзиклмнопрстуфхцчшэюя"[randomInt(27)]).join("")
   const { items: categories } = await creator.api.ok<{ items: { id: string }[] }>(creator.api.get("/categories"))
   for (let number = 1; number <= 30; number += 1) {
     const listing = { type: "SERVICE", title: `${word} № ${number}`, categoryId: categories[0]!.id, priceFromMinor: number * 10_000, deliveryAvailable: false }

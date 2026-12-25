@@ -97,6 +97,7 @@ test("a session that ended in the middle of work asks to sign in and leads back 
   await page.getByLabel("Пароль").fill(creator.person.password)
   await page.getByRole("button", { name: "Войти" }).click()
   await expect(page).toHaveURL(/\/cabinet\/profile$/)
-  await expect(page.getByLabel("О себе")).toBeVisible()
+  // What was typed is a draft of this browser (ADR 0061).
+  await expect(page.getByLabel("О себе")).toHaveValue("Посуда и плитка на гончарном круге.")
   await creator.api.dispose()
 })
