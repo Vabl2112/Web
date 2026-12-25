@@ -175,6 +175,8 @@ test("a buyer sends photos with the first message, the creator answers with a pa
   await talk.getByRole("button", { name: "Открыть фото 2 из 2" }).click()
   const viewer = buyerPage.getByRole("dialog", { name: "Фото, 2 из 2" })
   await expect(viewer).toBeVisible()
+  // The photo takes the keys over a moment after it is drawn, sooner than a person can press one but not sooner than a test can.
+  await buyerPage.evaluate(() => new Promise((drawn) => requestAnimationFrame(() => requestAnimationFrame(drawn))))
   await buyerPage.keyboard.press("Escape")
   await expect(viewer).toHaveCount(0)
   await expect(buyerChat).toBeVisible()
