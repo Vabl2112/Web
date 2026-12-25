@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "@/components/link"
 import { EggImage } from "@/components/egg-image"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { initialsOf } from "@/lib/auth/initials"
@@ -50,6 +50,13 @@ export const filledColumns = (tiles: number, columns: number) => (tiles === 0 ? 
 const WIDE = ["", "max-w-sm lg:columns-1", "max-w-2xl lg:columns-2", "lg:columns-3", "lg:columns-4"]
 const MIDDLE = ["", "md:columns-1", "md:columns-2", "md:columns-3"]
 
+/** How wide a tile is, for the choice of a file: the page stops growing at 1280 px, and a few works stand in narrower columns. */
+const WIDE_SIZES = ["", "384px", "330px", "410px", "300px"]
+const MIDDLE_SIZES = ["", "100vw", "50vw", "33vw"]
+const sizesOf = (tiles: number) =>
+  `(min-width: 1280px) ${WIDE_SIZES[filledColumns(tiles, 4)]}, (min-width: 1024px) ${tiles <= 2 ? WIDE_SIZES[tiles] : `${Math.round(100 / filledColumns(tiles, 4))}vw`}, ` +
+  `(min-width: 768px) ${MIDDLE_SIZES[filledColumns(tiles, 3)]}, ${tiles === 1 ? "100vw" : "50vw"}`
+
 /**
  * Works in columns, like a board of pictures. The height of a tile comes from the size of its image (`width` and `height` go to the
  * `<img>`), so the page does not jump while the pictures load, and the columns are plain CSS. A tile lifts its picture and shows who
@@ -58,6 +65,7 @@ const MIDDLE = ["", "md:columns-1", "md:columns-2", "md:columns-3"]
  * does not wait for the rest.
  */
 export function MasonryGrid({ tiles, onOpen, first = false }: { tiles: MasonryTile[]; onOpen?: (index: number) => void; first?: boolean }) {
+  const sizes = sizesOf(tiles.length)
   return (
     <ul
       className={cn(
@@ -72,7 +80,7 @@ export function MasonryGrid({ tiles, onOpen, first = false }: { tiles: MasonryTi
           <EggImage
             image={tile.image}
             alt={tile.title ?? ""}
-            sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
+            sizes={sizes}
             priority={first && index === 0}
             className="h-auto w-full transition-transform duration-300 group-hover:scale-105 group-focus-visible:scale-105"
           />

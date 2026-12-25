@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { Briefcase, Clock } from "lucide-react"
 import { RatingCompact } from "@/components/catalog/rating-stars"
 import { VerifiedBadge } from "@/components/catalog/verified-badge"

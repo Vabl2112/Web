@@ -1,7 +1,7 @@
 "use client"
 
 import type { ComponentProps } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { useCity } from "@/hooks/use-city"
 import { inCity } from "@/lib/city-memory"
 

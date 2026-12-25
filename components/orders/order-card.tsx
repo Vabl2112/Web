@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { useChat } from "@/components/messaging/chat-provider"
 import { BuyerRating } from "@/components/orders/buyer-rating"

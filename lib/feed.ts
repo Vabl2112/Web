@@ -15,8 +15,10 @@ export const REASON_LABELS: Record<RecommendationReason, string> = {
 /** How many places of the feed one page holds; posts and rails count alike (ADR 0025). */
 export const FEED_PAGE_SIZE = 20
 
+export const FEED_KEY_PREFIX = "feed-"
+
 /** The key of the first page of the feed: a new city is a new feed, since the server mixes it for the city. */
-export const feedKey = (cityId: string | undefined) => `feed-${cityId ?? "all"}`
+export const feedKey = (cityId: string | undefined) => `${FEED_KEY_PREFIX}${cityId ?? "all"}`
 
 /** A key that stays the same when the next page is added after the item, so React keeps the cards it already drew. */
 export function feedItemKey(item: FeedItem, index: number): string {

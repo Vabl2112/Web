@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "@/components/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { Button } from "@/components/ui/button"
 import { withReturnTo } from "@/lib/api/client"

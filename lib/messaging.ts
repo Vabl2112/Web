@@ -10,6 +10,8 @@ export const POLL_INTERVAL_MS = 5000
 export const POLL_JITTER_MS = 1000
 export const IDLE_LIMIT_MS = 15 * 60 * 1000
 export const INBOX_INTERVAL_MS = 30_000
+/** How many messages an opened conversation shows first, and how many each step back adds: one page of the API. */
+export const MESSAGES_PAGE = 50
 export const MAX_MESSAGE_LENGTH = 4000
 export const MAX_MESSAGE_PHOTOS = 5
 
@@ -22,6 +24,14 @@ export function mergeMessages(current: Message[], incoming: Message[]): Message[
 
 export function lastSeqOf(messages: Message[]): number {
   return messages.reduce((last, message) => Math.max(last, message.seq), 0)
+}
+
+/**
+ * The number before the first message of the page that ends with [last]: the messages count 1, 2, 3 without a gap, so a conversation opens
+ * at its end, and each step back takes the page before (ADR 0062). 0 is the beginning.
+ */
+export function pageStart(last: number): number {
+  return Math.max(0, last - MESSAGES_PAGE)
 }
 
 /**

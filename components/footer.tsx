@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "@/components/link"
 import { BetaFeedbackLine } from "@/components/beta-feedback"
 import { CityLink } from "@/components/city-link"
 

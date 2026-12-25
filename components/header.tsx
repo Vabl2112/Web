@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { ArrowRight, ChevronDown, LogOut, Menu, Search } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"

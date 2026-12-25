@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { AccountSettings } from "@/components/cabinet/account-settings"
 import { NotificationSettings } from "@/components/cabinet/notification-settings"

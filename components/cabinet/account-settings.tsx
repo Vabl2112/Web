@@ -1,7 +1,7 @@
 "use client"
 
 import { type ReactNode, useEffect, useId, useRef, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { FormAlert } from "@/components/auth/form-alert"

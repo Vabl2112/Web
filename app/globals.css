@@ -88,8 +88,38 @@
   --sidebar-ring: oklch(0.6 0.01 90);
 }
 
+/* The sign ₽ of Geist alone: the file it comes in from Google holds 230 letters no page uses (scripts/rouble-font.mjs, ADR 0062). */
+@font-face {
+  font-family: 'Rouble';
+  src: url('./fonts/rouble-400.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+20BD;
+}
+@font-face {
+  font-family: 'Rouble';
+  src: url('./fonts/rouble-500.ttf') format('truetype');
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+20BD;
+}
+@font-face {
+  font-family: 'Rouble';
+  src: url('./fonts/rouble-600.ttf') format('truetype');
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+20BD;
+}
+@font-face {
+  font-family: 'Rouble';
+  src: url('./fonts/rouble-700.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+20BD;
+}
+
 @theme inline {
-  --font-sans: 'Geist', 'Geist Fallback';
+  --font-sans: 'Rouble', 'Geist', 'Geist Fallback';
   --font-mono: 'Geist Mono', 'Geist Mono Fallback';
   --color-background: var(--background);
   --color-foreground: var(--foreground);

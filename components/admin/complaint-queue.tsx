@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { LimitedTextarea } from "@/components/limited-textarea"
 import { NoAccess } from "@/components/admin/no-access"

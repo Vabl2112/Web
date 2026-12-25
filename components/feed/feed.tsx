@@ -1,7 +1,7 @@
 "use client"
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react"
-import Link from "next/link"
+import { Suspense, useCallback, useEffect, useState } from "react"
+import Link from "@/components/link"
 import { useSearchParams } from "next/navigation"
 import { CityLink } from "@/components/city-link"
 import { MoreButton } from "@/components/catalog/more-button"
@@ -14,28 +14,15 @@ import { Header } from "@/components/header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCity } from "@/hooks/use-city"
+import { useEndReached } from "@/hooks/use-end-reached"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
 import { CONTENT_TARGET } from "@/lib/content"
 import { FEED_PAGE_SIZE, type FeedItem, type FeedPage, REASON_LABELS, feedItemKey, feedKey, isDrawable, sideCreatorsOf } from "@/lib/feed"
+import { firstPageOf, keepFirstPage } from "@/lib/grown-lists"
 import { useMore } from "@/lib/use-more"
-
-/** Reads the next page when the end of the feed comes near, as a feed does; the button stays for a keyboard and for a failure. */
-function useEndOfFeed(enabled: boolean, onReach: () => void) {
-  const end = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const node = end.current
-    if (!enabled || !node || typeof IntersectionObserver === "undefined") return
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) onReach()
-    }, { rootMargin: "800px 0px" })
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [enabled, onReach])
-  return end
-}
 
 function FeedPlace({ item, cityId }: { item: FeedItem; cityId?: string }) {
   switch (item.kind) {
@@ -117,8 +104,8 @@ function FeedStream({ initial, cityId }: { initial: FeedPage; cityId?: string })
     (cursor: string) => unwrap(api.GET("/v1/feed", { params: { query: { cityId, cursor, limit: FEED_PAGE_SIZE } } })),
     [cityId],
   )
-  const { items, hasMore, loading, failure, loadMore } = useMore(initial, loadPage)
-  const end = useEndOfFeed(hasMore && !loading && failure === null, loadMore)
+  const { items, hasMore, loading, failure, loadMore } = useMore(feedKey(cityId), initial, loadPage)
+  const end = useEndReached<HTMLDivElement>(hasMore && !loading && failure === null, loadMore, "800px 0px")
   const shown = items.filter(isDrawable)
   const side = sideCreatorsOf(items)
 
@@ -166,18 +153,27 @@ function FeedBody() {
   const cityId = useSearchParams().get("cityId") ?? remembered?.id
   const key = feedKey(cityId)
   // The feed is read anew at every opening (ADR 0025), with no cache shared between openings: coming back after following a master
-  // shows the posts of that master at once.
-  const [first, setFirst] = useState<{ key: string; page?: FeedPage; failure?: string }>()
+  // shows the posts of that master at once. «Назад» from a card is no new opening: the feed stands where it was left (ADR 0062).
+  const [first, setFirst] = useState<{ key: string; page?: FeedPage; failure?: string } | undefined>(() => {
+    const page = firstPageOf<FeedPage>(key)
+    return page && { key, page }
+  })
+  const known = first?.key === key && first.page !== undefined
   useEffect(() => {
+    if (known) return
     let open = true
     unwrap(api.GET("/v1/feed", { params: { query: { cityId, limit: FEED_PAGE_SIZE } } })).then(
-      (page) => open && setFirst({ key, page }),
+      (page) => {
+        if (!open) return
+        keepFirstPage(key, page)
+        setFirst({ key, page })
+      },
       (error: unknown) => open && setFirst({ key, failure: errorTextOf(error) }),
     )
     return () => {
       open = false
     }
-  }, [cityId, key])
+  }, [cityId, key, known])
   const data = first?.key === key ? first.page : undefined
   if (first?.key === key && first.failure) return <FormAlert message={first.failure} />
   if (!data) return <FeedSkeleton />

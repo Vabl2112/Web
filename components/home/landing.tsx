@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "@/components/link"
 import { ArrowRight, BadgeCheck, ImageIcon, Star, Users } from "lucide-react"
 import { SearchForm } from "@/components/catalog/filters"
 import { RecentlyViewed } from "@/components/catalog/recently-viewed"
@@ -148,7 +148,7 @@ function WorkStrip({ works }: { works: GalleryItem[] }) {
       {works.slice(0, STRIP_SIZE).map((work) => (
         <li key={work.id}>
           <Link href={`/creators/${work.creatorId}`} aria-label={`Витрина: ${work.author.displayName}`} className="block aspect-square overflow-hidden rounded-xl bg-muted">
-            <EggImage image={work.image} alt="" sizes="33vw" loading="eager" className="size-full object-cover" />
+            <EggImage image={work.image} alt="" sizes="(min-width: 640px) 144px, 30vw" loading="eager" className="size-full object-cover" />
           </Link>
         </li>
       ))}
@@ -273,7 +273,7 @@ function MasterTile({ creator, cover }: { creator: CreatorSummary; cover?: Image
           <EggImage
             image={picture}
             alt=""
-            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+            sizes="(min-width: 1280px) 400px, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
             className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
           />
         ) : (
@@ -351,7 +351,7 @@ function GalleryPreview({ works }: { works: GalleryItem[] }) {
               <EggImage
                 image={work.image}
                 alt=""
-                sizes="(min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw"
+                sizes="(min-width: 1280px) 195px, (min-width: 1024px) 16vw, (min-width: 640px) 33vw, 50vw"
                 className="size-full object-cover transition-transform duration-300 group-hover:scale-110"
               />
               <div className="absolute inset-0 bg-black/0 transition-colors group-hover:bg-black/20" />

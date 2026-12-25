@@ -246,8 +246,10 @@ test.describe("moderation", () => {
       probe.remove()
       return color
     })
-    await expect(chart.locator("svg text").first()).toHaveCSS("fill", quiet)
-    await expect(chart.locator(".recharts-legend-wrapper")).toHaveText("Новые обращенияС ответом мастера")
+    await expect(chart.locator("span").first()).toHaveCSS("color", quiet)
+    // A bar that holds a number is seen: one without a width would leave an empty chart (ADR 0062).
+    await expect(chart.locator("[data-bar]:not([style*='height: 0'])").first()).toBeVisible()
+    await expect(chart.locator("[data-chart-legend]")).toHaveText("Новые обращенияС ответом мастера")
     const admin = await adminApi()
     const showcases = await admin.ok<{ byStatus: { status: string; count: number }[] }>(admin.get("/admin/metrics/showcases"))
     await admin.dispose()

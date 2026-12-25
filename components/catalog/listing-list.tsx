@@ -6,7 +6,7 @@ import { EmptyState, MoreButton } from "@/components/catalog/more-button"
 import { WriteButton } from "@/components/messaging/write-button"
 import { api } from "@/lib/api/client"
 import { type Page, unwrap } from "@/lib/api/hooks"
-import { type CatalogQuery, type ListingSummary, continuedHref, listingsApiQuery } from "@/lib/catalog"
+import { type CatalogQuery, type ListingSummary, catalogHref, continuedHref, listingsApiQuery } from "@/lib/catalog"
 import { useMore } from "@/lib/use-more"
 import { cn } from "@/lib/utils"
 
@@ -27,7 +27,7 @@ export function ListingList({
   creatorId,
   withSidebar = false,
 }: ListingListProps) {
-  const { items, cursor, hasMore, loading, failure, loadMore } = useMore(initial, (cursor) =>
+  const { items, cursor, hasMore, loading, failure, loadMore } = useMore(creatorId === undefined ? catalogHref("/listings", query) : `listings-${creatorId}`, initial, (cursor) =>
     unwrap(
       creatorId === undefined
         ? api.GET("/v1/listings", { params: { query: { ...listingsApiQuery(query), cursor } } })

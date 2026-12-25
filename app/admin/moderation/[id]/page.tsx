@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "@/components/link"
 import { ModerationReview } from "@/components/admin/moderation-review"
 import { knownQueue, parseQueueState, queueHref } from "@/lib/moderation"
 import { firstOf, type SearchParams } from "@/lib/search-params"

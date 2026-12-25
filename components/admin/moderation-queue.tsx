@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { NoAccess } from "@/components/admin/no-access"
 import { WaitingCount } from "@/components/admin/waiting-count"

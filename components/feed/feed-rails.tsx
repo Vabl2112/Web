@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "@/components/link"
 import { CheckCircle2 } from "lucide-react"
 import { CityLink } from "@/components/city-link"
 import { SubscribeButton } from "@/components/catalog/subscribe-button"

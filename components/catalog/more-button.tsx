@@ -1,5 +1,5 @@
 import type { MouseEvent } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { Button } from "@/components/ui/button"
 import { plainClick } from "@/lib/plain-click"
 
@@ -30,7 +30,7 @@ export function MoreButton({ hasMore, loading, failure, href, onMore }: MoreButt
       ) : null}
       {hasMore && href ? (
         <Button asChild variant="outline">
-          <Link href={href} prefetch={false} aria-disabled={loading} onClick={follow}>
+          <Link href={href} aria-disabled={loading} onClick={follow}>
             {label}
           </Link>
         </Button>
