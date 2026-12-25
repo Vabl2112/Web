@@ -249,9 +249,11 @@ test.describe("the public catalog", () => {
     const second = (await cards.nth(1).boundingBox())!
     expect(second.y, "the second card is beside the first").toBeCloseTo(first.y, 0)
     expect(second.x).toBeGreaterThanOrEqual(first.x + first.width)
-    // A narrow card keeps its buttons under the text, not squeezed beside it.
+    // A narrow card keeps its buttons under the text, the two of them across the card.
+    const name = (await cards.nth(0).getByRole("heading").boundingBox())!
     const profile = (await cards.nth(0).getByRole("link", { name: "Профиль" }).boundingBox())!
-    expect(profile.width).toBeGreaterThan(first.width / 2)
+    expect(profile.y).toBeGreaterThan(name.y + name.height)
+    expect(profile.width).toBeGreaterThan(first.width / 3)
     expect(await page.evaluate(() => document.documentElement.scrollWidth), "nothing is wider than the tablet").toBeLessThanOrEqual(768)
   })
 
