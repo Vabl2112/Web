@@ -33,7 +33,7 @@ export function TenderSummary({ tender }: { tender: Tender }) {
         <div className="flex flex-wrap items-center gap-2">
           {tender.mine || tender.state !== "OPEN" ? <TenderStateBadge state={tender.state} /> : null}
           <h3 className="min-w-0 font-semibold break-words">
-            <Link href={`${TENDERS_PATH}/${tender.id}`} className="underline-offset-4 hover:underline">
+            <Link href={`${TENDERS_PATH}/${tender.id}`} className="touch-area inline-block underline-offset-4 hover:underline">
               {titleOf(tender)}
             </Link>
           </h3>

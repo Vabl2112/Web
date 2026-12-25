@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea"
 
 // The look of the select of the first prototype (the trigger of the shadcn `Select`): the same border, height and chevron.
 const SELECT_CLASS =
-  "h-9 w-full appearance-none rounded-md border border-input bg-transparent py-1 pr-9 pl-3 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30"
+  "h-9 pointer-coarse:min-h-11 w-full appearance-none rounded-md border border-input bg-transparent py-1 pr-9 pl-3 text-sm shadow-xs transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30"
 
 interface ShellProps {
   id: string

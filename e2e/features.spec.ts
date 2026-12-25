@@ -10,7 +10,7 @@ test("a master chooses a feature of a listing in the cabinet, and a buyer finds 
 
   // The listing of the master is a ready product in the first category (Тату): "Часть тела" is for every type, "Размер" for services only.
   const row = page.getByRole("listitem").filter({ hasText: creator.listingTitle })
-  await row.getByRole("button", { name: "Изменить" }).click()
+  await row.getByRole("button", { name: "Изменить", exact: true }).click()
   const dialog = page.getByRole("dialog", { name: "Изменить позицию" })
   await expect(dialog.getByRole("group", { name: "Часть тела" })).toBeVisible()
   await expect(dialog.getByLabel("Размер")).toHaveCount(0)

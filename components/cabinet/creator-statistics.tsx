@@ -147,7 +147,7 @@ export function CreatorStatisticsView() {
               <select
                 value={weeks}
                 onChange={(event) => setWeeks(weeksOf(event.target.value))}
-                className="rounded-md border border-border bg-background px-2 py-1"
+                className="rounded-md border border-border bg-background px-2 py-1 pointer-coarse:min-h-11"
               >
                 {WEEK_CHOICES.map((choice) => (
                   <option key={choice} value={choice}>

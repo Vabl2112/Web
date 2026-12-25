@@ -31,7 +31,7 @@ export function OrderCard({ id }: { id: string }) {
   const other = order.counterpart
   return (
     <section className="flex flex-col gap-5">
-      <Link href="/cabinet/orders" className="w-fit text-sm text-muted-foreground underline-offset-4 hover:underline">
+      <Link href="/cabinet/orders" className="touch-area w-fit text-sm text-muted-foreground underline-offset-4 hover:underline">
         ← Все заказы
       </Link>
       <div className="flex flex-wrap items-center gap-3">

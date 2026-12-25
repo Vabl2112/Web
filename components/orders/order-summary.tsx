@@ -52,13 +52,14 @@ export function OrderSummary({ order, href }: OrderSummaryProps) {
     <article className="flex flex-col gap-2 rounded-lg border border-border p-4">
       <div className="flex flex-wrap items-center gap-2">
         <OrderStateBadge state={order.state} />
-        <h3 className="min-w-0 truncate font-semibold">
+        <h3 className="min-w-0 font-semibold">
           {href ? (
-            <Link href={href} className="underline-offset-4 hover:underline">
-              {title}
+            // The place for a touch would be cut off by `truncate`, so the text inside is what gets shortened.
+            <Link href={href} className="touch-area block underline-offset-4 hover:underline">
+              <span className="block truncate">{title}</span>
             </Link>
           ) : (
-            title
+            <span className="block truncate">{title}</span>
           )}
         </h3>
       </div>
