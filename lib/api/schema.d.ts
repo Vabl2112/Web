@@ -985,6 +985,7 @@ export interface paths {
          * Create a listing
          * @description `type` is fixed at creation. Fields of other types must be absent: `durationText` for `SERVICE`, `inStock` for `READY_PRODUCT`, `leadTimeDays` (required, 1..365) for `MADE_TO_ORDER`; violations answer `400` with per-field errors.
          *     On a published showcase the new listing waits for approval (`reviewStatus=PENDING`) and is not public until then.
+         *     A showcase has at most 500 listings (`409 LISTING_LIMIT`), and one creator may create 60 an hour (`429 RATE_LIMITED`).
          */
         post: operations["createMyListing"];
         delete?: never;
@@ -1076,7 +1077,7 @@ export interface paths {
         /**
          * Add a work to my portfolio
          * @description The image of a work never changes. On a published showcase the new work waits for approval and is not public until then.
-         *     An unknown media id, or one that belongs to somebody else, answers `404`.
+         *     An unknown media id, or one that belongs to somebody else, answers `404`. A portfolio has at most 300 works (`409 PORTFOLIO_LIMIT`).
          */
         post: operations["createMyPortfolioItem"];
         delete?: never;
@@ -7454,6 +7455,23 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            /** @description The showcase already has 500 listings. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Too many listings",
+                     *       "status": 409,
+                     *       "code": "LISTING_LIMIT"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getMyListing: {
@@ -7689,6 +7707,22 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description The portfolio already has 300 works. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Too many works",
+                     *       "status": 409,
+                     *       "code": "PORTFOLIO_LIMIT"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     reorderMyPortfolioItems: {
