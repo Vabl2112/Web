@@ -103,8 +103,8 @@ function FeedbackForm({ asGuest, onDone }: { asGuest: boolean; onDone(): void })
 }
 
 /**
- * «Отзыв о бете» as a line of a menu or of the footer. On a phone it stands there instead of the button that floats over the page: there it
- * covered what a buyer came for. Nothing is shown while the feedback is off.
+ * «Отзыв о бете» as a line of a menu or of the footer. It stands there wherever the page fills the window: a button that floats over it
+ * covered what a buyer came for (the search of the front page, the price of a listing). Nothing is shown while the feedback is off.
  */
 export function BetaFeedbackLine({ onClick, ...props }: Omit<ComponentProps<"button">, "type" | "children">) {
   const { siteFeedback } = useFeatures()
@@ -124,8 +124,8 @@ export function BetaFeedbackLine({ onClick, ...props }: Omit<ComponentProps<"but
 }
 
 /**
- * The feedback about the beta (ADR 0026), on every page while the backend has the flag on: the form, and from a tablet up the button that
- * floats in the corner (on a phone, `BetaFeedbackLine`). The text goes by e-mail to the team; a signed-in person is known by the account, a
+ * The feedback about the beta (ADR 0026), on every page while the backend has the flag on: the form, and on a window with a free
+ * margin beside the page the button that floats in it (on all others, `BetaFeedbackLine`). The text goes by e-mail to the team; a signed-in person is known by the account, a
  * guest may leave an address for an answer.
  */
 export function BetaFeedback() {
@@ -145,7 +145,7 @@ export function BetaFeedback() {
         variant="outline"
         size="sm"
         // It floats over the page, so it is solid in the dark theme too, where an outlined button lets the page through.
-        className="fixed bottom-4 left-4 z-40 hidden gap-2 rounded-full shadow-md sm:inline-flex dark:bg-popover dark:hover:bg-accent"
+        className="fixed bottom-4 left-4 z-40 hidden gap-2 rounded-full shadow-md min-[1600px]:inline-flex dark:bg-popover dark:hover:bg-accent"
         onClick={() => setOpen(true)}
       >
         <MessageSquareText className="size-4" aria-hidden />

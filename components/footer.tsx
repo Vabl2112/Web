@@ -34,8 +34,7 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
   const columns = signedIn ? COLUMNS.filter((column) => column.title !== "Аккаунт") : COLUMNS
   return (
     <footer className="border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
-      {/* From a tablet up the bottom padding keeps the last row clear of the floating «Отзыв о бете» button in the corner. */}
-      <div className="mx-auto max-w-7xl px-4 pt-12 pb-10 sm:pb-20">
+      <div className="mx-auto max-w-7xl px-4 pt-12 pb-10">
         <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
           <div className="lg:col-span-2">
             <Link href="/" className="inline-block">
@@ -63,7 +62,7 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border pt-8 sm:flex-row">
           <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} EGG</p>
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-3">
-            <BetaFeedbackLine className="cursor-pointer text-sm text-muted-foreground hover:text-foreground sm:hidden" />
+            <BetaFeedbackLine className="cursor-pointer text-sm text-muted-foreground hover:text-foreground min-[1600px]:hidden" />
             <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground">
               Условия использования
             </Link>

@@ -117,7 +117,7 @@ export default async function ListingPage({ params }: Props) {
               <Badge variant="outline" className="w-fit">
                 {LISTING_TYPE_LABELS[listing.type]}
               </Badge>
-              <h1 className="text-2xl font-bold text-balance text-foreground sm:text-3xl">{listing.title}</h1>
+              <h1 className="text-2xl font-bold text-balance wrap-anywhere text-foreground sm:text-3xl">{listing.title}</h1>
               <p className="text-3xl font-bold text-foreground">{formatListingPrice(listing)}</p>
             </div>
             <Link
