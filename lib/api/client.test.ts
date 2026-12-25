@@ -94,6 +94,13 @@ describe("returnToOf", () => {
   it("gives back a plain path, with the dots resolved", () => {
     expect(returnToOf("/cabinet/../messages", "")).toBe("/messages")
   })
+
+  it("refuses a path that becomes the address of another site once its dots are taken out", () => {
+    for (const path of ["/.//evil.example", "/x/..//evil.example/login", "/x/%2e%2e//evil.example", "/x/..///evil.example"]) {
+      expect(returnToOf(path, ""), path).toBe("/")
+    }
+    expect(returnToOf("/x//evil.example", "")).toBe("/x//evil.example")
+  })
 })
 
 describe("createApiClient", () => {

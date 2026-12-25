@@ -3,6 +3,7 @@
 import { type FormEvent, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { ConfirmAddress } from "@/components/auth/confirm-address"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { CityField } from "@/components/cabinet/city-field"
@@ -12,7 +13,7 @@ import { ChosenPhotos, type PhotoPicker, usePhotoPicker } from "@/components/pho
 import { TendersGate } from "@/components/tenders/tenders-gate"
 import { Button } from "@/components/ui/button"
 import { unwrap } from "@/lib/api/answers"
-import { api, withReturnTo } from "@/lib/api/client"
+import { api } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session"
 import { useCategories } from "@/lib/cabinet-hooks"
 import type { City } from "@/lib/catalog"
@@ -141,12 +142,7 @@ export function NewTender() {
         </Link>
         <h2 className="text-2xl font-semibold">Новая заявка</h2>
         {account && !account.emailVerified ? (
-          <div className="flex max-w-xl flex-col items-start gap-3">
-            <FormAlert tone="info" message="Чтобы разместить заявку, сначала подтвердите адрес почты: код и ссылка в письме, которое мы отправили при регистрации." />
-            <Button asChild variant="outline">
-              <Link href={withReturnTo("/verify-email", `${TENDERS_PATH}/new`)}>Подтвердить почту</Link>
-            </Button>
-          </div>
+          <ConfirmAddress purpose="Чтобы разместить заявку" returnTo={`${TENDERS_PATH}/new`} />
         ) : null}
         {account?.emailVerified ? <NewTenderForm /> : null}
       </section>

@@ -52,10 +52,11 @@ export function returnToOf(pathname: string, search = ""): string {
   const value = `${pathname}${search}`
   // `//host` and `/\host` both mean another site to a browser, and so does `/` + tab + `/host`: the URL parser of a browser drops tabs and
   // line breaks, which leaves `//host`. Control characters and backslashes are refused outright; what is left is resolved the way a
-  // browser does it, and only a path of this site (never another origin) is given back.
+  // browser does it, and only a path of this site (never another origin) is given back. Resolving takes out the dots, so `/.//host` is a path
+  // of this site that reads `//host`: the next one who opens it would leave.
   if (!value.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(value)) return "/"
   const resolved = new URL(value, THIS_SITE)
-  return resolved.origin === THIS_SITE ? `${resolved.pathname}${resolved.search}` : "/"
+  return resolved.origin === THIS_SITE && !resolved.pathname.startsWith("//") ? `${resolved.pathname}${resolved.search}` : "/"
 }
 
 /** [path] of a page of signing in that passes on where the person was going; the front page is where everybody lands anyway. */

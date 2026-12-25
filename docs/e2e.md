@@ -1,6 +1,6 @@
 # End-to-end specs (Playwright)
 
-The specs in `e2e/` run the web client against a real backend: `auth`, `unsubscribe`, `catalog`, `cabinet`, `admin` (moderation, suspension,
+The specs in `e2e/` run the web client against a real backend: `auth`, `session` (signing out, two people in the tabs of one browser, the way back to an order after the confirmation), `unsubscribe`, `catalog`, `cabinet`, `admin` (moderation, suspension,
 metrics, 403 for a buyer) and `messaging` (two browsers, polling; a conversation with a deleted counterpart). CI of this repository does not run them
 (it has no backend). They run on the working computer before a merge that changes behaviour, with the stack below. The workflow `E2E` of
 `egg-backend` runs them on an empty database when it is started by hand, with the branch of this repository to test (Actions, E2E, Run workflow;
