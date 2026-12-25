@@ -1,16 +1,15 @@
 import { describe, expect, it } from "vitest"
 import {
-  METRIKA_CONSENT_VERSION,
   METRIKA_OPTIONS,
-  choiceRecord,
   cookieDomainsOf,
   counterAllowed,
   isCounted,
   isMetrikaName,
+  isRefusal,
   metrikaIdOf,
   pageUrlOf,
-  parseChoice,
   refererOf,
+  refusalRecord,
 } from "./metrika"
 
 describe("metrikaIdOf", () => {
@@ -26,22 +25,20 @@ describe("metrikaIdOf", () => {
   })
 })
 
-describe("the choice", () => {
-  const at = new Date("2026-12-11T10:00:00Z")
-
+describe("the refusal", () => {
   it("[AC-69] reads back what was kept", () => {
-    expect(parseChoice(choiceRecord("granted", at))).toBe("granted")
-    expect(parseChoice(choiceRecord("denied", at))).toBe("denied")
-    expect(JSON.parse(choiceRecord("denied", at))).toEqual({ choice: "denied", version: METRIKA_CONSENT_VERSION, at: "2026-12-11" })
+    expect(refusalRecord(new Date("2026-12-25T10:00:00Z"))).toBe('{"choice":"denied","at":"2026-12-25"}')
+    expect(isRefusal(refusalRecord(new Date()))).toBe(true)
   })
 
-  it("[AC-69] asks again for nothing, a broken value and a choice made for another text", () => {
-    expect(parseChoice(null)).toBeNull()
-    expect(parseChoice("granted")).toBeNull()
-    expect(parseChoice("{")).toBeNull()
-    expect(parseChoice("null")).toBeNull()
-    expect(parseChoice(JSON.stringify({ choice: "granted", version: "metrika-2020-01" }))).toBeNull()
-    expect(parseChoice(JSON.stringify({ choice: "maybe", version: METRIKA_CONSENT_VERSION }))).toBeNull()
+  it("[AC-69] keeps a refusal given to the former banner, whatever its version", () => {
+    expect(isRefusal(JSON.stringify({ choice: "denied", version: "metrika-2026-12", at: "2026-12-11" }))).toBe(true)
+  })
+
+  it("[AC-69] is not there for nothing, a broken value and a former consent", () => {
+    for (const kept of [null, "", "denied", "{", "null", "[]", JSON.stringify({ choice: "granted", version: "metrika-2026-12" })]) {
+      expect(isRefusal(kept), String(kept)).toBe(false)
+    }
   })
 })
 
@@ -69,17 +66,16 @@ describe("what is counted", () => {
     expect(METRIKA_OPTIONS).toEqual({ defer: true, clickmap: false, trackLinks: true, accurateTrackBounce: true, webvisor: false })
   })
 
-  it("[AC-69] lets the counter run only with a counter, the consent and a counted page", () => {
-    expect(counterAllowed(12345678, "granted", "/listings")).toBe(true)
-    expect(counterAllowed(null, "granted", "/listings")).toBe(false)
-    expect(counterAllowed(12345678, "denied", "/listings")).toBe(false)
-    expect(counterAllowed(12345678, null, "/listings")).toBe(false)
+  it("[AC-69] lets the counter run only with a counter, no refusal and a counted page", () => {
+    expect(counterAllowed(12345678, false, "/listings")).toBe(true)
+    expect(counterAllowed(null, false, "/listings")).toBe(false)
+    expect(counterAllowed(12345678, true, "/listings")).toBe(false)
     expect(counterAllowed(12345678, undefined, "/listings")).toBe(false)
-    expect(counterAllowed(12345678, "granted", "/admin/moderation")).toBe(false)
+    expect(counterAllowed(12345678, false, "/admin/moderation")).toBe(false)
   })
 })
 
-describe("what a withdrawal deletes", () => {
+describe("what a refusal deletes", () => {
   it("[AC-69] knows the cookies and keys of the counter", () => {
     expect(isMetrikaName("_ym_uid")).toBe(true)
     expect(isMetrikaName("_ym12345678_lastHit")).toBe(true)

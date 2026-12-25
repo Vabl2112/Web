@@ -142,18 +142,6 @@
   }
 }
 
-/* The banner of the consent that came with the page (ADR 0051): hidden before the first paint when this browser has chosen already. */
-[data-metrika-chosen] [data-metrika-early] {
-  display: none;
-}
-
-/* Without scripts nothing can be chosen and the counter cannot run either: there is nothing to ask. */
-@media (scripting: none) {
-  [data-metrika-early] {
-    display: none;
-  }
-}
-
 /* The next page is on its way (ADR 0055). The line waits a moment, so a page that comes at once shows none; it never reaches the end by itself. */
 .navigation-progress {
   position: fixed;

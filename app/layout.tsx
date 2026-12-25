@@ -75,7 +75,7 @@ export default async function RootLayout({
             <BetaFeedback />
             <ViewTracker />
             <NavigationProgress />
-            <Metrika id={await metrikaId()} nonce={nonce} />
+            <Metrika id={await metrikaId()} />
           </KnownAtStart>
         </ThemeProvider>
         {await analytics()}
