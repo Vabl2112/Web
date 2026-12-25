@@ -1,7 +1,6 @@
 "use client"
 
 import { useId, useState } from "react"
-import { useRouter } from "next/navigation"
 import { FormAlert } from "@/components/auth/form-alert"
 import { AccountSettings } from "@/components/cabinet/account-settings"
 import { NotificationSettings } from "@/components/cabinet/notification-settings"
@@ -22,7 +21,6 @@ const CONSEQUENCES = [
 
 /** "Удалить аккаунт" with a question first: the API asks for nothing but the session, so the question is the only guard against a slip. */
 function DeleteAccountButton() {
-  const router = useRouter()
   const { deleteAccount } = useSession()
   const checkId = useId()
   const [open, setOpen] = useState(false)
@@ -42,7 +40,6 @@ function DeleteAccountButton() {
     setFailure(null)
     try {
       await deleteAccount()
-      router.push("/account-deleted")
     } catch (error) {
       setFailure(errorTextOf(error))
       setBusy(false)

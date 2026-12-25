@@ -3,13 +3,14 @@
 import { type ComponentProps, type ReactNode, useState } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
+import { ConfirmAddress } from "@/components/auth/confirm-address"
 import { useChat } from "@/components/messaging/chat-provider"
 import { MessageComposer } from "@/components/messaging/message-composer"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { reportWrite } from "@/components/views/view-tracker"
 import { unwrap } from "@/lib/api/answers"
-import { api } from "@/lib/api/client"
+import { api, withReturnTo } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session"
 import { useFeatures } from "@/lib/features"
 import type { MessageContent } from "@/lib/messaging"
@@ -71,13 +72,15 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
   // A press counts for the statistics of the master (ADR 0032), whether or not a message follows.
   const counted = () => (listing ? reportWrite("LISTING", listing.id) : reportWrite("CREATOR", creatorId))
 
+  // The other filters of the page stay, so the person comes back to the same list.
+  const query = new URLSearchParams(searchParams.toString())
+  query.set(WRITE_PARAM, about)
+  const back = `${pathname}?${query.toString()}`
+
   if (account === null) {
-    // The other filters of the page stay, so the person comes back to the same list.
-    const back = new URLSearchParams(searchParams.toString())
-    back.set(WRITE_PARAM, about)
     return (
       <Button asChild variant={variant} className={cn("w-fit", prominent && PROMINENT, className)}>
-        <Link href={`/login?returnTo=${encodeURIComponent(`${pathname}?${back.toString()}`)}`} onClick={counted}>
+        <Link href={withReturnTo("/login", back)} onClick={counted}>
           {icon}
           {label}
         </Link>
@@ -111,7 +114,11 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
             <DialogTitle>Написать мастеру</DialogTitle>
             <DialogDescription>{listing ? `Вы спрашиваете о позиции «${listing.title}».` : "Расскажите, что вас интересует."}</DialogDescription>
           </DialogHeader>
-          <MessageComposer onSend={send} submitLabel="Отправить" initialText={prefill} />
+          {account.emailVerified ? (
+            <MessageComposer onSend={send} submitLabel="Отправить" initialText={prefill} />
+          ) : (
+            <ConfirmAddress purpose="Чтобы написать мастеру" returnTo={back} />
+          )}
         </DialogContent>
       </Dialog>
     </>

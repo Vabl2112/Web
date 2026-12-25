@@ -8,6 +8,7 @@ import { Metrika } from '@/components/metrika'
 import { NavigationProgress } from '@/components/navigation-progress'
 import { ThemeProvider } from '@/components/theme-provider'
 import { ViewTracker } from '@/components/views/view-tracker'
+import { AccountWatch } from '@/components/auth/account-watch'
 import { KnownAtStart } from '@/components/known-at-start'
 import { serverApi } from '@/lib/api/server'
 import { metrikaId } from '@/lib/metrika-server'
@@ -69,6 +70,7 @@ export default async function RootLayout({
         <ThemeProvider nonce={nonce}>
           <KnownAtStart {...await knownAtStart()}>
             <ChatProvider>{children}</ChatProvider>
+            <AccountWatch />
             <ApiNotices />
             <BetaFeedback />
             <ViewTracker />

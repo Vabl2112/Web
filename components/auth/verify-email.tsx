@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label"
 import { api, withReturnTo } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { expectOk } from "@/lib/api/hooks"
+import { forgetReturnTo, keepReturnTo, keptReturnTo } from "@/lib/auth/return-to"
 import { useSession } from "@/lib/auth/session"
 
 type Phase = { kind: "idle" } | { kind: "working" } | { kind: "done" } | { kind: "failed"; message: string }
@@ -71,13 +72,22 @@ function CodeForm({ onConfirmed }: { onConfirmed(): Promise<unknown> }) {
  * The page of the link in the confirmation letter. With a token it confirms the address at once (the token is spent once, so the
  * call is made once even when React starts the effect twice). Without a token it is the page after registration: "look in your
  * mail", with the field for the code of the letter (ADR 0027) and a button for another letter; it then leads on to `returnTo`, where the
- * person was going when they registered.
+ * person was going when they registered. The link of the letter opens a page that knows nothing of it, so the path is kept in the browser
+ * until the address is confirmed.
  */
 export function VerifyEmail({ token, returnTo }: { token?: string; returnTo: string }) {
   const { account, isGuest, refresh } = useSession()
   const [phase, setPhase] = useState<Phase>(token ? { kind: "working" } : { kind: "idle" })
   const [resend, setResend] = useState<Resend>({ kind: "idle" })
+  const [kept, setKept] = useState("/")
   const started = useRef(false)
+
+  useEffect(() => {
+    if (returnTo !== "/") keepReturnTo(returnTo)
+    // What the browser keeps is known only here, not on the server.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from the storage of the browser
+    else setKept(keptReturnTo())
+  }, [returnTo])
 
   useEffect(() => {
     if (!token || started.current) return
@@ -108,12 +118,15 @@ export function VerifyEmail({ token, returnTo }: { token?: string; returnTo: str
   if (phase.kind === "working") return <p className="text-sm text-muted-foreground">Подтверждаем адрес…</p>
 
   if (phase.kind === "done" || (token === undefined && account?.emailVerified)) {
-    const onward = returnTo === "/" ? { href: "/cabinet", label: "Перейти в кабинет" } : { href: returnTo, label: "Продолжить" }
+    const destination = returnTo === "/" ? kept : returnTo
+    const onward = destination === "/" ? { href: "/cabinet", label: "Перейти в кабинет" } : { href: destination, label: "Продолжить" }
     return (
       <div className="flex flex-col gap-4">
         <FormAlert tone="info" message="Адрес почты подтверждён." />
         <Button asChild>
-          <Link href={isGuest ? withReturnTo("/login", returnTo) : onward.href}>{isGuest ? "Войти" : onward.label}</Link>
+          <Link href={isGuest ? withReturnTo("/login", destination) : onward.href} onClick={forgetReturnTo}>
+            {isGuest ? "Войти" : onward.label}
+          </Link>
         </Button>
       </div>
     )

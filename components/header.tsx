@@ -2,8 +2,8 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
 import { ArrowRight, ChevronDown, LogOut, Menu } from "lucide-react"
+import { FormAlert } from "@/components/auth/form-alert"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import {
@@ -77,7 +77,7 @@ function GuestButtons() {
 
 export function Header() {
   const [isOpen, setIsOpen] = useState(false)
-  const router = useRouter()
+  const [leaving, setLeaving] = useState<"no" | "working" | "failed">("no")
   const { account, isLoading, isAdmin, isCreator, signOut } = useSession()
   const { messaging, orders, tenders } = useFeatures()
   const chat = useChat()
@@ -85,9 +85,13 @@ export function Header() {
   const sections = account !== null ? [FEED_LINK, ...navLinks] : navLinks
 
   const leave = async () => {
-    await signOut()
     setIsOpen(false)
-    router.push("/")
+    setLeaving("working")
+    try {
+      await signOut()
+    } catch {
+      setLeaving("failed")
+    }
   }
 
   return (
@@ -147,7 +151,7 @@ export function Header() {
                     </DropdownMenuItem>
                   ))}
                   <DropdownMenuSeparator />
-                  <DropdownMenuItem onSelect={leave}>
+                  <DropdownMenuItem disabled={leaving === "working"} onSelect={leave}>
                     <LogOut className="size-4" />
                     Выйти
                   </DropdownMenuItem>
@@ -165,15 +169,16 @@ export function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent side="right" className="w-full max-w-xs p-0">
-              <div className="flex h-full flex-col">
+              {/* The links scroll between the name and the actions, so that "Выйти" is in sight on a short screen too. */}
+              <div className="flex h-full flex-col overflow-y-auto">
                 {/* The cross of the sheet is the one that SheetContent brings; the title names the dialog for a screen reader. */}
-                <div className="flex h-12 items-center border-b border-border px-4">
+                <div className="flex h-12 shrink-0 items-center border-b border-border px-4">
                   <SheetTitle className="text-lg font-semibold">Меню</SheetTitle>
                   <SheetDescription className="sr-only">Разделы сайта и аккаунт.</SheetDescription>
                 </div>
 
                 {account !== null ? (
-                  <div className="flex items-center gap-3 border-b border-border p-4">
+                  <div className="flex shrink-0 items-center gap-3 border-b border-border p-4">
                     <Avatar className="size-12">
                       <AvatarFallback>{initialsOf(account.name)}</AvatarFallback>
                     </Avatar>
@@ -185,7 +190,7 @@ export function Header() {
                 ) : null}
 
                 {/* Mobile Navigation */}
-                <nav className="flex flex-col p-4">
+                <nav className="flex min-h-40 flex-1 flex-col overflow-y-auto p-4">
                   {[...sections, ...(account !== null ? links : [])].map((link: AccountLink) => (
                     <SheetClose key={link.label} asChild>
                       {link.href ? (
@@ -207,15 +212,15 @@ export function Header() {
                     </SheetClose>
                   ))}
                   <SheetClose asChild>
-                    <BetaFeedbackLine className="flex items-center py-3 text-left text-base font-medium text-foreground transition-colors hover:text-foreground/70 sm:hidden" />
+                    <BetaFeedbackLine className="flex items-center py-3 text-left text-base font-medium text-foreground transition-colors hover:text-foreground/70" />
                   </SheetClose>
                 </nav>
 
                 {/* Mobile Actions */}
-                <div className="mt-auto flex flex-col gap-2 border-t border-border p-4">
+                <div className="flex shrink-0 flex-col gap-2 border-t border-border p-4">
                   <ThemeRow />
                   {account !== null ? (
-                    <Button variant="outline" onClick={leave}>
+                    <Button variant="outline" disabled={leaving === "working"} onClick={leave}>
                       <LogOut className="size-4" />
                       Выйти
                     </Button>
@@ -240,6 +245,11 @@ export function Header() {
           </Sheet>
         </div>
       </div>
+      {leaving === "failed" && account !== null ? (
+        <div className="mx-auto max-w-7xl px-4 pb-3">
+          <FormAlert message="Выйти не получилось, вы всё ещё в аккаунте. Проверьте интернет и попробуйте ещё раз." />
+        </div>
+      ) : null}
     </header>
   )
 }

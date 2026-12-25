@@ -3,6 +3,7 @@
 import { type ComponentProps, type ReactNode, useId, useState } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
+import { ConfirmAddress } from "@/components/auth/confirm-address"
 import { FormAlert } from "@/components/auth/form-alert"
 import { useChat } from "@/components/messaging/chat-provider"
 import { OrderHints } from "@/components/orders/order-hints"
@@ -12,7 +13,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { unwrap } from "@/lib/api/answers"
-import { api } from "@/lib/api/client"
+import { api, withReturnTo } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
 import { useFeatures } from "@/lib/features"
@@ -137,12 +138,14 @@ export function OrderButton({ creatorId, listing, label = "Заказать", cl
     )
   }
 
+  const query = new URLSearchParams(searchParams.toString())
+  query.set(ORDER_PARAM, creatorId)
+  const back = `${pathname}?${query.toString()}`
+
   if (account === null) {
-    const back = new URLSearchParams(searchParams.toString())
-    back.set(ORDER_PARAM, creatorId)
     return (
       <Button asChild variant={variant} className={cn("w-fit", className)}>
-        <Link href={`/login?returnTo=${encodeURIComponent(`${pathname}?${back.toString()}`)}`}>{label}</Link>
+        <Link href={withReturnTo("/login", back)}>{label}</Link>
       </Button>
     )
   }
@@ -166,7 +169,8 @@ export function OrderButton({ creatorId, listing, label = "Заказать", cl
               {listing ? `Заказ позиции «${listing.title}». ` : ""}Цену и срок назовёт мастер, когда примет заказ.
             </DialogDescription>
           </DialogHeader>
-          {open ? (
+          {!account.emailVerified ? <ConfirmAddress purpose="Чтобы отправить запрос мастеру" returnTo={back} /> : null}
+          {open && account.emailVerified ? (
             <OrderForm
               target={{ kind: "request", creatorId, ...(listing ? { listingId: listing.id } : {}) }}
               onDone={(order) => {
