@@ -31,7 +31,7 @@ export function CreatorProfileHeader({
   children,
 }: CreatorProfileHeaderProps) {
   return (
-    <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 pb-6 sm:items-start sm:gap-x-6 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:gap-x-8">
+    <header className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 pb-6 sm:items-start sm:gap-x-6 lg:grid-cols-[auto_minmax(0,1fr)_fit-content(20rem)] lg:gap-x-8">
       {creator.avatar ? (
         <EggImage
           image={creator.avatar}
@@ -49,7 +49,7 @@ export function CreatorProfileHeader({
       )}
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="text-xl font-bold text-balance sm:text-3xl">{creator.displayName}</h1>
+          <h1 className="min-w-0 text-xl font-bold text-balance wrap-anywhere sm:text-3xl">{creator.displayName}</h1>
           {creator.verified ? <VerifiedBadge /> : null}
         </div>
         <RatingLine rating={creator.rating} />
@@ -77,7 +77,7 @@ export function CreatorProfileHeader({
             ) : null}
           </ul>
         ) : null}
-        {creator.bio ? <p className="max-w-lg whitespace-pre-line text-muted-foreground">{creator.bio}</p> : null}
+        {creator.bio ? <p className="max-w-lg whitespace-pre-line wrap-anywhere text-muted-foreground">{creator.bio}</p> : null}
         {children}
       </div>
       {creator.city || creator.tags.length > 0 ? (
@@ -94,7 +94,7 @@ export function CreatorProfileHeader({
                 <li key={tag}>
                   <Link
                     href={catalogHref("/creators", { q: tag })}
-                    className="inline-flex rounded-full border border-border px-3 py-1 text-sm transition-colors hover:border-foreground hover:bg-muted"
+                    className="inline-flex rounded-full border border-border px-3 wrap-anywhere py-1 text-sm transition-colors hover:border-foreground hover:bg-muted"
                   >
                     {tag}
                   </Link>
