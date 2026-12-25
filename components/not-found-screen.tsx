@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { ArrowRight } from "lucide-react"
+import { CityLink } from "@/components/city-link"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { Button } from "@/components/ui/button"
@@ -38,7 +39,7 @@ export function NotFoundScreen({ signedIn }: { signedIn: boolean }) {
             </Button>
             {SECTIONS.map((section) => (
               <Button key={section.href} asChild size="lg" variant="outline" className="rounded-full px-8">
-                <Link href={section.href}>{section.label}</Link>
+                <CityLink href={section.href}>{section.label}</CityLink>
               </Button>
             ))}
           </div>

@@ -39,17 +39,17 @@ test("a guest gets the landing of the first front page", async ({ page }) => {
   await expect(page.getByText("Платформа для творческих людей")).toBeVisible()
   const main = page.getByRole("main")
   await expect(main.getByRole("link", { name: "Найти мастера" })).toHaveAttribute("href", "/creators")
-  await expect(main.getByRole("link", { name: "Начать продавать" })).toHaveAttribute("href", "/register")
+  await expect(main.getByRole("link", { name: "Начать продавать" })).toHaveAttribute("href", "/register?returnTo=%2Fcabinet")
   for (const name of ["Почему выбирают EGG", "Галерея работ", "Присоединяйтесь к EGG"]) {
     await expect(page.getByRole("heading", { name, level: 2 })).toBeVisible()
   }
-  // «Лучшие мастера» shows only showcases with feedback, so the block is there exactly when the best rated have some.
+  // The row of three masters calls them the best only when all three have feedback; with fewer masters there is no row (ADR 0061).
   const anonymous = await Api.anonymous()
-  const rated = (await anonymous.ok<{ items: { rating?: unknown }[] }>(anonymous.get("/creators?sort=RATING&limit=24"))).items.some(
-    (creator) => creator.rating !== undefined,
-  )
+  const { items: first } = await anonymous.ok<{ items: { rating?: unknown }[] }>(anonymous.get("/creators?sort=RATING&limit=3"))
   await anonymous.dispose()
-  await expect(page.getByRole("heading", { name: "Лучшие мастера", level: 2 })).toHaveCount(rated ? 1 : 0)
+  const rated = first.every((creator) => creator.rating !== undefined)
+  await expect(page.getByRole("heading", { name: "Лучшие мастера", level: 2 })).toHaveCount(first.length === 3 && rated ? 1 : 0)
+  await expect(page.getByRole("heading", { name: "Мастера EGG", level: 2 })).toHaveCount(first.length === 3 && !rated ? 1 : 0)
   // The collage and the gallery are works of the gallery, each leading to its showcase.
   await expect(page.getByRole("link", { name: /^Витрина: / }).first()).toHaveAttribute("href", /^\/creators\/[0-9a-f-]{36}$/)
   await expect(page.getByRole("link", { name: /^Работа: / }).first()).toHaveAttribute("href", /^\/creators\/[0-9a-f-]{36}$/)
@@ -65,13 +65,13 @@ test("a guest gets the landing of the first front page", async ({ page }) => {
 })
 
 // The UI review: on a phone the first screen held only words and two buttons. Now it holds what a buyer came for.
-test("on a phone the first screen of the landing has the search of masters, the categories and works", async ({ page }) => {
+test("on a phone the first screen of the landing has the search, the categories and works", async ({ page }) => {
   await prepareCreator("first-screen", { publish: true })
   await page.setViewportSize({ width: 375, height: 812 })
   await page.goto("/")
 
   const main = page.getByRole("main")
-  const search = main.getByRole("searchbox", { name: "Имя, занятие или тег" })
+  const search = main.getByRole("searchbox", { name: "Мастер, услуга или вещь" })
   const categories = main.getByRole("navigation", { name: "Категории мастеров" })
   const works = main.getByRole("list", { name: "Новые работы" })
   for (const part of [search, categories, works, main.getByRole("link", { name: "Найти мастера" })]) {
@@ -83,10 +83,10 @@ test("on a phone the first screen of the landing has the search of masters, the 
   await expect(works.getByRole("link").first()).toHaveAttribute("href", /^\/creators\/[0-9a-f-]{36}$/)
   expect(await page.evaluate(() => document.documentElement.scrollWidth), "nothing is wider than the phone").toBeLessThanOrEqual(375)
 
-  // The search leads to the masters.
+  // The search leads to the masters and the things at once (`search.spec.ts`).
   await search.fill("керамика")
   await search.press("Enter")
-  await expect(page).toHaveURL(/\/creators\?q=/)
+  await expect(page).toHaveURL(/\/search\?q=/)
 })
 
 // After the sign-in, as in the first web: a master goes to his or her own page, a buyer gets the feed (ADR 0025).

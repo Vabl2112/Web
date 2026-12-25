@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { BetaFeedbackLine } from "@/components/beta-feedback"
+import { CityLink } from "@/components/city-link"
 
 const COLUMNS = [
   {
@@ -51,9 +52,9 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
               <ul className="sm:space-y-1">
                 {column.links.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="inline-block py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+                    <CityLink href={link.href} className="inline-block py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
                       {link.label}
-                    </Link>
+                    </CityLink>
                   </li>
                 ))}
               </ul>

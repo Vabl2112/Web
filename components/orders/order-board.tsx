@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { MoreButton } from "@/components/catalog/more-button"
+import { CityLink } from "@/components/city-link"
 import { OrderHints } from "@/components/orders/order-hints"
 import { OrderSummary } from "@/components/orders/order-summary"
 import { Button } from "@/components/ui/button"
@@ -26,7 +27,7 @@ function Empty({ role, state }: { role: OrderRole; state: OrderListState }) {
       </p>
       {role === "BUYER" ? (
         <Button asChild variant="outline">
-          <Link href="/listings">Услуги и товары</Link>
+          <CityLink href="/listings">Услуги и товары</CityLink>
         </Button>
       ) : null}
     </div>

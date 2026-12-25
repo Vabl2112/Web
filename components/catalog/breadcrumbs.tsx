@@ -1,6 +1,6 @@
 import { Fragment } from "react"
-import Link from "next/link"
 import { ChevronRight } from "lucide-react"
+import { CityLink } from "@/components/city-link"
 import { JsonLd } from "@/components/json-ld"
 import { breadcrumbLd } from "@/lib/json-ld"
 import type { Crumb } from "@/lib/seo"
@@ -28,9 +28,9 @@ export function Breadcrumbs({ origin, crumbs, current }: BreadcrumbsProps) {
             ) : null}
             <li>
               {crumb.href ? (
-                <Link href={crumb.href} className="inline-block py-1 transition-colors hover:text-foreground">
+                <CityLink href={crumb.href} className="inline-block py-1 transition-colors hover:text-foreground">
                   {crumb.name}
-                </Link>
+                </CityLink>
               ) : (
                 <span aria-current="page" className="inline-block py-1">
                   {crumb.name}

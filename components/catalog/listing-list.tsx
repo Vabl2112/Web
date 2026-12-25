@@ -16,7 +16,6 @@ interface ListingListProps {
   query?: CatalogQuery
   /** When set, the list is the listings of this showcase. */
   creatorId?: string
-  emptyText?: string
   /** The list stands next to the sidebar of the filters (three cards on a row, as in the first web) or takes the whole width (four). */
   withSidebar?: boolean
 }
@@ -26,7 +25,6 @@ export function ListingList({
   initial,
   query = {},
   creatorId,
-  emptyText = "Ничего не нашлось. Попробуйте другой запрос или категорию.",
   withSidebar = false,
 }: ListingListProps) {
   const { items, cursor, hasMore, loading, failure, loadMore } = useMore(initial, (cursor) =>
@@ -36,7 +34,7 @@ export function ListingList({
         : api.GET("/v1/creators/{id}/listings", { params: { path: { id: creatorId }, query: { cursor } } }),
     ),
   )
-  if (items.length === 0) return <EmptyState>{emptyText}</EmptyState>
+  if (items.length === 0) return <EmptyState>Услуг и товаров пока нет.</EmptyState>
   const view = query.view === "list" ? "list" : "grid"
   return (
     <div className="flex flex-col gap-6">

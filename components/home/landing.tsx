@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ArrowRight, BadgeCheck, ImageIcon, Star, Users } from "lucide-react"
 import { SearchForm } from "@/components/catalog/filters"
 import { RecentlyViewed } from "@/components/catalog/recently-viewed"
+import { CityFields, CityLink } from "@/components/city-link"
 import { EggImage } from "@/components/egg-image"
 import { ListingsRail } from "@/components/feed/feed-rails"
 import { Footer } from "@/components/footer"
@@ -9,12 +10,14 @@ import { Header } from "@/components/header"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { withReturnTo } from "@/lib/api/client"
 import { initialsOf } from "@/lib/auth/initials"
 import { type Category, type CreatorSummary, type GalleryItem, type ListingSummary, catalogHref } from "@/lib/catalog"
 import { formatAverage, feedbackCountText } from "@/lib/format"
 import { type FrontPageHero, type FrontPageWhy, type ShownFrontPage, shownFrontPage } from "@/lib/front-page"
 import { CONTENT_TARGET } from "@/lib/content"
 import type { ImageRef } from "@/lib/image-srcset"
+import { SEARCH_HINT, SEARCH_PATH } from "@/lib/search"
 import type { StatItem } from "@/lib/stats"
 import { cn } from "@/lib/utils"
 
@@ -23,7 +26,7 @@ export const COLLAGE_SIZE = 4
 export const PREVIEW_SIZE = 6
 /** How many works stand in the row of a phone, where the collage does not fit: the first ones of the collage. */
 const STRIP_SIZE = 3
-/** How many categories wrap into lines from a tablet up, before «Все категории»; a phone moves along all of them in one row. */
+/** How many categories wrap into lines from a tablet up, before «Все категории»; a phone moves along all the given ones in one row. */
 const WIDE_CHIPS = 5
 
 const CHIP = "block rounded-full border border-border bg-background px-3 py-1.5 text-sm whitespace-nowrap transition-colors hover:border-foreground/30 hover:bg-muted"
@@ -43,7 +46,7 @@ const SUGGESTION_ROW = "mx-auto max-w-6xl px-4 py-8"
 interface LandingProps {
   /** The newest works of the gallery: the collage takes the first ones, the preview of the gallery the next ones. */
   works: GalleryItem[]
-  /** The best rated showcases (`sort=RATING`, weighted by ADR 0034), only those with feedback; none leaves the block out. */
+  /** Three showcases, the best rated first (`sort=RATING`, weighted by ADR 0034); none leaves the block out. */
   creators: CreatorSummary[]
   /** The listings most viewed this week (ADR 0032, level 2), of the city of the address when it names one; none when the API did not answer. */
   popular?: ListingSummary[]
@@ -51,7 +54,9 @@ interface LandingProps {
   city?: { id: string; name?: string }
   /** The numbers of the platform (ADR 0024); empty when there is nothing to count or the API did not answer. */
   stats: StatItem[]
-  /** The categories of the catalog, as ways into the masters; none when the API did not answer. */
+  /** The numbers are still small: they stand in one quiet line, not as the big figures of a large platform (ADR 0061). */
+  modestStats?: boolean
+  /** The categories of the catalog, as ways into the masters: those where somebody works; none when the API did not answer. */
   categories?: LandingCategory[]
   /** The texts and the hidden sections (ADR 0046); the texts of the web when they are not given. */
   page?: ShownFrontPage
@@ -84,8 +89,20 @@ function Collage({ works }: { works: GalleryItem[] }) {
   )
 }
 
-/** The big numbers under the buttons, as on the first front page, but counted by the API. */
-function Stats({ items }: { items: StatItem[] }) {
+/** The numbers under the buttons, as on the first front page, but counted by the API: big ones, or one quiet line while they are small. */
+function Stats({ items, modest }: { items: StatItem[]; modest: boolean }) {
+  if (modest) {
+    return (
+      <dl className="mt-6 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+        {items.map((item) => (
+          <div key={item.label} className="flex flex-row-reverse gap-1.5">
+            <dt className="lowercase">{item.label}</dt>
+            <dd className="font-medium text-foreground">{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+    )
+  }
   return (
     <dl className="mt-8 grid grid-cols-2 gap-6 sm:mt-12 sm:grid-cols-4 sm:gap-8">
       {items.map((item) => (
@@ -109,18 +126,16 @@ function CategoryChips({ categories }: { categories: LandingCategory[] }) {
       <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
         {categories.map((category, at) => (
           <li key={category.id} className={cn("shrink-0", at >= WIDE_CHIPS && "sm:hidden")}>
-            <Link href={catalogHref("/creators", { category })} className={CHIP}>
+            <CityLink href={catalogHref("/creators", { category })} className={CHIP}>
               {category.name}
-            </Link>
+            </CityLink>
           </li>
         ))}
-        {categories.length > WIDE_CHIPS ? (
-          <li className="hidden shrink-0 sm:block">
-            <Link href="/creators" className={cn(CHIP, "text-muted-foreground")}>
-              Все категории
-            </Link>
-          </li>
-        ) : null}
+        <li className="shrink-0">
+          <CityLink href="/creators" className={cn(CHIP, "text-muted-foreground")}>
+            Все категории
+          </CityLink>
+        </li>
       </ul>
     </nav>
   )
@@ -142,10 +157,9 @@ function WorkStrip({ works }: { works: GalleryItem[] }) {
 }
 
 /**
- * The opening block. On a phone the first screen holds what a buyer came for, not only words: the search of masters, the categories and
- * a row of works, then the two buttons; the long description, the badge and the collage wait for a wider screen.
+ * The opening block. On a phone the first screen holds what a buyer came for, not only words: the search, the categories and a row of works, then the two buttons; the long description, the badge and the collage wait for a wider screen.
  */
-function Hero({ texts, works, stats, categories }: { texts: FrontPageHero; works: GalleryItem[]; stats: StatItem[]; categories: LandingCategory[] }) {
+function Hero({ texts, works, stats, modestStats, categories }: { texts: FrontPageHero; works: GalleryItem[]; stats: StatItem[]; modestStats: boolean; categories: LandingCategory[] }) {
   return (
     <section className="relative overflow-hidden border-b border-border bg-gradient-to-b from-amber-50/50 to-background py-6 sm:py-16 lg:py-24 dark:from-amber-950/20">
       <div className="mx-auto max-w-7xl px-4">
@@ -162,22 +176,25 @@ function Hero({ texts, works, stats, categories }: { texts: FrontPageHero; works
               {texts.details ? <span className="hidden sm:inline"> {texts.details}</span> : null}
             </p>
             <div className="mt-5 flex w-full sm:mt-8">
-              <SearchForm section="/creators" query={{}} placeholder="Имя, занятие или тег" />
+              <SearchForm section={SEARCH_PATH} query={{}} placeholder={SEARCH_HINT}>
+                <CityFields />
+              </SearchForm>
             </div>
             {categories.length > 0 ? <CategoryChips categories={categories} /> : null}
             {works.length > 0 ? <WorkStrip works={works} /> : null}
             <div className="mt-5 flex flex-wrap gap-3 sm:mt-8 sm:gap-4">
               <Button asChild size="lg" className="gap-2 rounded-full px-5 sm:px-8">
-                <Link href="/creators">
+                <CityLink href="/creators">
                   Найти мастера
                   <ArrowRight aria-hidden className="size-5" />
-                </Link>
+                </CityLink>
               </Button>
               <Button asChild size="lg" variant="outline" className="rounded-full px-5 sm:px-8">
-                <Link href="/register">Начать продавать</Link>
+                {/* After the letter the new account is in the cabinet, where a showcase starts, not on the feed of a buyer (ADR 0061). */}
+                <Link href={withReturnTo("/register", "/cabinet")}>Начать продавать</Link>
               </Button>
             </div>
-            {stats.length > 0 ? <Stats items={stats} /> : null}
+            {stats.length > 0 ? <Stats items={stats} modest={modestStats} /> : null}
           </div>
           {works.length > 0 ? <Collage works={works} /> : null}
         </div>
@@ -222,10 +239,10 @@ function SectionHead({ title, description, href, link }: { title: string; descri
         <p className="mt-2 text-muted-foreground">{description}</p>
       </div>
       <Button asChild variant="outline" className="hidden gap-2 sm:flex">
-        <Link href={href}>
+        <CityLink href={href}>
           {link}
           <ArrowRight aria-hidden className="size-4" />
-        </Link>
+        </CityLink>
       </Button>
     </div>
   )
@@ -235,10 +252,10 @@ function SectionFoot({ href, link }: { href: string; link: string }) {
   return (
     <div className="mt-8 text-center sm:hidden">
       <Button asChild variant="outline" className="gap-2">
-        <Link href={href}>
+        <CityLink href={href}>
           {link}
           <ArrowRight aria-hidden className="size-4" />
-        </Link>
+        </CityLink>
       </Button>
     </div>
   )
@@ -296,10 +313,17 @@ function MasterTile({ creator, cover }: { creator: CreatorSummary; cover?: Image
 
 /** The cover of a tile is the first work of the card (ADR 0036), else a work of the master among the newest; else the avatar. */
 function BestMasters({ creators, works }: { creators: CreatorSummary[]; works: GalleryItem[] }) {
+  // While too few of them have feedback the row is filled with the others, so it does not call them the best (ADR 0061).
+  const rated = creators.every((creator) => creator.rating !== undefined)
   return (
     <section className="border-b border-border py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4">
-        <SectionHead title="Лучшие мастера" description="Топ мастеров по отзывам клиентов" href="/creators" link="Все мастера" />
+        <SectionHead
+          title={rated ? "Лучшие мастера" : "Мастера EGG"}
+          description={rated ? "Топ мастеров по отзывам клиентов" : "Посмотрите работы и договоритесь напрямую"}
+          href="/creators"
+          link="Все мастера"
+        />
         <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {creators.map((creator) => (
             <MasterTile key={creator.id} creator={creator} cover={creator.previews[0]?.image ?? works.find((work) => work.creatorId === creator.id)?.image} />
@@ -390,6 +414,7 @@ export function LandingSections({
   works,
   creators,
   stats,
+  modestStats = false,
   popular = [],
   city,
   categories = [],
@@ -400,7 +425,7 @@ export function LandingSections({
   const shown = (section: ShownFrontPage["hiddenSections"][number]) => !page.hiddenSections.includes(section)
   return (
     <>
-      <Hero texts={page.hero} works={works.slice(0, COLLAGE_SIZE)} stats={shown("STATS") ? stats : []} categories={categories} />
+      <Hero texts={page.hero} works={works.slice(0, COLLAGE_SIZE)} stats={shown("STATS") ? stats : []} modestStats={modestStats} categories={categories} />
       {personal ? <RecentlyViewed className={SUGGESTION_ROW} /> : null}
       {shown("WHY") ? <Reasons texts={page.why} /> : null}
       {shown("POPULAR") && popular.length > 0 ? (

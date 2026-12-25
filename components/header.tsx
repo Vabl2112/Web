@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { ArrowRight, ChevronDown, LogOut, Menu } from "lucide-react"
+import { ArrowRight, ChevronDown, LogOut, Menu, Search } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -18,6 +18,7 @@ import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTri
 import { initialsOf } from "@/lib/auth/initials"
 import { useSession } from "@/lib/auth/session"
 import { BetaFeedbackLine } from "@/components/beta-feedback"
+import { CityLink } from "@/components/city-link"
 import { CityMenu } from "@/components/city-menu"
 import { useChat } from "@/components/messaging/chat-provider"
 import { MessagesLink } from "@/components/messaging/messages-link"
@@ -25,6 +26,7 @@ import { NotificationsBell } from "@/components/notifications-bell"
 import { ThemeMenu, ThemeRow } from "@/components/theme-switch"
 import { CONTENT_ID } from "@/lib/content"
 import { useFeatures } from "@/lib/features"
+import { SEARCH_PATH } from "@/lib/search"
 import { TENDERS_PATH } from "@/lib/tenders"
 
 // The sections of the first prototype. Services and goods are one section here, one list of listings (the user's decision).
@@ -103,7 +105,7 @@ export function Header() {
         Перейти к содержанию
       </a>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
-        <div className="flex min-w-0 items-center gap-3 sm:gap-4 lg:gap-6">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4 lg:gap-6">
           <Link href="/" className="flex items-center gap-1">
             <span className="text-2xl font-bold text-amber-500">EGG</span>
           </Link>
@@ -113,17 +115,22 @@ export function Header() {
         {/* Desktop Navigation */}
         <nav className="hidden items-center gap-6 lg:flex">
           {sections.map((link) => (
-            <Link
+            <CityLink
               key={link.href}
               href={link.href}
               className="text-sm font-medium text-foreground transition-colors hover:text-foreground/70"
             >
               {link.label}
-            </Link>
+            </CityLink>
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 sm:gap-4">
+        <div className="flex shrink-0 items-center gap-1 pl-1 sm:gap-3">
+          <Button asChild variant="ghost" size="icon">
+            <CityLink href={SEARCH_PATH} aria-label="Поиск">
+              <Search className="size-5" />
+            </CityLink>
+          </Button>
           <ThemeMenu />
           {isLoading ? <div className="hidden size-9 sm:block" aria-hidden /> : null}
           {!isLoading && account === null ? <GuestButtons /> : null}
@@ -194,12 +201,12 @@ export function Header() {
                   {[...sections, ...(account !== null ? links : [])].map((link: AccountLink) => (
                     <SheetClose key={link.label} asChild>
                       {link.href ? (
-                        <Link
+                        <CityLink
                           href={link.href}
                           className="flex items-center py-3 text-base font-medium text-foreground transition-colors hover:text-foreground/70"
                         >
                           {link.label}
-                        </Link>
+                        </CityLink>
                       ) : (
                         <button
                           type="button"

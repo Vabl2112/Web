@@ -3,6 +3,7 @@
 import { Suspense, useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
+import { CityLink } from "@/components/city-link"
 import { MoreButton } from "@/components/catalog/more-button"
 import { PostCard } from "@/components/catalog/post-card"
 import { SubscribeButton } from "@/components/catalog/subscribe-button"
@@ -12,9 +13,11 @@ import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { useCity } from "@/hooks/use-city"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
+import { useGet } from "@/lib/api/hooks"
 import { CONTENT_TARGET } from "@/lib/content"
 import { FEED_PAGE_SIZE, type FeedItem, type FeedPage, REASON_LABELS, feedItemKey, feedKey, isDrawable, sideCreatorsOf } from "@/lib/feed"
 import { useMore } from "@/lib/use-more"
@@ -62,22 +65,49 @@ function FeedPlace({ item, cityId }: { item: FeedItem; cityId?: string }) {
   }
 }
 
-function EmptyFeed() {
+/** How many masters and listings an empty feed offers. */
+const OFFERED = 8
+const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
+
+/**
+ * A feed with no posts yet: the masters to follow and what they sell, so that the front page of a buyer is not a blank one (ADR 0061).
+ * A city where nobody works yet gives way to all of them, and says so.
+ */
+function EmptyFeed({ cityId }: { cityId?: string }) {
+  const masters = useGet(`feed-masters-${cityId ?? ""}`, () => api.GET("/v1/creators", { params: { query: { cityId, limit: OFFERED } } }), QUIET)
+  const goods = useGet(`feed-goods-${cityId ?? ""}`, () => api.GET("/v1/listings", { params: { query: { cityId, limit: OFFERED } } }), QUIET)
+  const nobodyHere = cityId !== undefined && masters.data?.items.length === 0 && goods.data?.items.length === 0
+  if (nobodyHere) {
+    return (
+      <>
+        <p className="rounded-xl border border-dashed border-border p-6 text-center text-muted-foreground">
+          В вашем городе мастеров пока нет. Вот что есть в других.
+        </p>
+        <EmptyFeed />
+      </>
+    )
+  }
   return (
-    <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border p-8 text-center">
-      <p className="text-muted-foreground">В ленте пока пусто: мастера ещё не написали постов. Загляните в разделы сайта.</p>
-      <div className="flex flex-wrap justify-center gap-2">
-        <Button asChild variant="outline">
-          <Link href="/creators">Мастера</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/gallery">Фотогалерея</Link>
-        </Button>
-        <Button asChild variant="outline">
-          <Link href="/listings">Услуги и товары</Link>
-        </Button>
+    <>
+      <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border p-6 text-center">
+        <p className="text-muted-foreground">
+          Постов пока нет. Подпишитесь на мастеров, и то, что они напишут, появится здесь.
+        </p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button asChild variant="outline">
+            <CityLink href="/creators">Мастера</CityLink>
+          </Button>
+          <Button asChild variant="outline">
+            <Link href="/gallery">Фотогалерея</Link>
+          </Button>
+          <Button asChild variant="outline">
+            <CityLink href="/listings">Услуги и товары</CityLink>
+          </Button>
+        </div>
       </div>
-    </div>
+      {masters.data && masters.data.items.length > 0 ? <CreatorsRail creators={masters.data.items} cityId={cityId} subscribe="ask" /> : null}
+      {goods.data && goods.data.items.length > 0 ? <ListingsRail listings={goods.data.items} cityId={cityId} /> : null}
+    </>
   )
 }
 
@@ -95,7 +125,7 @@ function FeedStream({ initial, cityId }: { initial: FeedPage; cityId?: string })
   return (
     <div className="mx-auto flex w-full max-w-5xl justify-center gap-10">
       <div className="flex w-full max-w-[470px] flex-col gap-6">
-        {shown.length === 0 && !hasMore ? <EmptyFeed /> : null}
+        {shown.length === 0 && !hasMore ? <EmptyFeed cityId={cityId} /> : null}
         {shown.map((item, index) => (
           <FeedPlace key={feedItemKey(item, index)} item={item} cityId={cityId} />
         ))}
@@ -130,9 +160,10 @@ function FeedSkeleton() {
   )
 }
 
-/** The feed of a signed-in person for the city of the header (`cityId` of the address), mixed by the server (ADR 0025). */
+/** The feed of a signed-in person for the city of the header (of the address, else the one chosen last), mixed by the server (ADR 0025). */
 function FeedBody() {
-  const cityId = useSearchParams().get("cityId") ?? undefined
+  const remembered = useCity()
+  const cityId = useSearchParams().get("cityId") ?? remembered?.id
   const key = feedKey(cityId)
   // The feed is read anew at every opening (ADR 0025), with no cache shared between openings: coming back after following a master
   // shows the posts of that master at once.

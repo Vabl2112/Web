@@ -104,6 +104,8 @@ interface SearchFormProps {
   field?: Ref<HTMLInputElement>
   /** Called with the text on every change: `LiveSearch` uses it to filter as the person types. Without it the form sends `GET` on Enter. */
   onTextChange?: (text: string) => void
+  /** More hidden fields of the form, such as the city the browser remembers (`CityFields`). */
+  children?: ReactNode
 }
 
 /**
@@ -125,10 +127,11 @@ export function HiddenFilters({ section, query }: { section: string; query: Cata
  * The search as the first prototype has it: a field with a magnifier and no button. It is still a plain form that sends `GET` on Enter, so
  * it works without scripts, and it keeps the other filters in hidden fields.
  */
-export function SearchForm({ section, query, placeholder, field, onTextChange }: SearchFormProps) {
+export function SearchForm({ section, query, placeholder, field, onTextChange, children }: SearchFormProps) {
   return (
     <form action={catalogPath(section, query)} method="get" role="search" className="relative flex-1 sm:max-w-md">
       <HiddenFilters section={section} query={{ ...query, q: undefined }} />
+      {children}
       <Search aria-hidden className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
       <Input
         ref={field}
