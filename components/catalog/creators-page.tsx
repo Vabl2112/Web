@@ -4,15 +4,19 @@ import { CityFilter } from "@/components/catalog/city-filter"
 import { CreatorList } from "@/components/catalog/creator-list"
 import { FilterPanel } from "@/components/catalog/filter-panel"
 import { CategoryChips } from "@/components/catalog/filters"
+import { FoundListings, FoundMasters } from "@/components/catalog/found"
 import { LiveSearch } from "@/components/catalog/live-search"
 import { ListStart } from "@/components/catalog/more-button"
+import { Nothing } from "@/components/catalog/nothing"
 import { SectionShell } from "@/components/catalog/page-shell"
 import { SortSelect } from "@/components/catalog/sort-select"
 import { TenderInvite } from "@/components/tenders/tender-invite"
 import { unwrap } from "@/lib/api/answers"
 import { serverApi } from "@/lib/api/server"
-import { catalogHref, creatorsApiQuery, filterCount } from "@/lib/catalog"
+import { type CatalogQuery, catalogHref, creatorsApiQuery, filterCount, listingsApiQuery } from "@/lib/catalog"
 import { type CatalogPageProps, addressKey, pageFrom, readAddress } from "@/lib/catalog-page"
+import { nobodyWorksIn } from "@/lib/masters-of"
+import { noMastersText } from "@/lib/search"
 import { sectionMetadata } from "@/lib/seo"
 
 const SECTION = "/creators"
@@ -30,6 +34,47 @@ const load = cache(async (key: string) => {
 export async function creatorsMetadata(props: CatalogPageProps): Promise<Metadata> {
   const { page, ...address } = await load(await addressKey(props))
   return sectionMetadata(SECTION, { ...address, empty: page.items.length === 0 })
+}
+
+/** How many masters of other cities, and how many listings, an empty list offers instead. */
+const ELSEWHERE = 6
+const GOODS = 8
+
+/**
+ * A list of masters with nobody in it (ADR 0061): it says what is not there, then shows what is: the listings that the same words find, and
+ * the masters of the other cities when the city was the reason. All of it is a suggestion, so a failure only leaves it out.
+ */
+async function NoMasters({ query }: { query: CatalogQuery }) {
+  const anywhere = { ...query, cityId: undefined, cityName: undefined }
+  const [goods, others, nobody] = await Promise.all([
+    query.q ? serverApi.GET("/v1/listings", { params: { query: { ...listingsApiQuery({ q: query.q, cityId: query.cityId }), limit: GOODS } } }).then(({ data }) => data) : undefined,
+    query.cityId ? serverApi.GET("/v1/creators", { params: { query: { ...creatorsApiQuery(anywhere), limit: ELSEWHERE } } }).then(({ data }) => data) : undefined,
+    nobodyWorksIn(query.category),
+  ])
+  const everywhere = others && others.items.length > 0
+  return (
+    <>
+      <Nothing
+        text={noMastersText(query)}
+        ways={[
+          ...(query.category || query.q ? [{ href: SECTION, label: "Все мастера" }] : []),
+          ...(nobody ? [{ href: "/cabinet", label: "Стать здесь первым мастером" }] : []),
+        ]}
+      />
+      {goods && goods.items.length > 0 ? (
+        <FoundListings
+          title="Нашлось в услугах и товарах"
+          items={goods.items}
+          query={query}
+          more={goods.nextCursor ? { href: catalogHref("/listings", { q: query.q, cityId: query.cityId, cityName: query.cityName }), label: "Все найденные услуги и товары" } : undefined}
+        />
+      ) : null}
+      {everywhere ? (
+        <FoundMasters title="В других городах" items={others.items} query={anywhere} more={{ href: catalogHref(SECTION, anywhere), label: "Показать все города" }} />
+      ) : null}
+      {nobody ? null : <TenderInvite />}
+    </>
+  )
 }
 
 /** The masters: all of them (`/creators`) or of one category (`/creators/category/ceramics`). */
@@ -57,8 +102,14 @@ export async function CreatorsPage(props: CatalogPageProps) {
       </div>
       <h2 className="sr-only">Список мастеров</h2>
       {cursor ? <ListStart href={catalogHref(SECTION, query)} /> : null}
-      <CreatorList key={`${catalogHref(SECTION, query)}#${cursor ?? ""}`} initial={page} query={query} />
-      <TenderInvite />
+      {page.items.length === 0 ? (
+        <NoMasters query={query} />
+      ) : (
+        <>
+          <CreatorList key={`${catalogHref(SECTION, query)}#${cursor ?? ""}`} initial={page} query={query} />
+          <TenderInvite />
+        </>
+      )}
     </SectionShell>
   )
 }

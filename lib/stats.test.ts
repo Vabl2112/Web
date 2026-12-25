@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatCount, statItemsOf } from "./stats"
+import { formatCount, isModest, statItemsOf } from "./stats"
 
 describe("statItemsOf", () => {
   it("writes the four numbers of the first front page from the real ones", () => {
@@ -17,6 +17,12 @@ describe("statItemsOf", () => {
       { value: "21", label: "Позиция в каталоге" },
     ])
     expect(statItemsOf({ creators: 0, works: 0, listings: 0, feedbackCount: 0 })).toEqual([])
+  })
+})
+
+describe("isModest", () => {
+  it("keeps the big figures for a platform with many masters", () => {
+    expect([1, 49, 50, 128].map((creators) => isModest({ creators }))).toEqual([true, true, false, false])
   })
 })
 

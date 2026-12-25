@@ -1,9 +1,9 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
 import { Briefcase, Clock, MapPin } from "lucide-react"
 import { ClampedText } from "@/components/clamped-text"
 import { RatingLine } from "@/components/catalog/rating-stars"
 import { VerifiedBadge } from "@/components/catalog/verified-badge"
+import { CityLink } from "@/components/city-link"
 import { EggImage } from "@/components/egg-image"
 import { initialsOf } from "@/lib/auth/initials"
 import { catalogHref, type CreatorProfile } from "@/lib/catalog"
@@ -55,9 +55,9 @@ export function CreatorProfileHeader({
         </div>
         <RatingLine rating={creator.rating} />
         <p className="mt-1 text-muted-foreground max-sm:text-sm">
-          <Link href={categoryHref} className="underline-offset-4 hover:underline">
+          <CityLink href={categoryHref} className="underline-offset-4 hover:underline">
             {creator.category.name}
-          </Link>
+          </CityLink>
           {creator.city ? <span className="sm:hidden"> · {creator.city.name}</span> : null}
         </p>
       </div>
@@ -93,12 +93,12 @@ export function CreatorProfileHeader({
             <ul className="flex gap-2 max-sm:w-full max-sm:overflow-x-auto max-sm:[scrollbar-width:none] sm:flex-wrap lg:justify-end max-sm:[&::-webkit-scrollbar]:hidden">
               {creator.tags.map((tag) => (
                 <li key={tag} className="max-sm:shrink-0">
-                  <Link
+                  <CityLink
                     href={catalogHref("/creators", { q: tag })}
                     className="inline-flex rounded-full border border-border px-3 py-1 text-sm transition-colors max-sm:whitespace-nowrap sm:wrap-anywhere hover:border-foreground hover:bg-muted"
                   >
                     {tag}
-                  </Link>
+                  </CityLink>
                 </li>
               ))}
             </ul>

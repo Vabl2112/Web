@@ -1,25 +1,32 @@
 import { cache } from "react"
 import type { Metadata } from "next"
 import { FilterPanel } from "@/components/catalog/filter-panel"
+import { FoundMasters } from "@/components/catalog/found"
 import { ActiveFilters, ListingFilters, listingFilterCount } from "@/components/catalog/listing-filters"
 import { ListingList } from "@/components/catalog/listing-list"
 import { LiveSearch } from "@/components/catalog/live-search"
 import { ListStart } from "@/components/catalog/more-button"
+import { Nothing } from "@/components/catalog/nothing"
 import { SectionShell } from "@/components/catalog/page-shell"
 import { ListingSortSelect } from "@/components/catalog/sort-select"
 import { ViewToggle } from "@/components/catalog/view-toggle"
 import { TenderInvite } from "@/components/tenders/tender-invite"
 import { unwrap } from "@/lib/api/answers"
 import { serverApi } from "@/lib/api/server"
-import { catalogHref, closestApiQuery, droppedText, facetsApiQuery, listingsApiQuery } from "@/lib/catalog"
+import { catalogHref, closestApiQuery, creatorsApiQuery, droppedText, facetsApiQuery, listingsApiQuery } from "@/lib/catalog"
 import { type CatalogPageProps, addressKey, pageFrom, readAddress } from "@/lib/catalog-page"
 import { listingCountText } from "@/lib/format"
+import { nobodyWorksIn } from "@/lib/masters-of"
+import { noListingsText } from "@/lib/search"
 import { sectionMetadata } from "@/lib/seo"
 
 const SECTION = "/listings"
 
 /** The price is typed: on a phone the sheet of the filters stays open while it applies, for the second bound. */
 const PRICE_PARAMS = ["priceMin", "priceMax"] as const
+
+/** How many masters an empty search of the services and goods offers instead. */
+const MASTERS = 4
 
 const load = cache(async (key: string) => {
   const address = await readAddress(SECTION, key)
@@ -44,11 +51,17 @@ export async function ListingsPage(props: CatalogPageProps) {
   // The counts of the options of the features are only asked for a chosen category: the features are hers (ADR 0023). Nothing found with
   // the filters: the closest listings, with some filters dropped, so the search does not end empty (ADR 0032). They are a suggestion, so
   // a failure only leaves them out; without filters there is nothing to drop.
-  const [facets, closest] = await Promise.all([
+  // The same words may be the name or the trade of a master, and a category where nobody works yet promises no answers (ADR 0061).
+  const nothing = page.total === 0
+  const [facets, closest, masters, nobody] = await Promise.all([
     query.category ? unwrap(serverApi.GET("/v1/listings/facets", { params: { query: facetsApiQuery(query) } })) : undefined,
-    page.total === 0 && listingFilterCount(query) > 0
+    nothing && listingFilterCount(query) > 0
       ? serverApi.GET("/v1/listings/closest", { params: { query: closestApiQuery(query) } }).then(({ data }) => data)
       : undefined,
+    nothing && query.q
+      ? serverApi.GET("/v1/creators", { params: { query: { ...creatorsApiQuery({ q: query.q, cityId: query.cityId }), limit: MASTERS } } }).then(({ data }) => data)
+      : undefined,
+    nothing && nobodyWorksIn(query.category),
   ])
   const nearby = closest && closest.items.length > 0 ? closest : undefined
   return (
@@ -82,6 +95,14 @@ export async function ListingsPage(props: CatalogPageProps) {
               Найдено {listingCountText(page.total)}
             </p>
           </div>
+          {masters && masters.items.length > 0 ? (
+            <FoundMasters
+              title="Нашлось среди мастеров"
+              items={masters.items}
+              query={query}
+              more={masters.nextCursor ? { href: catalogHref("/creators", { q: query.q, cityId: query.cityId, cityName: query.cityName }), label: "Все найденные мастера" } : undefined}
+            />
+          ) : null}
           {nearby ? (
             <section aria-label="Близкие результаты" data-view-source="SIMILAR" className="flex flex-col gap-3">
               <h2 className="text-lg font-semibold text-foreground">Похожее на ваш запрос</h2>
@@ -95,10 +116,20 @@ export async function ListingsPage(props: CatalogPageProps) {
             <>
               <h2 className="sr-only">Список услуг и товаров</h2>
               {cursor ? <ListStart href={catalogHref(SECTION, query)} /> : null}
-              <ListingList key={`${catalogHref(SECTION, query)}#${cursor ?? ""}`} initial={page} query={query} withSidebar />
+              {nothing ? (
+                <Nothing
+                  text={noListingsText(query)}
+                  ways={[
+                    ...(listingFilterCount(query) > 0 ? [{ href: SECTION, label: "Все услуги и товары", exact: true }] : []),
+                    ...(nobody ? [{ href: "/cabinet", label: "Стать здесь первым мастером" }] : []),
+                  ]}
+                />
+              ) : (
+                <ListingList key={`${catalogHref(SECTION, query)}#${cursor ?? ""}`} initial={page} query={query} withSidebar />
+              )}
             </>
           )}
-          <TenderInvite />
+          {nobody ? null : <TenderInvite />}
         </div>
       </div>
     </SectionShell>

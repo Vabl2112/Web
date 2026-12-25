@@ -81,6 +81,28 @@ describe("Landing", () => {
     expect(html).toMatch(/<dt[^>]*>Средний рейтинг<\/dt><dd[^>]*>4,9<\/dd>/)
   })
 
+  it("puts small numbers into a quiet line (ADR 0061)", () => {
+    const stats = [{ value: "7", label: "Мастеров" }]
+    const html = renderToStaticMarkup(<Landing works={[]} creators={[]} stats={stats} modestStats />)
+
+    expect(html).toMatch(/<dt[^>]*>Мастеров<\/dt><dd[^>]*>7<\/dd>/)
+    expect(html).not.toContain("sm:text-3xl\">7")
+  })
+
+  it("does not call the masters the best while some of them have no feedback", () => {
+    const html = renderToStaticMarkup(<Landing works={[]} creators={[creator(1, { average: 5, count: 1 }), creator(2), creator(3)]} stats={[]} />)
+
+    expect(html).toContain("Мастера EGG")
+    expect(html).not.toContain("Лучшие мастера")
+  })
+
+  it("leads a future master through the registration into the cabinet, and the search to everything", () => {
+    const html = renderToStaticMarkup(<Landing works={[]} creators={[]} stats={[]} />)
+
+    expect(html).toContain('href="/register?returnTo=%2Fcabinet"')
+    expect(html).toContain('action="/search"')
+  })
+
   it("leaves out the masters and the gallery when there is nothing to show", () => {
     const html = renderToStaticMarkup(<Landing works={[]} creators={[]} stats={[]} />)
 

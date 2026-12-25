@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { CheckCircle2 } from "lucide-react"
+import { CityLink } from "@/components/city-link"
 import { SubscribeButton } from "@/components/catalog/subscribe-button"
 import { EggImage } from "@/components/egg-image"
 import { initialsOf } from "@/lib/auth/initials"
@@ -23,9 +24,9 @@ function RailHeader({ title, href, more }: { title: string; href: string; more: 
   return (
     <div className="flex items-center justify-between gap-2">
       <h2 className="text-sm font-semibold">{title}</h2>
-      <Link href={href} className="text-xs font-medium text-amber-700 hover:underline dark:text-amber-400">
+      <CityLink href={href} className="text-xs font-medium text-amber-700 hover:underline dark:text-amber-400">
         {more}
-      </Link>
+      </CityLink>
     </div>
   )
 }
@@ -47,9 +48,9 @@ interface CreatorsRailProps {
   head?: RailHead
   /**
    * The buttons to follow. The feed offers only masters one does not follow, so its buttons need not ask; elsewhere a master may be
-   * followed already, and a question per card is too much for a rail, so it shows none.
+   * followed already, and a question per card is too much for a rail, so it shows none; `ask` is for the few of an empty feed.
    */
-  subscribe?: boolean
+  subscribe?: boolean | "ask"
 }
 
 /** The rail of masters in the stream: a row of showcases to follow, swiped sideways, as the recommended masters of the first web. */

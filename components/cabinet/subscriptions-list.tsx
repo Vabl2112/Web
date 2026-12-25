@@ -1,7 +1,7 @@
 "use client"
 
-import Link from "next/link"
 import { FormAlert } from "@/components/auth/form-alert"
+import { CityLink } from "@/components/city-link"
 import { CreatorCard } from "@/components/catalog/creator-card"
 import { MoreButton } from "@/components/catalog/more-button"
 import { SubscribeButton } from "@/components/catalog/subscribe-button"
@@ -21,7 +21,7 @@ function NoSubscriptions() {
     <div className="flex flex-col items-center gap-4 rounded-xl border border-dashed border-border p-8 text-center">
       <p className="text-muted-foreground">Вы пока ни на кого не подписаны. Подпишитесь на мастера, и его посты будут первыми в ленте.</p>
       <Button asChild variant="outline">
-        <Link href="/creators">Найти мастеров</Link>
+        <CityLink href="/creators">Найти мастеров</CityLink>
       </Button>
     </div>
   )
