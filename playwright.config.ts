@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test"
-import { METRIKA_CHOICE_KEY, choiceRecord } from "./lib/metrika"
+import { METRIKA_CHOICE_KEY, refusalRecord } from "./lib/metrika"
 
 const baseURL = process.env.E2E_BASE_URL ?? "http://localhost:3000"
 
@@ -24,11 +24,11 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL,
-    // Every browser starts as a visitor who refused Yandex Metrika (ADR 0033), so that its banner covers no button of the specs and
-    // nothing goes to Yandex; e2e/metrika.spec.ts starts with nothing chosen.
+    // Every browser starts as a visitor who refused Yandex Metrika (ADR 0060), so that nothing goes to Yandex; e2e/metrika.spec.ts
+    // starts without a refusal.
     storageState: {
       cookies: [],
-      origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: METRIKA_CHOICE_KEY, value: choiceRecord("denied", new Date()) }] }],
+      origins: [{ origin: new URL(baseURL).origin, localStorage: [{ name: METRIKA_CHOICE_KEY, value: refusalRecord(new Date()) }] }],
     },
     channel: process.env.E2E_CHANNEL || undefined,
     locale: "ru-RU",

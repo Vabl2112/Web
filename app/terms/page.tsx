@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import { LegalArticle } from "@/components/legal-article"
 import { SiteFrame } from "@/components/site-frame"
 import { pageMetadata } from "@/lib/seo"
@@ -53,6 +54,18 @@ export default function TermsPage() {
           <li>рассылать спам, писать создателям и размещать заявки с целью, не связанной с их работой;</li>
           <li>пытаться получить доступ к чужим аккаунтам и данным или мешать работе сервиса.</li>
         </ul>
+
+        <h2 id="metrika" className={H2}>
+          Cookie и Яндекс Метрика
+        </h2>
+        <p>
+          Сайт хранит в браузере cookie, без которых не работает вход, и считает посещения сервисом Яндекс Метрика (ООО «Яндекс»), который
+          ставит свои cookie. Пользуясь сайтом, вы соглашаетесь на это. Какие сведения получает Метрика и как её отключить, сказано в{" "}
+          <Link href="/privacy#metrika" className="underline underline-offset-4">
+            политике обработки персональных данных
+          </Link>
+          .
+        </p>
 
         <h2 className={H2}>Приостановка</h2>
         <p>
