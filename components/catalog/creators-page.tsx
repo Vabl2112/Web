@@ -37,7 +37,7 @@ export async function CreatorsPage(props: CatalogPageProps) {
   const { query, cursor, categories, page } = await load(await addressKey(props))
   return (
     <SectionShell section={SECTION} categories={categories} query={query}>
-      {/* As the list of masters of the first prototype: the search and the order in one row, the categories as small badges under it. The
+      {/* As the list of masters of the first prototype: the search and the order in one row, the categories under it. The
           city is chosen with the button of the header; on a phone, where the search takes the row, it is in the sheet of the filters. */}
       <div className="flex items-center gap-2 sm:justify-between sm:gap-4">
         <LiveSearch basePath={SECTION} query={query} placeholder="Имя, занятие или тег" />
@@ -47,13 +47,13 @@ export async function CreatorsPage(props: CatalogPageProps) {
           </div>
           <FilterPanel active={filterCount(query)}>
             <SortSelect basePath={SECTION} query={query} className="w-full" />
-            <CategoryChips size="badge" categories={categories} basePath={SECTION} query={query} />
+            <CategoryChips categories={categories} basePath={SECTION} query={query} />
             <CityFilter basePath={SECTION} query={query} />
           </FilterPanel>
         </div>
       </div>
       <div className="hidden sm:block">
-        <CategoryChips size="badge" categories={categories} basePath={SECTION} query={query} />
+        <CategoryChips categories={categories} basePath={SECTION} query={query} />
       </div>
       <h2 className="sr-only">Список мастеров</h2>
       {cursor ? <ListStart href={catalogHref(SECTION, query)} /> : null}

@@ -17,11 +17,11 @@ interface PageShellProps {
 export function PageShell({ title, description, way, children }: PageShellProps) {
   return (
     <SiteFrame>
-      <main className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:py-8">
+      <main className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-4 sm:gap-6 sm:py-8">
         <div>
           {way}
           <h1 className="text-2xl font-bold text-balance text-foreground sm:text-3xl">{title}</h1>
-          {description ? <p className="mt-1 text-muted-foreground">{description}</p> : null}
+          {description ? <p className="mt-1 text-muted-foreground max-sm:line-clamp-1 max-sm:text-sm">{description}</p> : null}
         </div>
         {children}
       </main>

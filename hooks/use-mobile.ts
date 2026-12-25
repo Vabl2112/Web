@@ -17,11 +17,14 @@ function subscribeWide(onChange: () => void) {
   return () => mql.removeEventListener('change', onChange)
 }
 
+/** The same as `useIsWide`, asked at the moment of an action and not for the drawing. */
+export const isWideNow = () => window.innerWidth >= WIDE_BREAKPOINT
+
 /** Whether the screen is at least `lg` wide; the server render and the first client render say "not wide". */
 export function useIsWide() {
   return React.useSyncExternalStore(
     subscribeWide,
-    () => window.innerWidth >= WIDE_BREAKPOINT,
+    isWideNow,
     () => false,
   )
 }

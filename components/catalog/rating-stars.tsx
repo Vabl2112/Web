@@ -5,13 +5,29 @@ import { cn } from "@/lib/utils"
 
 const STARS = [1, 2, 3, 4, 5]
 
-/** Five stars for a number of stars: those up to the rounded value are filled. Decoration; the text next to it says the number. */
+/** How much of a star is filled, by halves: 4.5 is four stars and a half, not five. */
+export function filledPart(value: number, star: number): 0 | 50 | 100 {
+  const part = Math.round((value - star + 1) * 2) / 2
+  return part >= 1 ? 100 : part <= 0 ? 0 : 50
+}
+
+/** Five stars for a number of stars, filled up to it with halves. Decoration; the text next to it says the number. */
 export function Stars({ value, className }: { value: number; className?: string }) {
   return (
     <span aria-hidden className={cn("inline-flex items-center gap-0.5", className)}>
-      {STARS.map((star) => (
-        <Star key={star} className={cn("size-4", star <= Math.round(value) ? "fill-foreground text-foreground" : "fill-muted text-muted")} />
-      ))}
+      {STARS.map((star) => {
+        const filled = filledPart(value, star)
+        return (
+          <span key={star} className="relative size-4">
+            <Star className="size-4 fill-muted text-muted-foreground/40" />
+            {filled > 0 ? (
+              <span className="absolute inset-y-0 left-0 overflow-hidden" style={{ width: `${filled}%` }}>
+                <Star className="size-4 fill-foreground text-foreground" />
+              </span>
+            ) : null}
+          </span>
+        )
+      })}
     </span>
   )
 }

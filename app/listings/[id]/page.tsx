@@ -3,7 +3,7 @@ import Link from "next/link"
 import type { Metadata } from "next"
 import { Clock, MapPin, Package, Truck, type LucideIcon } from "lucide-react"
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs"
-import { ListingActions } from "@/components/catalog/listing-actions"
+import { ListingActions, ListingBar } from "@/components/catalog/listing-actions"
 import { RecentlyViewed } from "@/components/catalog/recently-viewed"
 import { ListingsRail } from "@/components/feed/feed-rails"
 import { ListingPhotos } from "@/components/catalog/listing-photos"
@@ -82,7 +82,7 @@ function factsOf(listing: Listing): Fact[] {
 
 /**
  * One listing, with the look of its card in the lists: the photos in rounded frames, the type, the title, the price in bold, the maker as
- * a row with an avatar that leads to the showcase, and the buttons to order and to write. A listing without photos is one column of a
+ * a row with an avatar that leads to the showcase, and the buttons to order and to write (at the bottom of the window on a phone). A listing without photos is one column of a
  * readable width, not a half of the page with the other half empty.
  */
 export default async function ListingPage({ params }: Props) {
@@ -110,7 +110,7 @@ export default async function ListingPage({ params }: Props) {
         <ViewBeacon subject="LISTING" id={listing.id} />
         <JsonLd data={listingLd(origin, listing)} />
         <Breadcrumbs origin={origin} crumbs={way} current={listing.title} />
-        <div className={listing.photos.length > 0 ? "grid gap-8 lg:grid-cols-2" : "max-w-3xl"}>
+        <div className={listing.photos.length > 0 ? "grid grid-cols-1 gap-4 sm:gap-8 lg:grid-cols-2" : "max-w-3xl"}>
           {listing.photos.length > 0 ? <ListingPhotos photos={listing.photos} title={listing.title} /> : null}
           <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-3">
@@ -178,6 +178,7 @@ export default async function ListingPage({ params }: Props) {
         ) : null}
         {/* The listings this browser opened before (ADR 0032, level 2); this one joins them. */}
         <RecentlyViewed current={listing.id} />
+        <ListingBar creatorId={listing.creator.id} listing={{ id: listing.id, title: listing.title }} price={formatListingPrice(listing)} />
       </main>
     </SiteFrame>
   )

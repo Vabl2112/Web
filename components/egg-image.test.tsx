@@ -23,6 +23,7 @@ describe("EggImage", () => {
     expect(html).toContain('height="960"')
     expect(html).toContain('alt="Работа мастера"')
     expect(html).toContain('loading="lazy"')
-    expect(html).toContain("aspect-ratio:1280 / 960")
+    // A style would be stronger than the class that makes the tiles of a row equal.
+    expect(html).not.toContain("style=")
   })
 })

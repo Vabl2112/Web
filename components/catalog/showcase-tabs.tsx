@@ -64,7 +64,7 @@ export function ShowcaseTabs({ tabs }: { tabs: ShowcaseTab[] }) {
           <TabsTrigger
             key={tab.id}
             value={tab.id}
-            className="flex-none rounded-none border-0 border-b-2 border-transparent px-3 py-2 text-sm font-medium sm:px-4 data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none dark:data-[state=active]:border-foreground dark:data-[state=active]:bg-transparent"
+            className="flex-none rounded-none border-0 border-b-2 border-transparent px-3 py-2.5 text-sm font-medium focus-visible:ring-inset sm:px-4 data-[state=active]:border-foreground data-[state=active]:bg-transparent data-[state=active]:shadow-none dark:data-[state=active]:border-foreground dark:data-[state=active]:bg-transparent"
           >
             {tab.label}
           </TabsTrigger>

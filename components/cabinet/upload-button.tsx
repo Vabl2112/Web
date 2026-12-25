@@ -44,6 +44,7 @@ export function UploadButton({ label, icon, busy = false, disabled = false, onFi
         type="button"
         variant={icon ? "ghost" : "outline"}
         size={icon ? "icon-lg" : undefined}
+        className={icon ? "size-11 sm:size-10" : undefined}
         aria-label={icon ? label : undefined}
         title={icon ? label : undefined}
         disabled={busy || disabled}

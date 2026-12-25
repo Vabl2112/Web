@@ -15,7 +15,8 @@ interface EggImageProps {
 
 /**
  * An image of the API: a plain `<img>` with every variant in `srcSet` and the size of the image, so the page does not jump while it
- * loads. `next/image` is not used on purpose: the files are served by the media address as they are (F26).
+ * loads. The size is in the attributes and not in a style: a class such as `aspect-square` must win over it, or tiles of a row differ in
+ * height. `next/image` is not used on purpose: the files are served by the media address as they are (F26).
  */
 export function EggImage({ image, alt, sizes = "100vw", className, loading = "lazy", priority = false }: EggImageProps) {
   return (
@@ -31,7 +32,6 @@ export function EggImage({ image, alt, sizes = "100vw", className, loading = "la
       fetchPriority={priority ? "high" : undefined}
       decoding="async"
       className={className}
-      style={{ aspectRatio: `${image.width} / ${image.height}` }}
     />
   )
 }

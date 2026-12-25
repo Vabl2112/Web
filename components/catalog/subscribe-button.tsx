@@ -11,6 +11,7 @@ import { useGet } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
 import { PROFILE_KEY } from "@/lib/cabinet-hooks"
 import { subscribersText } from "@/lib/posts"
+import { cn } from "@/lib/utils"
 
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
 
@@ -67,31 +68,36 @@ export function SubscribeButton({ creatorId, initialCount, compact = false, init
     setBusy(false)
   }
 
-  const number = compact || count === 0 ? null : <span className="text-sm text-muted-foreground">{subscribersText(count)}</span>
+  const counted = !compact && count > 0
+  // On a phone the number is in the button, so that the buttons of a showcase stay in one row; without a button it stands by itself.
+  const number = counted ? <span className={cn("text-sm text-muted-foreground", !own && "max-sm:hidden")}>{subscribersText(count)}</span> : null
+  const inButton = counted ? <span className="opacity-70 sm:hidden">· {count}</span> : null
+  const size = compact ? "" : "max-sm:h-11 max-sm:gap-1 max-sm:px-3"
   let button = null
   if (isLoading) {
     // The same place while the browser asks who is signed in, so the page does not jump.
     button = (
-      <Button type="button" disabled aria-hidden size={compact ? "sm" : "default"} variant="secondary" className="invisible">
+      <Button type="button" disabled aria-hidden size={compact ? "sm" : "default"} variant="secondary" className={cn("invisible", size)}>
         Подписаться
       </Button>
     )
   } else if (!own) {
     button =
       account === null ? (
-        <Button asChild size={compact ? "sm" : "default"} variant="secondary">
-          <Link href={`/login?returnTo=${encodeURIComponent(pathname)}`}>Подписаться</Link>
+        <Button asChild size={compact ? "sm" : "default"} variant="secondary" className={size}>
+          <Link href={`/login?returnTo=${encodeURIComponent(pathname)}`}>Подписаться {inButton}</Link>
         </Button>
       ) : (
         <Button
           type="button"
           size={compact ? "sm" : "default"}
           variant={subscribed ? "outline" : "secondary"}
+          className={size}
           disabled={busy || (state.data === undefined && state.error === undefined)}
           aria-pressed={subscribed}
           onClick={() => void toggle()}
         >
-          {subscribed ? "Вы подписаны" : "Подписаться"}
+          {subscribed ? "Вы подписаны" : "Подписаться"} {inButton}
         </Button>
       )
   }
