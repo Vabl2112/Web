@@ -8,6 +8,7 @@ info:
     - Authentication: server-side session in the `egg_sid` cookie (`cookieAuth`). `x-egg-auth` on every operation names the minimum access level: `public`, `user`, `verified` (user with a confirmed e-mail), `creator`, `admin`.
     - Every non-GET request carries `X-EGG-Client: web/<N>` (or `android/<version>`); without it the answer is `403 CLIENT_HEADER_REQUIRED`. The only exception is one-click unsubscribe.
     - Every operation except `/v1/meta/**` and one-click unsubscribe may answer `426 CLIENT_UPGRADE_REQUIRED` when the client build is older than `minSupported` (see `getClientVersions`), and `429 RATE_LIMITED` with `Retry-After`.
+    - Every operation may answer `503 SERVICE_BUSY` with `Retry-After` when the database does not answer in time.
     - A request with an invalid or expired session answers `401` and expires both session cookies.
     - Errors: RFC 9457 problem details (`application/problem+json`) with a stable machine-readable `code`; clients branch on `code`, never on `title`.
     - Lists: cursor pagination, `{items, nextCursor}`; `limit` defaults to 24 and is at most 60.
@@ -1870,6 +1871,7 @@ paths:
       description: |
         `type` is fixed at creation. Fields of other types must be absent: `durationText` for `SERVICE`, `inStock` for `READY_PRODUCT`, `leadTimeDays` (required, 1..365) for `MADE_TO_ORDER`; violations answer `400` with per-field errors.
         On a published showcase the new listing waits for approval (`reviewStatus=PENDING`) and is not public until then.
+        A showcase has at most 500 listings (`409 LISTING_LIMIT`), and one creator may create 60 an hour (`429 RATE_LIMITED`).
       x-egg-auth: creator
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -1892,6 +1894,18 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+        '409':
+          description: The showcase already has 500 listings.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Too many listings
+                status: 409
+                code: LISTING_LIMIT
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
     get:
       tags: [catalog]
       operationId: listMyListings
@@ -2072,7 +2086,7 @@ paths:
       summary: Add a work to my portfolio
       description: |
         The image of a work never changes. On a published showcase the new work waits for approval and is not public until then.
-        An unknown media id, or one that belongs to somebody else, answers `404`.
+        An unknown media id, or one that belongs to somebody else, answers `404`. A portfolio has at most 300 works (`409 PORTFOLIO_LIMIT`).
       x-egg-auth: creator
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -2097,6 +2111,16 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          description: The portfolio already has 300 works.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Too many works
+                status: 409
+                code: PORTFOLIO_LIMIT
     get:
       tags: [catalog]
       operationId: getMyPortfolioItems
