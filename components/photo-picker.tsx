@@ -119,7 +119,7 @@ export function usePhotoDrop<T extends HTMLElement>(onDrop: (files: File[]) => v
 }
 
 interface ChosenPhotosProps {
-  picker: PhotoPicker
+  picker: Pick<PhotoPicker, "photos" | "busy" | "remove">
   /** What the photos were chosen for is being sent: none can be taken away now. */
   disabled?: boolean
   /** The size of a square. */

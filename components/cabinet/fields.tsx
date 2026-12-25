@@ -2,6 +2,7 @@
 
 import { type ComponentProps, type ReactNode, useId } from "react"
 import { ChevronDown } from "lucide-react"
+import { LimitedTextarea } from "@/components/limited-textarea"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
@@ -74,13 +75,16 @@ interface TextAreaFieldProps extends Omit<ComponentProps<typeof Textarea>, "id">
   label: string
   error?: string
   hint?: string
+  /** The most characters the API takes, for a field with a `value`: what is over it stays and is said, not cut. */
+  limit?: number
 }
 
-export function TextAreaField({ label, error, hint, ...props }: TextAreaFieldProps) {
+export function TextAreaField({ label, error, hint, limit, ...props }: TextAreaFieldProps) {
   const id = useId()
+  const field = { id, "aria-invalid": error ? true : undefined, "aria-describedby": describedBy(id, error, hint), ...props }
   return (
     <Shell id={id} label={label} error={error} hint={hint}>
-      <Textarea id={id} aria-invalid={error ? true : undefined} aria-describedby={describedBy(id, error, hint)} {...props} />
+      {limit !== undefined && typeof field.value === "string" ? <LimitedTextarea {...field} value={field.value} limit={limit} /> : <Textarea {...field} />}
     </Shell>
   )
 }

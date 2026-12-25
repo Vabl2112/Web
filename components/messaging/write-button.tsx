@@ -115,7 +115,13 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
             <DialogDescription>{listing ? `Вы спрашиваете о позиции «${listing.title}».` : "Расскажите, что вас интересует."}</DialogDescription>
           </DialogHeader>
           {account.emailVerified ? (
-            <MessageComposer onSend={send} submitLabel="Отправить" initialText={prefill} />
+            <MessageComposer
+              // A message that is prepared (the sums of the calculator) is a draft of its own: other sums begin another one.
+              place={`write:${creatorId}:${prefill ?? ""}`}
+              onSend={send}
+              submitLabel="Отправить"
+              initialText={prefill}
+            />
           ) : (
             <ConfirmAddress purpose="Чтобы написать мастеру" returnTo={back} />
           )}

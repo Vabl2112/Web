@@ -48,10 +48,18 @@ test.describe("the cabinet of a creator", () => {
     await expect(dialog.getByLabel("Цена, ₽")).toBeVisible()
     await dialog.getByLabel("Тип").selectOption("SERVICE")
     await dialog.getByLabel("Цена от, ₽").fill("2 500")
+    // The photos are chosen in the form, several at once, and stored with it (ADR 0061).
+    await dialog.locator('input[type="file"]').setInputFiles([solidPng("mug", [47, 111, 143]), solidPng("handle", [143, 111, 47])])
+    await expect(dialog.getByRole("list", { name: "Выбранные фото" }).getByRole("listitem")).toHaveCount(2)
     await dialog.getByRole("button", { name: "Сохранить" }).click()
-    await expect(page.getByText("от 2 500 ₽")).toBeVisible()
-    await page.locator('input[type="file"]').first().setInputFiles(solidPng("mug", [47, 111, 143]))
-    await expect(page.locator("main ul ul img")).toHaveCount(1)
+    await expect(dialog).toBeHidden()
+    const row = page.getByRole("main").getByRole("listitem").filter({ hasText: "Кружка ручной работы" })
+    await expect(row).toContainText("от 2 500 ₽")
+    await expect(row).toContainText("2 фото, 2 на проверке")
+    await row.getByRole("button", { name: "Изменить", exact: true }).click()
+    await dialog.getByRole("button", { name: "Удалить фото 2 позиции" }).click()
+    await dialog.getByRole("button", { name: "Сохранить" }).click()
+    await expect(row).toContainText("1 фото, 1 на проверке")
 
     // Three works at once, with the category of the showcase; each gets its title later (ADR 0041).
     await page.goto("/cabinet/portfolio")
@@ -111,7 +119,8 @@ test.describe("the cabinet of a creator", () => {
     const listing = items[0]!
     const changed = { title: "Кружка с новой ценой", description: "Гончарная кружка.", categoryId: listing.category.id, priceFromMinor: 310000, deliveryAvailable: false, inStock: true }
     await creator.api.ok(creator.api.put(`/me/listings/${listing.id}`, changed), 200)
-    await page.getByRole("button", { name: "Скрыть", exact: true }).click()
+    await page.getByRole("button", { name: "Ещё", exact: true }).click()
+    await page.getByRole("menuitem", { name: "Скрыть из каталога" }).click()
     await expect(page.getByText("Скрыта", { exact: true })).toBeVisible()
     await expect(page.getByRole("heading", { name: "Кружка с новой ценой" })).toBeVisible()
     const stored = await creator.api.ok<{ status: string; priceFromMinor?: number }>(creator.api.get(`/me/listings/${listing.id}`))
@@ -138,7 +147,7 @@ test.describe("the cabinet of a creator", () => {
 })
 
 test.describe("the menu of the cabinet", () => {
-  test("is a side menu in groups on a wide screen and a row on a phone that shows the current section", async ({ page }) => {
+  test("is a side menu in groups on a wide screen and opens under the name of the current section on a phone", async ({ page }) => {
     const creator = await prepareCreator("menu", { publish: true })
     await signIn(page, creator.person, "/cabinet/statistics")
     const sections = page.getByRole("navigation", { name: "Разделы кабинета" })
@@ -151,14 +160,19 @@ test.describe("the menu of the cabinet", () => {
     expect(statistics!.y).toBeGreaterThan(overview!.y)
     await expect(sections.getByText("Аккаунт")).toBeVisible()
 
-    // On a phone they are one row that moves sideways, moved so that the current section is on the screen.
+    // On a phone the menu is closed, and its button says where the person is (ADR 0061).
     await page.setViewportSize({ width: 375, height: 812 })
     await page.reload()
+    const button = page.getByRole("button", { name: "Раздел: Статистика" })
+    await expect(button).toHaveAttribute("aria-expanded", "false")
+    await expect(sections).toBeHidden()
+    await button.click()
     await expect(current).toHaveAttribute("aria-current", "page")
-    await expect.poll(async () => {
-      const box = await current.boundingBox()
-      return box !== null && box.x >= 0 && box.x + box.width <= 375
-    }).toBe(true)
+    for (const name of ["Обзор", "Позиции", "Настройки"]) await expect(sections.getByRole("link", { name })).toBeInViewport({ ratio: 1 })
+    await sections.getByRole("link", { name: "Позиции" }).click()
+    await expect(page).toHaveURL(/\/cabinet\/listings$/)
+    await expect(sections).toBeHidden()
+    await expect(page.getByRole("button", { name: "Раздел: Позиции" })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth), "nothing is wider than the phone").toBeLessThanOrEqual(375)
     await creator.api.dispose()
   })

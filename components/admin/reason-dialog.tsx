@@ -2,9 +2,9 @@
 
 import { useState } from "react"
 import { FormAlert } from "@/components/auth/form-alert"
+import { LimitedTextarea } from "@/components/limited-textarea"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Textarea } from "@/components/ui/textarea"
 import { errorTextOf } from "@/lib/api/errors"
 import { MAX_REASON_LENGTH, reasonProblem } from "@/lib/moderation"
 
@@ -41,10 +41,10 @@ function ReasonForm({ confirmLabel, onConfirm, onClose }: Pick<ReasonDialogProps
   return (
     <div className="flex flex-col gap-3">
       {failure ? <FormAlert message={failure} /> : null}
-      <Textarea
+      <LimitedTextarea
         value={reason}
         rows={4}
-        maxLength={MAX_REASON_LENGTH}
+        limit={MAX_REASON_LENGTH}
         placeholder="Причина"
         aria-label="Причина"
         onChange={(event) => setReason(event.target.value)}

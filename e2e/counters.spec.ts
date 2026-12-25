@@ -1,7 +1,7 @@
 import { type Page, type Response, expect, test } from "@playwright/test"
 import { foundListing } from "./support/catalog"
 import { solidPng } from "./support/image"
-import { ADMIN, adminApi, messagingIsOn, prepareCreator, publishCreator, signIn } from "./support/world"
+import { ADMIN, Api, adminApi, messagingIsOn, prepareCreator, publishCreator, signIn } from "./support/world"
 
 interface Statistics {
   weeks: { views: number; writes: number }[]
@@ -92,10 +92,18 @@ test.describe("counters", () => {
     await expect(page.getByText(/^Найдено /)).toBeVisible()
 
     const admin = await adminApi()
+    const reportOf = () => admin.ok<{ items: { query: string; searches: number; empty: number }[] }>(admin.get("/admin/search-report?emptyOnly=true&limit=200"))
+    // The report has room for 200 queries, the most searched first: on a stand that has seen many runs one search does not get into it.
+    const before = (await reportOf()).items
+    if (before.length === 200) {
+      const guest = await Api.anonymous()
+      for (let times = 0; times <= before.at(-1)!.searches; times++) await guest.get(`/listings?q=${encodeURIComponent(query)}`)
+      await guest.dispose()
+    }
     await expect
       .poll(
         async () => {
-          const report = await admin.ok<{ items: { query: string; empty: number }[] }>(admin.get("/admin/search-report?emptyOnly=true&limit=200"))
+          const report = await reportOf()
           return report.items.find((item) => item.query === query)?.empty ?? 0
         },
         { timeout: FLUSH_WAIT },

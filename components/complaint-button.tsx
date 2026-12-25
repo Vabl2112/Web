@@ -5,11 +5,12 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Flag } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
+import { LimitedTextarea } from "@/components/limited-textarea"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
-import { Textarea } from "@/components/ui/textarea"
+import { useDraft } from "@/hooks/use-draft"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { expectOk } from "@/lib/api/hooks"
@@ -33,9 +34,10 @@ const DESCRIPTIONS: Record<ComplaintTargetKind, string> = {
   TENDER: "Что не так с этой заявкой?",
 }
 
+const BLANK = { reason: null as ComplaintReason | null, text: "" }
+
 function ComplaintForm({ targetKind, targetId, onDone }: { targetKind: ComplaintTargetKind; targetId: string; onDone(): void }) {
-  const [reason, setReason] = useState<ComplaintReason | null>(null)
-  const [text, setText] = useState("")
+  const [{ reason, text }, setForm, draft] = useDraft(`complaint:${targetKind}:${targetId}`, BLANK)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
@@ -60,6 +62,7 @@ function ComplaintForm({ targetKind, targetId, onDone }: { targetKind: Complaint
     setFailure(null)
     try {
       await expectOk(api.POST("/v1/complaints", { body: complaintBody(targetKind, targetId, reason, text) }))
+      draft.clear()
       setSent(true)
     } catch (error) {
       setFailure(errorTextOf(error))
@@ -77,7 +80,7 @@ function ComplaintForm({ targetKind, targetId, onDone }: { targetKind: Complaint
       }}
     >
       {failure ? <FormAlert message={failure} /> : null}
-      <RadioGroup value={reason ?? ""} onValueChange={(next) => setReason(next as ComplaintReason)} aria-label="Причина жалобы">
+      <RadioGroup value={reason ?? ""} onValueChange={(next) => setForm((form) => ({ ...form, reason: next as ComplaintReason }))} aria-label="Причина жалобы">
         {COMPLAINT_REASONS.map((option) => (
           <div key={option} className="flex items-center gap-2">
             <RadioGroupItem value={option} id={`complaint-${option}`} />
@@ -88,7 +91,13 @@ function ComplaintForm({ targetKind, targetId, onDone }: { targetKind: Complaint
         ))}
       </RadioGroup>
       <Label htmlFor="complaint-text">{reason === "OTHER" ? "Подробности" : "Подробности (необязательно)"}</Label>
-      <Textarea id="complaint-text" value={text} rows={4} maxLength={MAX_COMPLAINT_TEXT} onChange={(event) => setText(event.target.value)} />
+      <LimitedTextarea
+        id="complaint-text"
+        value={text}
+        rows={4}
+        limit={MAX_COMPLAINT_TEXT}
+        onChange={(event) => setForm((form) => ({ ...form, text: event.target.value }))}
+      />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onDone}>
           Отмена

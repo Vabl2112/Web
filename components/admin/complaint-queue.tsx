@@ -3,13 +3,13 @@
 import { useState } from "react"
 import Link from "next/link"
 import { FormAlert } from "@/components/auth/form-alert"
+import { LimitedTextarea } from "@/components/limited-textarea"
 import { NoAccess } from "@/components/admin/no-access"
 import { Chip } from "@/components/catalog/filters"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { expectOk, useGet } from "@/lib/api/hooks"
@@ -51,6 +51,7 @@ function ResolveForm({ complaint, decision, onDone }: { complaint: AdminComplain
   const [failure, setFailure] = useState<string | null>(null)
 
   const confirm = async () => {
+    if (note.length > MAX_RESOLUTION_NOTE) return setFailure(`Не длиннее ${MAX_RESOLUTION_NOTE} символов.`)
     setBusy(true)
     setFailure(null)
     try {
@@ -74,7 +75,7 @@ function ResolveForm({ complaint, decision, onDone }: { complaint: AdminComplain
     <div className="flex flex-col gap-3">
       {failure ? <FormAlert message={failure} /> : null}
       <Label htmlFor="resolution-note">Заметка (необязательно)</Label>
-      <Textarea id="resolution-note" value={note} rows={3} maxLength={MAX_RESOLUTION_NOTE} onChange={(event) => setNote(event.target.value)} />
+      <LimitedTextarea id="resolution-note" value={note} rows={3} limit={MAX_RESOLUTION_NOTE} onChange={(event) => setNote(event.target.value)} />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onDone}>
           Отмена

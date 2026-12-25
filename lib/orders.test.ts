@@ -14,6 +14,7 @@ import {
   reasonBody,
   reasonProblem,
   requiredPrice,
+  orderDateProblem,
   stepFormOf,
   waitingNotice,
   waitingText,
@@ -48,7 +49,14 @@ describe("orders", () => {
     expect(stepFormOf("DECLINE", order)).toBe("reason")
     expect(stepFormOf("CANCEL", order)).toBe("none")
     expect(stepFormOf("CANCEL", { ...order, state: "READY" })).toBe("required-reason")
-    expect(stepFormOf("COMPLETE", { ...order, state: "READY" })).toBe("none")
+    expect(stepFormOf("COMPLETE", { ...order, state: "READY" })).toBe("confirm")
+    expect(stepFormOf("MARK_READY", { ...order, state: "ACCEPTED" })).toBe("confirm")
+  })
+
+  it("takes today and later as the date of an order, and no date at all", () => {
+    expect(orderDateProblem("", "2026-12-25")).toBeNull()
+    expect(orderDateProblem("2026-12-25", "2026-12-25")).toBeNull()
+    expect(orderDateProblem("2026-12-24", "2026-12-25")).toContain("Эта дата уже прошла.")
   })
 
   it("reads the tabs from the address", () => {

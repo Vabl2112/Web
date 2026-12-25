@@ -4,7 +4,9 @@ import { type FormEvent, useState } from "react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { TextAreaField } from "@/components/cabinet/fields"
+import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
+import { useDraft } from "@/hooks/use-draft"
 import { expectOk } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { rublesOfMinor } from "@/lib/cabinet"
@@ -13,7 +15,7 @@ import { refreshTenders } from "@/lib/tenders-hooks"
 
 function BidFields({ tender, onDone, onCancel }: { tender: Tender; onDone(): void; onCancel?(): void }) {
   const mine = tender.myBid
-  const [form, setForm] = useState<BidForm>({ price: rublesOfMinor(mine?.priceMinor), dueDate: mine?.dueDate ?? "", text: mine?.text ?? "" })
+  const [form, setForm, draft] = useDraft<BidForm>(`bid:${tender.id}`, { price: rublesOfMinor(mine?.priceMinor), dueDate: mine?.dueDate ?? "", text: mine?.text ?? "" })
   const [errors, setErrors] = useState<FormErrors<BidForm>>({})
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -31,6 +33,7 @@ function BidFields({ tender, onDone, onCancel }: { tender: Tender; onDone(): voi
     setFailure(null)
     try {
       await expectOk(api.PUT("/v1/tenders/{id}/bid", { params: { path: { id: tender.id } }, body: checked.input }))
+      draft.clear()
       await refreshTenders()
       onDone()
     } catch (error) {
@@ -43,6 +46,7 @@ function BidFields({ tender, onDone, onCancel }: { tender: Tender; onDone(): voi
   return (
     <form onSubmit={(event) => void send(event)} noValidate aria-label="Ваш отклик" className="flex flex-col gap-4">
       {failure ? <FormAlert message={failure} /> : null}
+      <DraftNotice shown={draft.restored} onDrop={draft.clear} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Цена, ₽" inputMode="decimal" value={form.price} onChange={change("price")} error={errors.price} />
         <TextField label="Срок (необязательно)" type="date" min={todayText()} value={form.dueDate} onChange={change("dueDate")} error={errors.dueDate} />
@@ -51,7 +55,7 @@ function BidFields({ tender, onDone, onCancel }: { tender: Tender; onDone(): voi
         label="Сообщение покупателю"
         hint="Цену и текст увидит только покупатель, другие мастера видят лишь число откликов."
         rows={4}
-        maxLength={MAX_BID_TEXT}
+        limit={MAX_BID_TEXT}
         value={form.text}
         onChange={change("text")}
         error={errors.text}

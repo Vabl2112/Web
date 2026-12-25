@@ -185,3 +185,15 @@ export function tagsOfText(text: string): string[] {
 export function textOfTags(tags: string[]): string {
   return tags.join(", ")
 }
+
+/** The most photos the API takes for one listing. */
+export const MAX_LISTING_PHOTOS = 10
+
+/** How many photos a listing has and how many of them nobody sees: "3 фото, 1 на проверке". */
+export function listingPhotosText(photos: readonly { reviewStatus: ReviewStatus }[]): string {
+  if (photos.length === 0) return "без фото"
+  const count = (status: ReviewStatus) => photos.filter((photo) => photo.reviewStatus === status).length
+  const waiting = count("PENDING")
+  const refused = count("REJECTED")
+  return [`${photos.length} фото`, waiting > 0 ? `${waiting} на проверке` : null, refused > 0 ? `${refused} отклонено` : null].filter(Boolean).join(", ")
+}

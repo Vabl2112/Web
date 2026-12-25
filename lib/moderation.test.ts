@@ -18,6 +18,7 @@ import {
   previewOf,
   queueOf,
   reasonProblem,
+  splitForReview,
   waitingForReview,
   waitingHours,
   waitingIn,
@@ -141,6 +142,21 @@ describe("postsForReview", () => {
     const posts = [post("new", false), post("newer edit", true), post("middle", false), post("old edit", true)]
     expect(postsForReview(posts).map(({ id }) => id)).toEqual(["newer edit", "old edit", "new", "middle"])
     expect(postsForReview([])).toEqual([])
+  })
+})
+
+describe("splitForReview", () => {
+  it("puts apart what waits: a listing goes with the photo of it that waits (ADR 0061)", () => {
+    const { waiting, decided } = splitForReview(
+      view({
+        listings: [listing("l1", "PENDING", []), listing("l2", "APPROVED", ["APPROVED", "PENDING"]), listing("l3", "APPROVED", ["REJECTED"])],
+        portfolioItems: [work("w1", "APPROVED"), work("w2", "PENDING"), work("w3", "REJECTED")],
+        posts: [{ id: "p1", reviewStatus: "PENDING" } as MyPost, { id: "p2", reviewStatus: "APPROVED" } as MyPost],
+      }),
+    )
+    const ids = (items: { id: string }[]) => items.map(({ id }) => id)
+    expect([waiting.listings, waiting.portfolioItems, waiting.posts].map(ids)).toEqual([["l1", "l2"], ["w2"], ["p1"]])
+    expect([decided.listings, decided.portfolioItems, decided.posts].map(ids)).toEqual([["l3"], ["w1", "w3"], ["p2"]])
   })
 })
 

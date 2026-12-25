@@ -15,12 +15,13 @@ const STARS = [1, 2, 3, 4, 5]
 
 /**
  * The rating of the buyer (ADR 0029), only on the master's side. The master sees what masters gave this buyer; once the order was
- * accepted, the master gives 1 to 5 stars (one rating per showcase and buyer, a new one replaces it) or takes them back. The buyer never
- * sees it.
+ * accepted, the master gives 1 to 5 stars (one rating per showcase and buyer, a new one replaces it) or takes them back. A press on a star
+ * only chooses it, so a slip of a finger rates nobody. The buyer never sees it.
  */
 export function BuyerRating({ order }: { order: Order }) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const [chosen, setChosen] = useState<number | null>(null)
   if (order.myRole !== "CREATOR") return null
 
   const change = async (stars: number | null) => {
@@ -32,6 +33,7 @@ export function BuyerRating({ order }: { order: Order }) {
         stars === null ? api.DELETE("/v1/orders/{id}/buyer-rating", params) : api.PUT("/v1/orders/{id}/buyer-rating", { ...params, body: { stars } }),
       )
       await refreshOrders()
+      setChosen(null)
     } catch (error) {
       setFailure(errorTextOf(error))
     } finally {
@@ -39,13 +41,14 @@ export function BuyerRating({ order }: { order: Order }) {
     }
   }
 
-  const mine = order.myBuyerRating ?? 0
+  const stored = order.myBuyerRating ?? 0
+  const mine = chosen ?? stored
   return (
     <div className="flex flex-col gap-1 text-sm">
       <p className="text-muted-foreground">{buyerRatingText(order)}</p>
       {order.acceptedAt ? (
-        <div className="flex flex-wrap items-center gap-1">
-          <span>Ваша оценка покупателю:</span>
+        <div className="flex flex-wrap items-center">
+          <span className="mr-2 max-sm:w-full">Ваша оценка покупателю:</span>
           {STARS.map((star) => (
             <button
               key={star}
@@ -53,13 +56,18 @@ export function BuyerRating({ order }: { order: Order }) {
               disabled={busy}
               aria-label={`Оценить покупателя на ${star} из 5`}
               aria-pressed={mine === star}
-              onClick={() => void change(star)}
-              className="rounded-md p-0.5 transition-colors hover:bg-muted"
+              onClick={() => setChosen(star)}
+              className="flex size-8 items-center justify-center rounded-md transition-colors hover:bg-muted pointer-coarse:size-11"
             >
-              <Star aria-hidden className={cn("size-4", star <= mine ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
+              <Star aria-hidden className={cn("size-5", star <= mine ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
             </button>
           ))}
-          {mine > 0 ? (
+          {chosen !== null && chosen !== stored ? (
+            <Button type="button" size="sm" className="ml-2" disabled={busy} onClick={() => void change(chosen)}>
+              Сохранить оценку
+            </Button>
+          ) : null}
+          {stored > 0 && mine === stored ? (
             <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void change(null)}>
               Убрать оценку
             </Button>

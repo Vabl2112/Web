@@ -1,8 +1,9 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
+import { ChevronDown, ImageOff, X } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { ReviewBadge } from "@/components/cabinet/badges"
@@ -11,20 +12,24 @@ import { CityField } from "@/components/cabinet/city-field"
 import { FeatureFields, featuresOfType, offeredOptions } from "@/components/cabinet/feature-fields"
 import { CheckboxField, SelectField, TextAreaField } from "@/components/cabinet/fields"
 import { UploadButton } from "@/components/cabinet/upload-button"
+import { DraftNotice } from "@/components/draft-notice"
 import { EggImage } from "@/components/egg-image"
+import { ChosenPhotos, type PhotoPicker, usePhotoPicker } from "@/components/photo-picker"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
+import { useKeeping, useKeptDraft } from "@/hooks/use-draft"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf, fieldTextOf } from "@/lib/api/errors"
-import { type MyListing, withOwnCategory } from "@/lib/cabinet"
+import { MAX_LISTING_PHOTOS, type MyListing, listingPhotosText, withOwnCategory } from "@/lib/cabinet"
 import { EMPTY_LISTING, type ListingValues, listingRequest, listingSchema, listingValuesOf } from "@/lib/cabinet-schemas"
 import { refreshCabinet, useCategories, useMyListings } from "@/lib/cabinet-hooks"
 import { type City, LISTING_TYPES, LISTING_TYPE_LABELS } from "@/lib/catalog"
 import { formatListingPrice } from "@/lib/format"
 import { applyFieldErrors } from "@/lib/form-errors"
-import { imageFileProblem, uploadImage } from "@/lib/media"
+import { useUnsavedWarning } from "@/lib/unsaved"
 
 const FIELD_NAMES = {
   title: "title",
@@ -36,38 +41,141 @@ const FIELD_NAMES = {
   leadTimeDays: "leadTimeDays",
 } as const
 
-/** The form of one listing, to create or to change. The type is chosen once: the API does not let it change afterwards. */
-function ListingForm({ listing, onSaved }: { listing: MyListing | null; onSaved(): void }) {
+interface PhotosFieldProps {
+  /** The photos the listing has and keeps. */
+  stored: MyListing["photos"]
+  picker: PhotoPicker
+  onRemove(photoId: string): void
+}
+
+/** The photos of the listing in its form: those it has and the new ones. All of it is stored by the button of the form, as its text is. */
+function PhotosField({ stored, picker, onRemove }: PhotosFieldProps) {
+  return (
+    <div role="group" aria-label="Фото" className="flex flex-col gap-2">
+      <span className="text-sm leading-none font-medium">Фото</span>
+      {stored.length > 0 ? (
+        <ul aria-label="Фото позиции" className="flex flex-wrap gap-2">
+          {stored.map((photo, at) => (
+            <li key={photo.id} className="relative">
+              <EggImage image={photo.image} alt={`Фото ${at + 1} позиции`} sizes="96px" className="size-24 rounded-lg border border-border object-cover" />
+              {photo.reviewStatus === "APPROVED" ? null : (
+                <span className="absolute inset-x-1 bottom-1 flex justify-center">
+                  <ReviewBadge status={photo.reviewStatus} />
+                </span>
+              )}
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon"
+                className="absolute top-1 right-1 size-7 rounded-full"
+                aria-label={`Удалить фото ${at + 1} позиции`}
+                onClick={() => onRemove(photo.id)}
+              >
+                <X aria-hidden className="size-4" />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <ChosenPhotos picker={picker} />
+      <div>
+        <UploadButton label="Добавить фото" busy={picker.busy} disabled={picker.full} onFiles={(files) => void picker.add(files)} />
+      </div>
+      <p className="text-sm text-muted-foreground">До {MAX_LISTING_PHOTOS} фото, можно выбрать несколько сразу. Первое станет обложкой.</p>
+      {picker.failure ? <FormAlert message={picker.failure} /> : null}
+    </div>
+  )
+}
+
+interface ListingFormProps {
+  /** The listing as it is stored now; `null` for a new one. */
+  listing: MyListing | null
+  /** The new listing is there, but not everything of the form is stored yet: from now on the form changes this one. */
+  onCreated(id: string): void
+  onSaved(): void
+}
+
+/**
+ * The form of one listing with its photos, to create or to change. The type is chosen once: the API does not let it change afterwards. The
+ * photos go after the text, one by one; what has gone leaves the form, so after a failure only the rest is sent again.
+ */
+function ListingForm({ listing, onCreated, onSaved }: ListingFormProps) {
   const categories = withOwnCategory(useCategories(), listing ?? undefined)
   const [failure, setFailure] = useState<string | null>(null)
-  const [city, setCity] = useState<City | null>(listing?.city ?? null)
+  // The options of the features (ADR 0023) and the city live beside the form; only the options of the chosen category and type are sent.
+  const [stored] = useState(() => ({
+    values: listing ? listingValuesOf(listing) : EMPTY_LISTING,
+    city: listing?.city ?? null,
+    optionIds: listing ? listing.features.flatMap((feature) => feature.options.map((option) => option.id)) : [],
+  }))
+  const draft = useKeptDraft(`listing:${listing?.id ?? "new"}`, stored)
+  const [city, setCity] = useState<City | null>(draft.initial.city)
+  const [optionIds, setOptionIds] = useState<string[]>(draft.initial.optionIds)
+  const [removed, setRemoved] = useState<string[]>([])
+  const photos = (listing?.photos ?? []).filter((photo) => !removed.includes(photo.id))
+  const picker = usePhotoPicker(MAX_LISTING_PHOTOS - photos.length)
   const {
     register,
     handleSubmit,
     control,
+    reset,
     setError,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<ListingValues>({ resolver: zodResolver(listingSchema), defaultValues: listing ? listingValuesOf(listing) : EMPTY_LISTING })
+  } = useForm<ListingValues>({ resolver: zodResolver(listingSchema), defaultValues: draft.initial.values })
+  const typed = useWatch({ control }) as ListingValues
+  const current = useMemo(() => ({ values: typed, city, optionIds }), [typed, city, optionIds])
+  useKeeping(draft.key, current, stored)
+  // The chosen photos are not in the draft: leaving the page with them asks first.
+  useUnsavedWarning(picker.photos.length > 0 && !isSubmitting)
+
+  const startAnew = () => {
+    draft.drop()
+    reset(stored.values)
+    setCity(stored.city)
+    setOptionIds(stored.optionIds)
+  }
   const type = useWatch({ control, name: "type" })
   const chosenCategory = useWatch({ control, name: "categoryId" })
   const category = categories.find((candidate) => candidate.id === chosenCategory)
   const subcategories = category?.children ?? []
-  // The options of the features (ADR 0023) live beside the form, as the city does; only those of the chosen category and type are sent.
-  const [optionIds, setOptionIds] = useState<string[]>(listing ? listing.features.flatMap((feature) => feature.options.map((option) => option.id)) : [])
   const features = featuresOfType(category?.features ?? [], type)
+
+  /** Takes away what is removed first: a listing has room for ten. */
+  const storePhotos = async (id: string) => {
+    for (const photoId of removed) {
+      if (!listing?.photos.some((photo) => photo.id === photoId)) continue
+      await expectOk(api.DELETE("/v1/me/listings/{id}/photos/{photoId}", { params: { path: { id, photoId } } }))
+    }
+    for (const photo of picker.photos) {
+      await unwrap(api.POST("/v1/me/listings/{id}/photos", { params: { path: { id } }, body: { mediaId: photo.id } }))
+      picker.remove(photo.id)
+    }
+  }
 
   const save = handleSubmit(async (values) => {
     setFailure(null)
     const offered = offeredOptions(features)
     const options = optionIds.filter((id) => offered.has(id))
     try {
+      let id = listing?.id
       if (listing) {
         await unwrap(
           api.PUT("/v1/me/listings/{id}", { params: { path: { id: listing.id } }, body: listingRequest(values, listing.attributes, city?.id, options) }),
         )
       } else {
-        await unwrap(api.POST("/v1/me/listings", { body: { ...listingRequest(values, undefined, city?.id, options), type: values.type } }))
+        const created = await unwrap(api.POST("/v1/me/listings", { body: { ...listingRequest(values, undefined, city?.id, options), type: values.type } }))
+        id = created.id
+      }
+      draft.drop()
+      try {
+        await storePhotos(id!)
+      } catch (error) {
+        // The text is stored. The form stays with the photos that are left, and the button sends only them and the text again.
+        await refreshCabinet()
+        if (!listing) onCreated(id!)
+        setFailure(`Позиция сохранена, но не все фото добавлены. ${errorTextOf(error)}`)
+        return
       }
       await refreshCabinet()
       onSaved()
@@ -83,6 +191,7 @@ function ListingForm({ listing, onSaved }: { listing: MyListing | null; onSaved(
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-4">
       {failure ? <FormAlert message={failure} /> : null}
+      <DraftNotice shown={draft.restored} onDrop={startAnew} />
       <SelectField
         label="Тип"
         disabled={listing !== null}
@@ -91,6 +200,7 @@ function ListingForm({ listing, onSaved }: { listing: MyListing | null; onSaved(
         {...register("type")}
       />
       <TextField label="Название" error={errors.title?.message} {...register("title")} />
+      <PhotosField stored={photos} picker={picker} onRemove={(photoId) => setRemoved((ids) => [...ids, photoId])} />
       <SelectField
         label="Категория"
         placeholder="Выберите категорию"
@@ -126,13 +236,14 @@ function ListingForm({ listing, onSaved }: { listing: MyListing | null; onSaved(
       <CityField value={city} onChange={setCity} />
       <CheckboxField label="Возможна доставка" {...register("deliveryAvailable")} />
       <CheckboxField label="Скрыть из каталога" {...register("hidden")} />
-      <Button type="submit" className="w-fit" disabled={isSubmitting}>
+      <Button type="submit" className="w-fit" disabled={isSubmitting || picker.busy}>
         {isSubmitting ? "Сохраняем…" : "Сохранить"}
       </Button>
     </form>
   )
 }
 
+/** One listing in a few lines (ADR 0061): seven of them used to take almost six screens of a phone. The photos are in the form. */
 function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void }) {
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -164,61 +275,63 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
     void run(() => expectOk(api.DELETE("/v1/me/listings/{id}", { params: { path: { id: listing.id } } })))
   }
 
-  const addPhoto = (file: File) => {
-    const problem = imageFileProblem(file)
-    if (problem) return setFailure(problem)
-    void run(async () => {
-      const media = await uploadImage(file)
-      await unwrap(api.POST("/v1/me/listings/{id}/photos", { params: { path: { id: listing.id } }, body: { mediaId: media.id } }))
-    })
-  }
-
-  const removePhoto = (photoId: string) =>
-    run(() => expectOk(api.DELETE("/v1/me/listings/{id}/photos/{photoId}", { params: { path: { id: listing.id, photoId } } })))
-
+  const cover = listing.photos[0]
+  const hidden = listing.status === "HIDDEN"
   return (
-    <li className="flex flex-col gap-3 rounded-xl border border-border p-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-semibold">{listing.title}</h3>
-        <Badge variant="outline">{LISTING_TYPE_LABELS[listing.type]}</Badge>
-        <ReviewBadge status={listing.reviewStatus} />
-        {listing.status === "HIDDEN" ? <Badge variant="secondary">Скрыта</Badge> : null}
-        <span className="ml-auto font-medium">{formatListingPrice(listing)}</span>
+    <li className="flex flex-col gap-2 rounded-xl border border-border p-3">
+      <div className="flex gap-3">
+        <button type="button" onClick={onEdit} aria-label={`Изменить «${listing.title}»`} tabIndex={-1} className="size-16 shrink-0 cursor-pointer sm:size-20">
+          {cover ? (
+            <EggImage image={cover.image} alt="" sizes="80px" className="size-full rounded-lg object-cover" />
+          ) : (
+            <span className="flex size-full items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <ImageOff aria-hidden className="size-5" />
+            </span>
+          )}
+        </button>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <h3 className="line-clamp-2 font-semibold wrap-anywhere">{listing.title}</h3>
+          <p className="text-sm text-muted-foreground">
+            <span className="font-medium text-foreground">{formatListingPrice(listing)}</span> · {LISTING_TYPE_LABELS[listing.type]} · {listingPhotosText(listing.photos)}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            <ReviewBadge status={listing.reviewStatus} />
+            {hidden ? <Badge variant="secondary">Скрыта</Badge> : null}
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-col gap-1 sm:flex-row sm:items-start">
+          <Button type="button" variant="outline" size="sm" className="max-sm:h-10" onClick={onEdit}>
+            Изменить
+          </Button>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button type="button" variant="ghost" size="sm" className="max-sm:h-10" disabled={busy}>
+                Ещё
+                <ChevronDown aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem className="pointer-coarse:min-h-11" onSelect={() => void setHidden(!hidden)}>
+                {hidden ? "Показать в каталоге" : "Скрыть из каталога"}
+              </DropdownMenuItem>
+              <DropdownMenuItem className="pointer-coarse:min-h-11" variant="destructive" onSelect={remove}>
+                Удалить позицию
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
       {listing.rejectionReason ? <FormAlert message={`Отклонено: ${listing.rejectionReason}`} /> : null}
       {failure ? <FormAlert message={failure} /> : null}
-      {listing.photos.length > 0 ? (
-        <ul className="flex flex-wrap gap-3">
-          {listing.photos.map((photo) => (
-            <li key={photo.id} className="flex w-28 flex-col gap-1">
-              <EggImage image={photo.image} alt="" sizes="112px" className="aspect-square w-full rounded-lg object-cover" />
-              <ReviewBadge status={photo.reviewStatus} />
-              <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => void removePhoto(photo.id)}>
-                Удалить фото
-              </Button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <UploadButton label="Добавить фото" busy={busy} onFile={addPhoto} />
-        <Button type="button" variant="outline" onClick={onEdit}>
-          Изменить
-        </Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={() => void setHidden(listing.status !== "HIDDEN")}>
-          {listing.status === "HIDDEN" ? "Показать в каталоге" : "Скрыть"}
-        </Button>
-        <Button type="button" variant="ghost" disabled={busy} onClick={remove}>
-          Удалить позицию
-        </Button>
-      </div>
     </li>
   )
 }
 
 function ListingsBody() {
   const { data, error, isLoading } = useMyListings()
-  const [editing, setEditing] = useState<MyListing | "new" | null>(null)
+  /** The id of the listing in the form, or "new"; the listing itself is taken from the list, as it is stored now. */
+  const [editing, setEditing] = useState<string | null>(null)
+  const edited = data?.items.find((listing) => listing.id === editing) ?? null
   const close = () => setEditing(null)
 
   return (
@@ -231,18 +344,18 @@ function ListingsBody() {
       {error ? <FormAlert message={errorTextOf(error)} /> : null}
       {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {data && data.items.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Позиций пока нет.</p> : null}
-      <ul className="flex flex-col gap-4">
+      <ul className="flex flex-col gap-3">
         {data?.items.map((listing) => (
-          <ListingRow key={listing.id} listing={listing} onEdit={() => setEditing(listing)} />
+          <ListingRow key={listing.id} listing={listing} onEdit={() => setEditing(listing.id)} />
         ))}
       </ul>
       <Dialog open={editing !== null} onOpenChange={(open) => !open && close()}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editing === "new" ? "Новая позиция" : "Изменить позицию"}</DialogTitle>
+            <DialogTitle>{edited === null ? "Новая позиция" : "Изменить позицию"}</DialogTitle>
             <DialogDescription>Услуга, готовый товар или работа на заказ.</DialogDescription>
           </DialogHeader>
-          {editing !== null ? <ListingForm listing={editing === "new" ? null : editing} onSaved={close} /> : null}
+          {editing === "new" || edited ? <ListingForm listing={edited} onCreated={setEditing} onSaved={close} /> : null}
         </DialogContent>
       </Dialog>
     </section>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canSubmit, countedForMinimum, minorOfRubles, rublesOfMinor, showcaseStepsOf, tagsOfText, textOfTags, wasPublished, withOwnCategory } from "./cabinet"
+import { canSubmit, countedForMinimum, listingPhotosText, minorOfRubles, rublesOfMinor, showcaseStepsOf, tagsOfText, textOfTags, wasPublished, withOwnCategory } from "./cabinet"
 
 describe("minorOfRubles", () => {
   it("turns rubles into kopecks", () => {
@@ -18,6 +18,15 @@ describe("minorOfRubles", () => {
     for (const text of ["abc", "-5", "1,234", "1e5", "12 ₽", "1.2.3"]) {
       expect(minorOfRubles(text)).toBeNull()
     }
+  })
+})
+
+describe("listingPhotosText", () => {
+  it("says how many photos there are and how many of them nobody sees", () => {
+    const photos = (...statuses: ("APPROVED" | "PENDING" | "REJECTED")[]) => statuses.map((reviewStatus) => ({ reviewStatus }))
+    expect(listingPhotosText([])).toBe("без фото")
+    expect(listingPhotosText(photos("APPROVED", "APPROVED"))).toBe("2 фото")
+    expect(listingPhotosText(photos("APPROVED", "PENDING", "REJECTED"))).toBe("3 фото, 1 на проверке, 1 отклонено")
   })
 })
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { useId, useState } from "react"
+import Link from "next/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { AccountSettings } from "@/components/cabinet/account-settings"
 import { NotificationSettings } from "@/components/cabinet/notification-settings"
@@ -10,6 +11,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label"
 import { errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
+import { useFeatures } from "@/lib/features"
+import { useOpenOrders } from "@/lib/orders-hooks"
 
 /** What the API does when an account is deleted (`deleteMe`, AC-34); the privacy policy says the same. */
 const CONSEQUENCES = [
@@ -18,6 +21,25 @@ const CONSEQUENCES = [
   "В течение 30 дней ваши имя, почта и аватар обезличатся.",
   "Собеседники в диалогах увидят «Удалённый пользователь».",
 ]
+
+/** The orders that are not finished: the deletion does not cancel them, and the other side is left with nobody to write to. */
+function OpenOrdersWarning({ onLeave }: { onLeave(): void }) {
+  const { orders } = useFeatures()
+  const count = useOpenOrders(orders)
+  if (count === undefined || count === "0") return null
+  return (
+    <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 px-4 py-3 text-sm">
+      <p className="font-medium">У вас есть незавершённые заказы: {count}.</p>
+      <p className="mt-1 text-muted-foreground">
+        Вместе с аккаунтом они не отменятся, но другая сторона уже не сможет вам написать. Сначала завершите или отмените их:{" "}
+        <Link href="/cabinet/orders" onClick={onLeave} className="font-medium text-foreground underline underline-offset-4">
+          открыть заказы
+        </Link>
+        .
+      </p>
+    </div>
+  )
+}
 
 /** "Удалить аккаунт" with a question first: the API asks for nothing but the session, so the question is the only guard against a slip. */
 function DeleteAccountButton() {
@@ -57,6 +79,7 @@ function DeleteAccountButton() {
             <DialogTitle>Удалить аккаунт?</DialogTitle>
             <DialogDescription>Это нельзя отменить.</DialogDescription>
           </DialogHeader>
+          <OpenOrdersWarning onLeave={() => change(false)} />
           <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
             {CONSEQUENCES.map((text) => (
               <li key={text}>{text}</li>

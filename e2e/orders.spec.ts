@@ -40,9 +40,13 @@ test("a buyer orders a listing, the master accepts it with a price, rates the bu
   await expect(order).toContainText(/3[\s  ]500/)
   // Only the master rates the buyer, once the order is accepted (ADR 0029).
   await expect(order).toContainText("Оценок покупателя пока нет")
+  // A press on a star only chooses it: the rating is saved by its own button (ADR 0061).
   await order.getByRole("button", { name: "Оценить покупателя на 4 из 5" }).click()
+  await order.getByRole("button", { name: "Сохранить оценку" }).click()
+  await expect(order.getByRole("button", { name: "Убрать оценку" })).toBeVisible()
   await expect(order).toContainText("Оценка покупателя: 4,0 · 1 оценка")
   await order.getByRole("button", { name: "Готово" }).click()
+  await creatorPage.getByRole("dialog", { name: "Работа готова?" }).getByRole("button", { name: "Готово" }).click()
   await expect(order).toContainText("Готов")
 
   // The buyer confirms on the card of the order; it moves to the closed ones with its history.
@@ -51,6 +55,7 @@ test("a buyer orders a listing, the master accepts it with a price, rates the bu
   await mine.getByRole("link").first().click()
   await expect(buyerPage).toHaveURL(/\/cabinet\/orders\/[0-9a-f-]+$/)
   await buyerPage.getByRole("button", { name: "Получил" }).click()
+  await buyerPage.getByRole("dialog", { name: "Всё получили?" }).getByRole("button", { name: "Получил" }).click()
   await expect(buyerPage.getByText("Получен").first()).toBeVisible()
   await expect(buyerPage.getByRole("region", { name: "История заказа" })).toContainText("Принят в работу")
   await expect(buyerPage.getByText(/Оценк[аи] покупател/)).toHaveCount(0)
