@@ -23,7 +23,7 @@ export function CreatorList({ initial, query }: { initial: Page<CreatorSummary>;
       <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-1">
         {items.map((creator) => (
           <li key={creator.id}>
-            <CreatorCard creator={creator} action={<WriteButton creatorId={creator.id} variant="outline" className="w-full @xl:w-auto" />} />
+            <CreatorCard creator={creator} action={<WriteButton creatorId={creator.id} variant="outline" className="flex-1 @2xl:flex-none" />} />
           </li>
         ))}
       </ul>

@@ -162,6 +162,9 @@ export function historyOf(order: Order): OrderEvent[] {
   return events
 }
 
+/** Whether the next step of the order is an answer of the caller: to a request or an offer, or that the work is received. */
+export const waitsForMe = (order: Pick<Order, "actions">) => order.actions.includes("ACCEPT") || order.actions.includes("COMPLETE")
+
 /** One line about what the order waits for now, from the caller's side; `null` for a closed order. */
 export function waitingText(order: Pick<Order, "state" | "actions" | "myRole" | "autoCloseAt">): string | null {
   const deadline = order.autoCloseAt ? ` до ${formatOrderMoment(order.autoCloseAt)}` : ""

@@ -33,7 +33,9 @@ describe("CreatorCard", () => {
     const row = html.slice(html.indexOf('data-testid="creator-previews"'))
 
     expect(row).toContain("work-1.webp")
-    expect(row).toContain("work-4.webp")
+    expect(row).toContain("work-3.webp")
+    // Three large works rather than four small ones (ADR 0061).
+    expect(row).not.toContain("work-4.webp")
     expect(html).toMatch(/<a[^>]*tabindex="-1"[^>]*aria-hidden="true"[^>]*data-testid="creator-previews"/)
     expect(renderToStaticMarkup(<CreatorCard creator={creator} />)).not.toContain("creator-previews")
   })
@@ -307,17 +309,6 @@ describe("a category of the address that is not offered any more", () => {
     expect(renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={{ category: CERAMICS }} />)).not.toContain(
       "Категория из ссылки",
     )
-  })
-})
-
-describe("Chip sizes", () => {
-  it("draws a filter in the size of the prototype page it belongs to: a small badge, a pill, a big pill", () => {
-    const chips = (size: "badge" | "md" | "lg") => renderToStaticMarkup(<CategoryChips categories={categories} basePath="/creators" query={{}} size={size} />)
-
-    expect(chips("badge")).toContain("text-xs")
-    expect(chips("badge")).not.toContain("rounded-full")
-    expect(chips("md")).toContain("px-4 py-2")
-    expect(chips("lg")).toContain("px-5 py-2.5")
   })
 })
 

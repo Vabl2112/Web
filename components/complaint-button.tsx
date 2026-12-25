@@ -104,8 +104,8 @@ function ComplaintForm({ targetKind, targetId, onDone }: { targetKind: Complaint
 interface ComplaintButtonProps {
   targetKind: ComplaintTargetKind
   targetId: string
-  /** Only the flag, for a tight place (a post, the head of a chat); the name stays for screen readers. */
-  iconOnly?: boolean
+  /** Only the flag, for a tight place (a post, the head of a chat), everywhere or on a phone; the name stays for screen readers. */
+  iconOnly?: boolean | "phone"
   className?: string
   variant?: ComponentProps<typeof Button>["variant"]
 }
@@ -125,11 +125,11 @@ export function ComplaintButton({ targetKind, targetId, iconOnly = false, classN
   const content = (
     <>
       <Flag aria-hidden className="size-4" />
-      {iconOnly ? <span className="sr-only">Пожаловаться</span> : "Пожаловаться"}
+      <span className={iconOnly === "phone" ? "max-sm:sr-only" : iconOnly ? "sr-only" : undefined}>Пожаловаться</span>
     </>
   )
-  const size = iconOnly ? "icon" : "sm"
-  const classes = cn("text-muted-foreground", !iconOnly && "w-fit gap-2", className)
+  const size = iconOnly === true ? "icon" : "sm"
+  const classes = cn("text-muted-foreground", iconOnly !== true && "w-fit gap-2", iconOnly === "phone" && "max-sm:size-11 max-sm:p-0", className)
 
   if (account === null) {
     return (

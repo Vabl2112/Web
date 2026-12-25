@@ -143,9 +143,9 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
 
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <header className={cn("flex min-h-14 items-center gap-1 border-b border-border py-2 pr-12", showBack ? "pl-2" : "pl-4")}>
+      <header className={cn("flex min-h-14 items-center gap-1 border-b border-border py-1.5 pr-14", showBack ? "pl-1.5" : "pl-4")}>
         {showBack ? (
-          <Button type="button" variant="ghost" size="icon" onClick={onBack} aria-label="Все диалоги">
+          <Button type="button" variant="ghost" size="icon" className="size-11" onClick={onBack} aria-label="Все диалоги">
             <ArrowLeft className="size-5" />
           </Button>
         ) : null}
@@ -160,10 +160,10 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
             )}
           </h2>
         ) : null}
-        {conversation ? <ComplaintButton targetKind="CONVERSATION" targetId={conversationId} iconOnly className="ml-auto shrink-0" /> : null}
+        {conversation ? <ComplaintButton targetKind="CONVERSATION" targetId={conversationId} iconOnly className="ml-auto size-11 shrink-0" /> : null}
       </header>
       {conversation && !missing && !error ? <ChatOrders conversation={conversation} onNavigate={onNavigate} /> : null}
-      <div ref={box} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+      <div ref={box} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3 sm:p-4">
         {missing ? <FormAlert message="Диалог не найден, или сообщения сейчас недоступны." /> : null}
         {!missing && error ? <FormAlert message={errorTextOf(error)} /> : null}
         {!missing && !error ? (
@@ -191,11 +191,11 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
         ) : null}
       </div>
       {!missing && !error ? (
-        <div className="border-t border-border p-3">
+        <div className="border-t border-border p-2 sm:p-3">
           {conversation?.counterpart.deleted ? (
             <FormAlert tone="info" message="Собеседник удалил аккаунт. Писать ему больше нельзя, история переписки остаётся." />
           ) : (
-            <MessageComposer onSend={send} />
+            <MessageComposer onSend={send} inline />
           )}
         </div>
       ) : null}

@@ -6,34 +6,68 @@ import { ComplaintButton } from "@/components/complaint-button"
 import { WriteButton } from "@/components/messaging/write-button"
 import { OrderButton } from "@/components/orders/order-form"
 import { Button } from "@/components/ui/button"
+import { useIsWide } from "@/hooks/use-mobile"
 import { useFeatures } from "@/lib/features"
 
-interface ListingActionsProps {
+interface MainActionsProps {
   creatorId: string
   listing: { id: string; title: string }
+}
+
+/** «Заказать» is the main button while orders are on, «Написать» beside it; with orders off «Написать» is the main one. */
+function MainActions({ creatorId, listing }: MainActionsProps) {
+  const { orders } = useFeatures()
+  return (
+    <>
+      <OrderButton creatorId={creatorId} listing={listing} />
+      <WriteButton creatorId={creatorId} listing={listing} variant={orders ? "outline" : "default"} />
+    </>
+  )
+}
+
+interface ListingActionsProps extends MainActionsProps {
   /** The showcase has a calculator: the way to it stands beside the buttons. */
   calculator: boolean
 }
 
 /**
- * What a buyer does with a listing: «Заказать» is the main button while orders are on, «Написать» beside it; with orders off «Написать»
- * is the main one. Then the calculator of the showcase, if it has one, and the complaint.
+ * What a buyer does with a listing: to order and to write, then the calculator of the showcase, if it has one, and the complaint. On a
+ * narrow screen the first two are in `ListingBar`: they are drawn in one of the two places only, for each holds the window it opens.
  */
 export function ListingActions({ creatorId, listing, calculator }: ListingActionsProps) {
-  const { orders } = useFeatures()
+  const wide = useIsWide()
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-      <OrderButton creatorId={creatorId} listing={listing} className="w-full sm:w-fit" />
-      <WriteButton creatorId={creatorId} listing={listing} variant={orders ? "outline" : "default"} className="w-full sm:w-fit" />
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-h-9 gap-2 max-lg:hidden">{wide ? <MainActions creatorId={creatorId} listing={listing} /> : null}</div>
       {calculator ? (
-        <Button asChild variant="outline" className="w-full gap-2 sm:w-fit">
+        <Button asChild variant="outline" className="gap-2">
           <Link href={`/creators/${creatorId}#calculator`}>
             <Calculator aria-hidden className="size-4" />
             Рассчитать стоимость
           </Link>
         </Button>
       ) : null}
-      <ComplaintButton targetKind="LISTING" targetId={listing.id} className="self-center sm:ml-auto" />
+      <ComplaintButton targetKind="LISTING" targetId={listing.id} className="lg:ml-auto" />
+    </div>
+  )
+}
+
+/**
+ * The price and the two buttons at the bottom of a narrow screen, seen from the first photo to the end of the page (ADR 0061). It is the
+ * last thing of the content and sticks to the bottom of the window, so it never covers the footer.
+ */
+export function ListingBar({ creatorId, listing, price }: MainActionsProps & { price: string }) {
+  const wide = useIsWide()
+  return (
+    <div
+      data-testid="listing-bar"
+      className="sticky bottom-0 z-30 -mx-4 -mb-6 flex items-center gap-2 border-t border-border bg-background/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mb-8 lg:hidden"
+    >
+      <p className="min-w-0 flex-1 leading-tight font-bold">{price}</p>
+      {/* «Заказать» stands at the edge, where the thumb is; in the order of the page it comes first all the same. */}
+      <div className="flex min-h-11 shrink-0 flex-row-reverse items-center gap-2 [&>*]:h-11">
+        {wide ? null : <MainActions creatorId={creatorId} listing={listing} />}
+      </div>
     </div>
   )
 }

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server"
 import { describe, expect, it } from "vitest"
 import type { Calculator } from "@/lib/calculator"
 import { CalculatorView } from "./calculator-card"
-import { MasonryGrid } from "./masonry-grid"
+import { MasonryGrid, filledColumns } from "./masonry-grid"
 import { ShowcaseTabs } from "./showcase-tabs"
 
 const plain = (text: string) => text.replace(/\s/g, " ")
@@ -110,5 +110,12 @@ describe("CalculatorView", () => {
     )
 
     expect(html).toContain('role="combobox"')
+  })
+})
+
+describe("filledColumns", () => {
+  it("gives a few works as many columns as they fill, so none stands empty", () => {
+    expect([1, 2, 3, 4, 5, 6, 7, 9, 10, 40].map((tiles) => filledColumns(tiles, 4))).toEqual([1, 2, 3, 4, 3, 3, 4, 3, 4, 4])
+    expect([1, 2, 3, 4, 5, 9].map((tiles) => filledColumns(tiles, 3))).toEqual([1, 2, 3, 2, 3, 3])
   })
 })

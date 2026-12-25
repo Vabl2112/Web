@@ -34,7 +34,7 @@ export async function GalleryPage(props: CatalogPageProps) {
         <CategoryChips categories={categories} basePath={SECTION} query={query} withSubcategories />
       </div>
       <FilterPanel active={filterCount(query)}>
-        <CategoryChips size="md" categories={categories} basePath={SECTION} query={query} withSubcategories />
+        <CategoryChips categories={categories} basePath={SECTION} query={query} withSubcategories />
       </FilterPanel>
       {cursor ? <ListStart href={catalogHref(SECTION, query)} /> : null}
       <GalleryList key={`${catalogHref(SECTION, query)}#${cursor ?? ""}`} initial={page} query={query} />

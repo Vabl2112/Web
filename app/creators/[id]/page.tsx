@@ -76,29 +76,29 @@ export default async function CreatorPage({ params }: Props) {
   tabs.push({ id: "feedback", label: creator.rating ? `Отзывы (${creator.rating.count})` : "Отзывы", content: <FeedbackTab creatorId={id} initial={feedback} /> })
   return (
     <SiteFrame>
-      <main className="mx-auto max-w-6xl px-4 py-8">
+      <main className="mx-auto max-w-6xl px-4 py-5 sm:py-8">
         <ViewBeacon subject="CREATOR" id={id} />
         <JsonLd data={creatorLd(origin, creator)} />
         <JsonLd data={breadcrumbLd(origin, way)} />
         <section className="border-b border-border">
           <CreatorProfileHeader creator={creator} categoryHref={allOfCategory}>
-            <div className="flex flex-wrap items-center gap-4">
-              <WriteButton creatorId={id} prominent />
+            <div className="flex items-center gap-2 sm:flex-wrap sm:gap-4">
+              <WriteButton creatorId={id} prominent className="max-sm:h-11 max-sm:flex-1 max-sm:px-3 max-sm:py-2 max-sm:text-sm" />
               <SubscribeButton creatorId={id} initialCount={creator.subscribersCount} />
               {creator.calculator ? (
                 // The calculator is a tab further down: the button opens it, so a buyer does not have to look for it.
-                <Button asChild variant="outline" className="gap-2">
+                <Button asChild variant="outline" className="gap-2 max-sm:size-11 max-sm:p-0">
                   <a href="#calculator">
-                    <Calculator aria-hidden className="size-4" />
-                    Рассчитать стоимость
+                    <Calculator aria-hidden className="size-4 max-sm:size-5" />
+                    <span className="max-sm:sr-only">Рассчитать стоимость</span>
                   </a>
                 </Button>
               ) : null}
             </div>
-            <ComplaintButton targetKind="CREATOR" targetId={id} />
+            <ComplaintButton targetKind="CREATOR" targetId={id} iconOnly="phone" className="max-sm:absolute max-sm:top-0 max-sm:right-0" />
           </CreatorProfileHeader>
         </section>
-        <section className="pt-6">
+        <section className="pt-3 sm:pt-6">
           <ShowcaseTabs tabs={tabs} />
         </section>
         {related.length > 0 ? (

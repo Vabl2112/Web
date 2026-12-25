@@ -80,7 +80,7 @@ function BoardFilters({ filter }: { filter: BoardFilter }) {
   const categories = useCategories()
   const fields = (
     <>
-      <CategoryChips size="badge" categories={categories} basePath={TENDERS_PATH} query={filter} />
+      <CategoryChips categories={categories} basePath={TENDERS_PATH} query={filter} />
       <CityFilter basePath={TENDERS_PATH} query={filter} />
     </>
   )

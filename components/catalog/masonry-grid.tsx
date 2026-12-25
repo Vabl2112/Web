@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { initialsOf } from "@/lib/auth/initials"
 import type { ImageRef } from "@/lib/image-srcset"
 import { plainClick } from "@/lib/plain-click"
+import { cn } from "@/lib/utils"
 
 export interface MasonryTile {
   id: string
@@ -43,16 +44,29 @@ function Caption({ tile }: { tile: MasonryTile }) {
   )
 }
 
+/** How many columns of [columns] this many tiles fill: nine in four columns would stand as three threes and an empty fourth. */
+export const filledColumns = (tiles: number, columns: number) => (tiles === 0 ? columns : Math.ceil(tiles / Math.ceil(tiles / columns)))
+
+const WIDE = ["", "max-w-sm lg:columns-1", "max-w-2xl lg:columns-2", "lg:columns-3", "lg:columns-4"]
+const MIDDLE = ["", "md:columns-1", "md:columns-2", "md:columns-3"]
+
 /**
  * Works in columns, like a board of pictures. The height of a tile comes from the size of its image (`width` and `height` go to the
  * `<img>`), so the page does not jump while the pictures load, and the columns are plain CSS. A tile lifts its picture and shows who
- * made the work when the pointer is over it. With `onOpen` a plain click opens the work on the whole screen (ADR 0035): a tile with
+ * made the work when the pointer is over it. A few works take as many columns as they fill, so no column stands empty. With `onOpen` a plain click opens the work on the whole screen (ADR 0035): a tile with
  * `href` stays a link for a new tab, a tile without it becomes a button. With `first` the board starts the page, so its first picture
  * does not wait for the rest.
  */
 export function MasonryGrid({ tiles, onOpen, first = false }: { tiles: MasonryTile[]; onOpen?: (index: number) => void; first?: boolean }) {
   return (
-    <ul className="columns-2 gap-4 md:columns-3 lg:columns-4">
+    <ul
+      className={cn(
+        "gap-4",
+        tiles.length === 1 ? "columns-1" : "columns-2",
+        MIDDLE[filledColumns(tiles.length, 3)],
+        WIDE[filledColumns(tiles.length, 4)],
+      )}
+    >
       {tiles.map((tile, index) => {
         const picture = (
           <EggImage

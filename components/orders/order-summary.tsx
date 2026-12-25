@@ -22,30 +22,29 @@ export function OrderStateBadge({ state }: { state: OrderState }) {
   return <Badge variant={VARIANTS[state]}>{STATE_LABELS[state]}</Badge>
 }
 
-/** The price and the dates of an order in one line: what was agreed, or what the buyer wished. */
+/** The date of an order: what was agreed, or what the buyer wished; nothing without one. */
+export function orderDateOf(order: Order): string | null {
+  if (order.dueDate) return `срок ${formatOrderDate(order.dueDate)}`
+  return order.wantedBy ? `желательно к ${formatOrderDate(order.wantedBy)}` : null
+}
+
+/** The price and the date of an order in one line. */
 export function orderTermsOf(order: Order): string[] {
-  const terms: string[] = []
-  if (order.priceMinor !== undefined) terms.push(formatPrice(order.priceMinor, order.currency))
-  if (order.dueDate) terms.push(`срок ${formatOrderDate(order.dueDate)}`)
-  else if (order.wantedBy) terms.push(`желательно к ${formatOrderDate(order.wantedBy)}`)
-  return terms
+  const price = order.priceMinor === undefined ? null : formatPrice(order.priceMinor, order.currency)
+  return [price, orderDateOf(order)].filter((term) => term !== null)
 }
 
 interface OrderSummaryProps {
   order: Order
   /** Where the title leads (the card of the order); without it the title is plain text. */
   href?: string
-  /** A link of the summary leads to another page (the chat window gets out of the way). */
-  onNavigate?(): void
-  /** The tight form of the chat strip: no text of the order. */
-  compact?: boolean
 }
 
 /**
- * An order in a list or in the strip of a chat: who, what, the terms, when it was made, what it waits for, the rating of the buyer for the master, and the
- * caller's steps.
+ * An order in a list: who, what, the terms, when it was made, what it waits for, the rating of the buyer for the master, and the caller's
+ * steps.
  */
-export function OrderSummary({ order, href, onNavigate, compact = false }: OrderSummaryProps) {
+export function OrderSummary({ order, href }: OrderSummaryProps) {
   const { title, text } = orderSubjectOf(order)
   const waiting = waitingText(order)
   const terms = orderTermsOf(order)
@@ -55,7 +54,7 @@ export function OrderSummary({ order, href, onNavigate, compact = false }: Order
         <OrderStateBadge state={order.state} />
         <h3 className="min-w-0 truncate font-semibold">
           {href ? (
-            <Link href={href} onClick={onNavigate} className="underline-offset-4 hover:underline">
+            <Link href={href} className="underline-offset-4 hover:underline">
               {title}
             </Link>
           ) : (
@@ -67,12 +66,10 @@ export function OrderSummary({ order, href, onNavigate, compact = false }: Order
         {order.myRole === "BUYER" ? "Мастер" : "Покупатель"}: {counterpartName(order.counterpart)}
         {terms.length > 0 ? ` · ${terms.join(" · ")}` : null}
       </p>
-      {compact ? null : <p className="line-clamp-3 text-sm break-words whitespace-pre-wrap">{text}</p>}
-      {compact ? null : (
-        <p className="text-sm text-muted-foreground">
-          Создан <time dateTime={order.createdAt}>{formatOrderMoment(order.createdAt)}</time>
-        </p>
-      )}
+      <p className="line-clamp-3 text-sm break-words whitespace-pre-wrap">{text}</p>
+      <p className="text-sm text-muted-foreground">
+        Создан <time dateTime={order.createdAt}>{formatOrderMoment(order.createdAt)}</time>
+      </p>
       {waiting ? <p className="text-sm">{waiting}</p> : null}
       <BuyerRating order={order} />
       <OrderSteps order={order} />

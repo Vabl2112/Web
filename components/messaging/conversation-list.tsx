@@ -28,7 +28,7 @@ export function ConversationList({ onOpen, activeId = null }: { onOpen(conversat
 
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <header className="flex min-h-14 items-center border-b border-border px-4 py-2 pr-12">
+      <header className="flex min-h-14 items-center border-b border-border px-4 py-2 pr-14">
         <h2 className="text-lg font-semibold">Сообщения</h2>
       </header>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
