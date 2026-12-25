@@ -10,7 +10,10 @@ import { ReasonDialog } from "@/components/admin/reason-dialog"
 import { FormAlert } from "@/components/auth/form-alert"
 import { ReviewBadge, ShowcaseStatusBadge } from "@/components/cabinet/badges"
 import { CreatorProfileHeader } from "@/components/catalog/creator-profile-header"
+import { CalculatorView } from "@/components/catalog/calculator-card"
 import { EggImage } from "@/components/egg-image"
+import { ImageViewer, type ViewerItem } from "@/components/image-viewer"
+import { PhotoTiles } from "@/components/photo-tiles"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -21,6 +24,7 @@ import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
 import { creatorKey, refreshAdmin } from "@/lib/admin-hooks"
 import { type ReviewStatus, SUSPENSION_LABELS } from "@/lib/cabinet"
+import type { Calculator } from "@/lib/calculator"
 import { LISTING_TYPE_LABELS } from "@/lib/catalog"
 import { formatListingPrice } from "@/lib/format"
 import {
@@ -37,25 +41,29 @@ import {
   reviewHref,
 } from "@/lib/moderation"
 import { ACCOUNT_STATUS_LABELS } from "@/lib/people"
+import { cn } from "@/lib/utils"
 
 type Dialog = { kind: "reject" } | { kind: "suspend" } | { kind: "suspend-user" } | { kind: "reject-content"; ref: ContentRef }
 
 interface DecisionProps {
   status: ReviewStatus
   busy: boolean
+  /** On a narrow tile: the buttons share its width, and stand one under the other when both do not fit. */
+  onTile?: boolean
   onApprove(): void
   onReject(): void
 }
 
 /** The two buttons of one piece of content; only content that waits can be decided. */
-function Decision({ status, busy, onApprove, onReject }: DecisionProps) {
+function Decision({ status, busy, onTile = false, onApprove, onReject }: DecisionProps) {
   if (status !== "PENDING") return null
+  const width = onTile ? "grow" : undefined
   return (
-    <div className="flex gap-1">
-      <Button size="sm" disabled={busy} onClick={onApprove}>
+    <div className="flex flex-wrap gap-2">
+      <Button size="sm" className={width} disabled={busy} onClick={onApprove}>
         Одобрить
       </Button>
-      <Button size="sm" variant="outline" disabled={busy} onClick={onReject}>
+      <Button size="sm" variant="outline" className={width} disabled={busy} onClick={onReject}>
         Отклонить
       </Button>
     </div>
@@ -68,11 +76,49 @@ interface ControlsProps {
   rejectContent(ref: ContentRef): void
 }
 
+function photosOf(listing: AdminCreatorView["listings"][number]): ViewerItem[] {
+  return listing.photos.map((photo) => ({ id: photo.id, image: photo.image, title: listing.title }))
+}
+
+/** A photo that is to be judged; a click opens it on the whole screen, with the arrows to its neighbours. */
+function OpenPhoto({ item, sizes, className, onOpen }: { item: ViewerItem; sizes: string; className?: string; onOpen(): void }) {
+  return (
+    <button type="button" className="block w-full cursor-zoom-in" aria-label={`Открыть крупно: ${item.title ?? "фото"}`} onClick={onOpen}>
+      <EggImage image={item.image} alt="" sizes={sizes} className={cn("aspect-square w-full rounded-lg object-cover", className)} />
+    </button>
+  )
+}
+
+/** The calculator as the visitors use it. It has no decision of its own: it goes out with the showcase, and later changes at once (ADR 0018). */
+function CalculatorSection({ calculator, published }: { calculator: Calculator; published: boolean }) {
+  return (
+    <section className="flex flex-col gap-3" aria-label="Калькулятор">
+      <h2 className="text-xl font-semibold">Калькулятор</h2>
+      <p className="text-sm text-muted-foreground">
+        {published
+          ? "Посетители видят его сразу, без отдельной проверки. Если в текстах контакты или реклама, приостановите витрину и напишите причину."
+          : "Отдельного решения по нему нет: он выйдет вместе с витриной. Если в текстах контакты или реклама, отклоните витрину и напишите причину."}
+      </p>
+      <div className="rounded-xl border border-border p-4">
+        <CalculatorView calculator={calculator} />
+      </div>
+    </section>
+  )
+}
+
 function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: ControlsProps }) {
-  const { profile, listings, portfolioItems, posts } = view
+  const { profile, listings, portfolioItems, posts, calculator } = view
   const { busy, approveContent, rejectContent } = controls
+  const [shown, setShown] = useState<{ items: ViewerItem[]; index: number } | null>(null)
+  const works = portfolioItems.map((item): ViewerItem => ({ id: item.id, image: item.image, title: item.title ?? item.category.name }))
   return (
     <>
+      <ImageViewer
+        items={shown?.items ?? []}
+        index={shown?.index ?? null}
+        onIndexChange={(index) => setShown((current) => (current && index !== null ? { ...current, index } : null))}
+        noun="Фото"
+      />
       <CreatorProfileHeader creator={previewOf(profile, view.portfolioItems.filter((work) => work.reviewStatus === "APPROVED").length)} />
       {profile.avatar || profile.pendingAvatar ? (
         <section className="flex flex-wrap gap-6">
@@ -110,12 +156,13 @@ function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: Cont
           ) : null}
         </section>
       ) : null}
+      {calculator ? <CalculatorSection calculator={calculator} published={profile.status === "PUBLISHED"} /> : null}
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Работы: {portfolioItems.length}</h2>
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {portfolioItems.map((item) => (
+          {portfolioItems.map((item, index) => (
             <li key={item.id} className="flex flex-col gap-2 rounded-xl border border-border p-3">
-              <EggImage image={item.image} alt={item.title ?? ""} sizes="(min-width: 768px) 25vw, 50vw" className="aspect-square w-full rounded-lg object-cover" />
+              <OpenPhoto item={works[index]} sizes="(min-width: 768px) 25vw, 50vw" onOpen={() => setShown({ items: works, index })} />
               <div className="flex flex-wrap items-center gap-2 text-sm">
                 <ReviewBadge status={item.reviewStatus} />
                 <span className="truncate">{item.title ?? item.category.name}</span>
@@ -123,6 +170,7 @@ function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: Cont
               <Decision
                 status={item.reviewStatus}
                 busy={busy}
+                onTile
                 onApprove={() => approveContent({ kind: "PORTFOLIO_ITEM", id: item.id })}
                 onReject={() => rejectContent({ kind: "PORTFOLIO_ITEM", id: item.id })}
               />
@@ -147,13 +195,7 @@ function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: Cont
                 </div>
                 {post.text ? <p className="text-sm leading-relaxed whitespace-pre-line">{post.text}</p> : null}
                 {post.photos.length > 0 ? (
-                  <ul className="flex flex-wrap gap-2">
-                    {post.photos.map((photo, index) => (
-                      <li key={index} className="w-28">
-                        <EggImage image={photo} alt="" sizes="112px" className="aspect-[4/5] w-full rounded-lg object-cover" />
-                      </li>
-                    ))}
-                  </ul>
+                  <PhotoTiles photos={post.photos} label="Фото поста" className="grid-cols-[repeat(auto-fill,7rem)]" sizes="112px" tileStyle={{ aspectRatio: "4 / 5" }} />
                 ) : null}
                 <Decision
                   status={post.reviewStatus}
@@ -172,7 +214,7 @@ function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: Cont
           {listings.map((listing) => (
             <li key={listing.id} className="flex flex-col gap-3 rounded-xl border border-border p-4">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-semibold">{listing.title}</h3>
+                <h3 className="min-w-0 font-semibold wrap-anywhere">{listing.title}</h3>
                 <Badge variant="outline">{LISTING_TYPE_LABELS[listing.type]}</Badge>
                 <ReviewBadge status={listing.reviewStatus} />
                 <span className="ml-auto font-medium">{formatListingPrice(listing)}</span>
@@ -186,13 +228,14 @@ function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: Cont
               />
               {listing.photos.length > 0 ? (
                 <ul className="flex flex-wrap gap-3">
-                  {listing.photos.map((photo) => (
-                    <li key={photo.id} className="flex w-32 flex-col gap-1">
-                      <EggImage image={photo.image} alt="" sizes="128px" className="aspect-square w-full rounded-lg object-cover" />
+                  {listing.photos.map((photo, index) => (
+                    <li key={photo.id} className="flex w-32 flex-col gap-2">
+                      <OpenPhoto item={photosOf(listing)[index]} sizes="128px" onOpen={() => setShown({ items: photosOf(listing), index })} />
                       <ReviewBadge status={photo.reviewStatus} />
                       <Decision
                         status={photo.reviewStatus}
                         busy={busy}
+                        onTile
                         onApprove={() => approveContent({ kind: "LISTING_PHOTO", id: photo.id })}
                         onReject={() => rejectContent({ kind: "LISTING_PHOTO", id: photo.id })}
                       />

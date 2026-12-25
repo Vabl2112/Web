@@ -60,6 +60,34 @@ test.describe("moderation", () => {
     await creatorPage.context().close()
   })
 
+  test("on a phone both decisions about a photo can be pressed, a photo opens large, and the calculator is on the card", async ({ page }) => {
+    const creator = await prepareCreator("tiles", { submit: true })
+    const calculator = { title: "Сколько стоит кружка", currency: "RUB", formula: "size * 100", parameters: [{ id: "size", label: "Объём", kind: "SLIDER", min: 1, max: 5, step: 1, defaultValue: 2 }] }
+    await creator.api.ok(creator.api.put("/me/calculator", calculator), 200)
+    await page.setViewportSize({ width: 375, height: 812 })
+    await signIn(page, ADMIN, `/admin/moderation/${creator.creatorId}`)
+
+    const tiles = page.getByRole("listitem").filter({ has: page.getByRole("button", { name: /^Открыть крупно/ }) })
+    await expect(tiles.first()).toBeVisible()
+    for (const name of ["Одобрить", "Отклонить"]) {
+      for (const button of await tiles.getByRole("button", { name, exact: true }).all()) {
+        // What lies under the middle and near both edges of the button is the button itself, not the one of the neighbour.
+        const own = await button.evaluate((element) => {
+          element.scrollIntoView({ block: "center" })
+          const box = element.getBoundingClientRect()
+          return [0.05, 0.5, 0.95].every((part) => element.contains(document.elementFromPoint(box.left + box.width * part, box.top + box.height / 2)))
+        })
+        expect(own, name).toBe(true)
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+
+    await page.getByRole("button", { name: /^Открыть крупно/ }).first().click()
+    await expect(page.getByRole("dialog")).toContainText("1 из 3")
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("region", { name: "Калькулятор" })).toContainText("Сколько стоит кружка")
+  })
+
   test("a suspended showcase disappears from the public pages and comes back when the suspension is lifted (AC-17)", async ({ page }) => {
     const creator = await prepareCreator("suspend", { publish: true })
     const anonymous = await Api.anonymous()
