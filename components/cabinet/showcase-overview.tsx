@@ -115,7 +115,7 @@ function Summary() {
         <h3 id="cabinet-summary" className="font-semibold">
           За четыре недели
         </h3>
-        <Link href="/cabinet/statistics" className="text-sm underline underline-offset-4">
+        <Link href="/cabinet/statistics" className="touch-area text-sm underline underline-offset-4">
           Вся статистика
         </Link>
       </div>
@@ -239,7 +239,7 @@ function Overview({ profile }: { profile: MyCreatorProfile }) {
         <h2 className="text-2xl font-semibold">{profile.displayName ?? "Витрина без названия"}</h2>
         <ShowcaseStatusBadge status={profile.status} />
         {profile.status === "PUBLISHED" ? (
-          <Link href={`/creators/${profile.id}`} className="text-sm underline underline-offset-4">
+          <Link href={`/creators/${profile.id}`} className="touch-area text-sm underline underline-offset-4">
             Открыть витрину
           </Link>
         ) : null}

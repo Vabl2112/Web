@@ -146,7 +146,7 @@ export function NewTender() {
   return (
     <TendersGate>
       <section className="flex flex-col gap-5">
-        <Link href={tendersHref("MINE")} className="w-fit text-sm text-muted-foreground underline-offset-4 hover:underline">
+        <Link href={tendersHref("MINE")} className="touch-area w-fit text-sm text-muted-foreground underline-offset-4 hover:underline">
           ← Мои заявки
         </Link>
         <h2 className="text-2xl font-semibold">Новая заявка</h2>

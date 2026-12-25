@@ -97,5 +97,15 @@ test.describe("on a phone", () => {
       await expect(page.getByRole("contentinfo")).toBeVisible()
       expect(await smallTargets(page), path).toEqual([])
     }
+    await signIn(page, creator.person, "/cabinet")
+    for (const [path, heading] of [
+      ["/cabinet", "За четыре недели"],
+      ["/cabinet/listings", "Позиции"],
+      ["/cabinet/account", "Данные аккаунта"],
+    ] as const) {
+      await page.goto(path)
+      await expect(page.getByRole("heading", { name: heading })).toBeVisible()
+      expect(await smallTargets(page), path).toEqual([])
+    }
   })
 })

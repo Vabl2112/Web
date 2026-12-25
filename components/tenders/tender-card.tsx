@@ -111,7 +111,7 @@ function Card({ id }: { id: string }) {
   const removable = isAdmin && tender.state !== "CHOSEN" && tender.state !== "REMOVED"
   return (
     <section className="flex flex-col gap-5">
-      <Link href={back.href} className="w-fit text-sm text-muted-foreground underline-offset-4 hover:underline">
+      <Link href={back.href} className="touch-area w-fit text-sm text-muted-foreground underline-offset-4 hover:underline">
         {back.label}
       </Link>
       <div className="flex flex-wrap items-center gap-3">
