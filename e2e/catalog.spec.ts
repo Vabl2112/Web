@@ -311,8 +311,8 @@ test.describe("the public catalog", () => {
     await named("inside", (query) => `Студия ${query}`, word)
 
     await page.goto(`/creators?q=${word}`)
-    // The names of the run differ by a number only, so the other masters of the run stand below as typos: the first two are compared.
-    const names = page.getByRole("main").getByRole("article").getByRole("heading", { level: 3 })
+    // The names of the run differ by a number only, so the other masters of the run stand between as typos: only these two are compared.
+    const names = page.getByRole("main").getByRole("article").getByRole("heading", { level: 3 }).filter({ hasText: word })
     await expect(names.nth(0)).toHaveText(word)
     await expect(names.nth(1)).toHaveText(`Студия ${word}`)
     const order = page.getByRole("combobox", { name: "Порядок мастеров" })

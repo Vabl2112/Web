@@ -31,7 +31,8 @@ test("a listing has its photos in one frame to swipe, and the price with the but
   // Nothing is wider than the screen, and the bar leaves the footer free.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
   await page.getByRole("contentinfo").evaluate((footer) => footer.scrollIntoView({ block: "end" }))
-  await expect(bar).not.toBeInViewport()
+  const [barBox, footerBox] = [(await bar.boundingBox())!, (await page.getByRole("contentinfo").boundingBox())!]
+  expect(barBox.y + barBox.height, "the bar ends above the footer").toBeLessThanOrEqual(footerBox.y + 1)
 })
 
 test("the works of a showcase start on the first screen, two masters of the list are seen at once (ADR 0061)", async ({ page }) => {
