@@ -66,7 +66,7 @@ export function NotificationsBell() {
           aria-label={notices.length > 0 ? `Уведомления, новых: ${notices.length}` : "Уведомления"}
         >
           <Bell className="size-5" />
-          {notices.length > 0 ? <span aria-hidden className="absolute top-2 right-2 size-2 rounded-full bg-destructive" /> : null}
+          {notices.length > 0 ? <span aria-hidden className="absolute top-2 right-2 size-2 pointer-coarse:top-3 pointer-coarse:right-3 rounded-full bg-destructive" /> : null}
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-2">

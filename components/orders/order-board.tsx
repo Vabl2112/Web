@@ -38,7 +38,15 @@ function OrderPages({ role, state }: { role: OrderRole; state: OrderListState })
   const { items, error, isLoading, hasMore, loadingMore, loadMore } = useOrderList(role, state)
   if (error && items.length === 0) return <FormAlert message={errorTextOf(error)} />
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
-  if (items.length === 0) return <Empty role={role} state={state} />
+  // The hints come together with the list: shown before it, they were pushed down by it.
+  if (items.length === 0) {
+    return (
+      <>
+        <Empty role={role} state={state} />
+        <OrderHints />
+      </>
+    )
+  }
   return (
     <div className="flex flex-col gap-6">
       <ul className="flex flex-col gap-4">
@@ -49,6 +57,7 @@ function OrderPages({ role, state }: { role: OrderRole; state: OrderListState })
         ))}
       </ul>
       <MoreButton hasMore={hasMore} loading={loadingMore} failure={null} onMore={() => void loadMore()} />
+      <OrderHints />
     </div>
   )
 }
@@ -86,7 +95,6 @@ export function OrderBoard({ role: requested, state }: { role: string | undefine
         ))}
       </nav>
       <OrderPages key={`${role}-${state}`} role={role} state={state} />
-      <OrderHints />
     </section>
   )
 }

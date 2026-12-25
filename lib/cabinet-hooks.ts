@@ -27,9 +27,14 @@ export function useChecklist() {
   return useGet(CHECKLIST_KEY, () => api.GET("/v1/me/creator-profile/publication-checklist"), QUIET)
 }
 
+/** The list of categories with what went wrong: `CategoriesPending` shows it in place of a form that needs the list. */
+export function useCategoryList() {
+  const { data, error, mutate } = useGet("categories", () => api.GET("/v1/categories"), QUIET)
+  return { categories: data?.items ?? [], error: data ? undefined : error, retry: () => mutate() }
+}
+
 export function useCategories() {
-  const { data } = useGet("categories", () => api.GET("/v1/categories"), QUIET)
-  return data?.items ?? []
+  return useCategoryList().categories
 }
 
 /** The first page of the listings of the creator; one page is up to 60, far more than a showcase has in the first versions. */

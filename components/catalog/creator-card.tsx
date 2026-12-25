@@ -74,7 +74,7 @@ export function CreatorCard({ creator, action }: CreatorCardProps) {
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <h3 className="min-w-0 leading-snug font-semibold wrap-anywhere text-foreground @2xl:text-lg">
-                  <Link href={href} className="transition-colors hover:text-foreground/80">
+                  <Link href={href} className="touch-area inline-block transition-colors hover:text-foreground/80">
                     {creator.displayName}
                   </Link>
                 </h3>

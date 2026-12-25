@@ -38,7 +38,8 @@ function SliderControl({ parameter, value, onChange }: ControlProps) {
         max={max}
         step={parameter.step ?? 1}
         aria-label={parameter.label}
-        className="w-full"
+        valueText={`${value}${unit}`}
+        className="w-full pointer-coarse:py-2"
       />
       <div className="flex justify-between text-xs text-muted-foreground">
         <span>{min}</span>

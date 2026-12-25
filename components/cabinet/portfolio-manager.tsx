@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { ReviewBadge } from "@/components/cabinet/badges"
+import { CategoriesPending } from "@/components/cabinet/categories-pending"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
 import { UploadButton } from "@/components/cabinet/upload-button"
 import { EditWorkButton, WORK_FIELD_ERRORS, WorkFields } from "@/components/cabinet/work-form"
@@ -119,7 +120,7 @@ function AddWorksForm({ categoryId, hidden }: { categoryId: string; hidden: bool
 /** The category of the showcase is chosen at once, so the form waits for the list of categories: it may be hidden by now (ADR 0044). */
 function AddWorks({ categoryId = "" }: { categoryId?: string }) {
   const categories = useCategories()
-  if (categories.length === 0) return <p className="text-sm text-muted-foreground">Загружаем…</p>
+  if (categories.length === 0) return <CategoriesPending />
   const offered = categories.some((category) => category.id === categoryId)
   return <AddWorksForm categoryId={offered ? categoryId : ""} hidden={categoryId !== "" && !offered} />
 }

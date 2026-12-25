@@ -23,7 +23,7 @@ export function NotFoundScreen({ signedIn }: { signedIn: boolean }) {
       <Header />
       <main {...CONTENT_TARGET} className="flex flex-1 scroll-mt-16 items-center bg-gradient-to-b outline-none from-amber-50/50 to-background dark:from-amber-950/20">
         <div className="mx-auto flex max-w-2xl flex-col items-center px-4 py-16 text-center sm:py-24">
-          <p aria-hidden className="text-7xl font-bold tracking-tight text-amber-500 sm:text-8xl">
+          <p aria-hidden className="text-7xl font-bold tracking-tight text-amber-600 sm:text-8xl dark:text-amber-500">
             404
           </p>
           <h1 className="mt-4 text-3xl font-bold tracking-tight text-balance sm:text-4xl">Страница не найдена</h1>

@@ -7,7 +7,9 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
+import { CategoriesPending } from "@/components/cabinet/categories-pending"
 import { SelectField } from "@/components/cabinet/fields"
+import { LoadFailure } from "@/components/load-failure"
 import { Button } from "@/components/ui/button"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
@@ -47,6 +49,7 @@ function BecomeCreatorForm({ name, unconfirmed }: { name: string; unconfirmed: b
     }
   })
 
+  if (categories.length === 0) return <CategoriesPending />
   return (
     <form onSubmit={create} noValidate className="flex flex-col gap-4">
       {failure ? <FormAlert message={failure} /> : null}
@@ -104,9 +107,9 @@ export function BecomeCreator() {
 
 /** The pages of the cabinet show their content for a person with a showcase and the invitation to create one for everybody else. */
 export function CreatorGate({ children }: { children: (profile: MyCreatorProfile) => ReactNode }) {
-  const { profile, isLoading, notCreator, error } = useMyProfile()
+  const { profile, isLoading, notCreator, error, change } = useMyProfile()
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   if (notCreator) return <BecomeCreator />
-  if (!profile) return <FormAlert message={errorTextOf(error)} />
+  if (!profile) return <LoadFailure message={errorTextOf(error)} onRetry={() => change()} />
   return <>{children(profile)}</>
 }

@@ -52,7 +52,7 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
               <ul className="sm:space-y-1">
                 {column.links.map((link) => (
                   <li key={link.href}>
-                    <CityLink href={link.href} className="inline-block py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+                    <CityLink href={link.href} className="inline-block py-2 text-sm text-muted-foreground pointer-coarse:py-3 transition-colors hover:text-foreground">
                       {link.label}
                     </CityLink>
                   </li>
@@ -64,7 +64,7 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
         <div className="mt-5 flex items-center justify-between gap-4 border-t border-border pt-4 sm:mt-12 sm:pt-8">
           <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} EGG</p>
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-3">
-            <BetaFeedbackLine className="cursor-pointer text-sm text-muted-foreground hover:text-foreground min-[1600px]:hidden" />
+            <BetaFeedbackLine className="touch-area cursor-pointer text-sm text-muted-foreground hover:text-foreground min-[1600px]:hidden" />
             <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground max-sm:hidden">
               Условия использования
             </Link>

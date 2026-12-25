@@ -76,7 +76,7 @@ export async function loadSession(): Promise<Account | null> {
 
 /** The state of the session for the header and the pages: who is signed in (if anybody) and what they may open. */
 export function useSession() {
-  const { data, isLoading: reading, mutate } = useRead<Account | null>(SESSION_KEY, loadSession, {
+  const { data, error, isLoading: reading, mutate } = useRead<Account | null>(SESSION_KEY, loadSession, {
     shouldRetryOnError: false,
     revalidateOnFocus: true,
   })
@@ -102,6 +102,10 @@ export function useSession() {
     account,
     isLoading,
     isGuest: !isLoading && account === null,
+    /** The API did not say who is here (no network, a failure of the server): a private page has nothing to show and must say so. */
+    hasFailed: data === undefined && error !== undefined,
+    /** The API has said that nobody is signed in; not the moment of signing out, when nothing is known any more. */
+    hasEnded: data === null,
     isCreator: account?.roles.includes("CREATOR") ?? false,
     isAdmin: account?.roles.includes("ADMIN") ?? false,
     refresh: () => mutate(),

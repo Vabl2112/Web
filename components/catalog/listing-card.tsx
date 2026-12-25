@@ -101,7 +101,7 @@ function Price({ listing }: { listing: ListingSummary }) {
 
 function Maker({ listing, className }: { listing: ListingSummary; className?: string }) {
   return (
-    <Link href={`/creators/${listing.creator.id}`} className={cn("flex items-center gap-2 transition-opacity hover:opacity-80", className)}>
+    <Link href={`/creators/${listing.creator.id}`} className={cn("touch-area flex items-center gap-2 transition-opacity hover:opacity-80", className)}>
       <Avatar className="size-6">
         <AvatarFallback className="text-[11px]">{initialsOf(listing.creator.displayName)}</AvatarFallback>
       </Avatar>

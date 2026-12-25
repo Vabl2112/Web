@@ -106,7 +106,7 @@ export function Header() {
       </a>
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-4 lg:gap-6">
-          <Link href="/" className="flex items-center gap-1">
+          <Link href="/" className="touch-area flex items-center gap-1">
             <span className="text-2xl font-bold text-amber-500">EGG</span>
           </Link>
           <CityMenu />
@@ -125,7 +125,7 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="flex shrink-0 items-center gap-1 pl-1 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1 pl-1 max-sm:gap-0 sm:gap-3">
           <Button asChild variant="ghost" size="icon">
             <CityLink href={SEARCH_PATH} aria-label="Поиск">
               <Search className="size-5" />

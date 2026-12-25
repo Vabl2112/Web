@@ -7,6 +7,7 @@ import { ChevronDown, ImageOff, X } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { ReviewBadge } from "@/components/cabinet/badges"
+import { CategoriesPending } from "@/components/cabinet/categories-pending"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
 import { CityField } from "@/components/cabinet/city-field"
 import { FeatureFields, featuresOfType, offeredOptions } from "@/components/cabinet/feature-fields"
@@ -186,7 +187,7 @@ function ListingForm({ listing, onCreated, onSaved }: ListingFormProps) {
   })
 
   // The select of the category takes its value when it appears; with no categories yet it would show the placeholder for a listing that has one.
-  if (categories.length === 0) return <p className="text-sm text-muted-foreground">Загружаем…</p>
+  if (categories.length === 0) return <CategoriesPending />
 
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-4">

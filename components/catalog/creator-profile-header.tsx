@@ -55,7 +55,7 @@ export function CreatorProfileHeader({
         </div>
         <RatingLine rating={creator.rating} />
         <p className="mt-1 text-muted-foreground max-sm:text-sm">
-          <CityLink href={categoryHref} className="underline-offset-4 hover:underline">
+          <CityLink href={categoryHref} className="touch-area inline-block underline-offset-4 hover:underline">
             {creator.category.name}
           </CityLink>
           {creator.city ? <span className="sm:hidden"> · {creator.city.name}</span> : null}
@@ -95,7 +95,7 @@ export function CreatorProfileHeader({
                 <li key={tag} className="max-sm:shrink-0">
                   <CityLink
                     href={catalogHref("/creators", { q: tag })}
-                    className="inline-flex rounded-full border border-border px-3 py-1 text-sm transition-colors max-sm:whitespace-nowrap sm:wrap-anywhere hover:border-foreground hover:bg-muted"
+                    className="inline-flex rounded-full border border-border px-3 py-1 text-sm pointer-coarse:py-2 transition-colors max-sm:whitespace-nowrap sm:wrap-anywhere hover:border-foreground hover:bg-muted"
                   >
                     {tag}
                   </CityLink>

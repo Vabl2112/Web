@@ -24,7 +24,7 @@ function RailHeader({ title, href, more }: { title: string; href: string; more: 
   return (
     <div className="flex items-center justify-between gap-2">
       <h2 className="text-sm font-semibold">{title}</h2>
-      <CityLink href={href} className="text-xs font-medium text-amber-700 hover:underline dark:text-amber-400">
+      <CityLink href={href} className="touch-area text-xs font-medium text-amber-700 hover:underline dark:text-amber-400">
         {more}
       </CityLink>
     </div>

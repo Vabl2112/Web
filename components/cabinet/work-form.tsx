@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { type UseFormReturn, useForm, useWatch } from "react-hook-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
+import { CategoriesPending } from "@/components/cabinet/categories-pending"
 import { SelectField } from "@/components/cabinet/fields"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -78,7 +79,7 @@ function EditWorkForm({ item, onDone }: { item: MyPortfolioItem; onDone(): void 
   })
 
   // The selects start with what the work has, so they wait until the list of categories is there to hold it.
-  if (categories.length === 0) return <p className="text-sm text-muted-foreground">Загружаем…</p>
+  if (categories.length === 0) return <CategoriesPending />
   return (
     <form onSubmit={save} noValidate className="flex flex-col gap-4">
       {failure ? <FormAlert message={failure} /> : null}
