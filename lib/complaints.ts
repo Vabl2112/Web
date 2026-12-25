@@ -50,6 +50,7 @@ export function parseComplaintState(value: string | undefined): ComplaintState {
 export function complaintProblem(reason: ComplaintReason | null, text: string): string | null {
   if (reason === null) return "Выберите причину."
   if (reason === "OTHER" && !text.trim()) return "Опишите, что не так."
+  if (text.length > MAX_COMPLAINT_TEXT) return `Подробности длиннее ${MAX_COMPLAINT_TEXT} символов.`
   return null
 }
 

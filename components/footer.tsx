@@ -28,15 +28,16 @@ const COLUMNS = [
 
 /**
  * The footer of the first front page: the brand with a line about EGG and the columns of links. The first one also had an address, a
- * phone, social links and a subscription form that were only drawn; only the pages that exist are here.
+ * phone, social links and a subscription form that were only drawn; only the pages that exist are here. On a phone the columns stand two
+ * in a row and nothing is said twice: it used to be almost as high as the screen (ADR 0061).
  */
 export function Footer({ signedIn = false }: { signedIn?: boolean }) {
   const columns = signedIn ? COLUMNS.filter((column) => column.title !== "Аккаунт") : COLUMNS
   return (
     <footer className="border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
-      <div className="mx-auto max-w-7xl px-4 pt-12 pb-10">
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="lg:col-span-2">
+      <div className="mx-auto max-w-7xl px-4 pt-6 pb-6 sm:pt-12 sm:pb-10">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:gap-8 lg:grid-cols-5">
+          <div className="max-sm:hidden lg:col-span-2">
             <Link href="/" className="inline-block">
               <span className="text-3xl font-bold text-amber-500">EGG</span>
             </Link>
@@ -46,8 +47,8 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
           </div>
           {columns.map((column) => (
             <nav key={column.title} aria-label={column.title}>
-              <h2 className="mb-4 font-semibold">{column.title}</h2>
-              <ul className="space-y-1">
+              <h2 className="mb-1 font-semibold sm:mb-4">{column.title}</h2>
+              <ul className="sm:space-y-1">
                 {column.links.map((link) => (
                   <li key={link.href}>
                     <Link href={link.href} className="inline-block py-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
@@ -59,14 +60,14 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
             </nav>
           ))}
         </div>
-        <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-border pt-8 sm:flex-row">
+        <div className="mt-5 flex items-center justify-between gap-4 border-t border-border pt-4 sm:mt-12 sm:pt-8">
           <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} EGG</p>
           <div className="flex flex-wrap justify-center gap-x-6 gap-y-3">
             <BetaFeedbackLine className="cursor-pointer text-sm text-muted-foreground hover:text-foreground min-[1600px]:hidden" />
-            <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground max-sm:hidden">
               Условия использования
             </Link>
-            <Link href="/privacy" className="text-sm text-muted-foreground hover:text-foreground">
+            <Link href="/privacy" className="text-sm text-muted-foreground hover:text-foreground max-sm:hidden">
               Конфиденциальность
             </Link>
           </div>

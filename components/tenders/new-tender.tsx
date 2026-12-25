@@ -11,7 +11,9 @@ import { SelectField, TextAreaField } from "@/components/cabinet/fields"
 import { UploadButton } from "@/components/cabinet/upload-button"
 import { ChosenPhotos, type PhotoPicker, usePhotoPicker } from "@/components/photo-picker"
 import { TendersGate } from "@/components/tenders/tenders-gate"
+import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
+import { useDraft } from "@/hooks/use-draft"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session"
@@ -33,6 +35,7 @@ import { refreshTenders } from "@/lib/tenders-hooks"
 import { useUnsavedWarning } from "@/lib/unsaved"
 
 const EMPTY: TenderForm = { title: "", text: "", categoryId: "", budget: "", wantedBy: "" }
+const BLANK = { form: EMPTY, city: null as City | null }
 
 /** The examples of what is wanted. */
 function Photos({ picker }: { picker: PhotoPicker }) {
@@ -52,14 +55,16 @@ function Photos({ picker }: { picker: PhotoPicker }) {
 function NewTenderForm() {
   const router = useRouter()
   const categories = useCategories()
-  const [form, setForm] = useState(EMPTY)
-  const [city, setCity] = useState<City | null>(null)
+  const [{ form, city }, setDraft, draft] = useDraft("tender", BLANK)
+  const setForm = (next: (current: TenderForm) => TenderForm) => setDraft((current) => ({ ...current, form: next(current.form) }))
+  const setCity = (next: City | null) => setDraft((current) => ({ ...current, city: next }))
   const picker = usePhotoPicker(MAX_TENDER_PHOTOS)
   const [errors, setErrors] = useState<FormErrors<TenderForm>>({})
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [published, setPublished] = useState(false)
-  useUnsavedWarning(!published && (picker.photos.length > 0 || city !== null || Object.values(form).some((value) => value !== "")))
+  // What is typed is kept as a draft; the photos are not, so leaving with them asks first.
+  useUnsavedWarning(!published && picker.photos.length > 0)
 
   const change = (key: keyof TenderForm) => (event: { target: { value: string } }) => {
     setForm((current) => ({ ...current, [key]: event.target.value }))
@@ -83,6 +88,7 @@ function NewTenderForm() {
     try {
       const tender = await unwrap(api.POST("/v1/tenders", { body: checked.input }))
       setPublished(true)
+      draft.clear()
       await refreshTenders()
       router.push(`${TENDERS_PATH}/${tender.id}`)
     } catch (error) {
@@ -94,12 +100,13 @@ function NewTenderForm() {
   return (
     <form onSubmit={(event) => void publish(event)} noValidate className="flex max-w-xl flex-col gap-5">
       {failure ? <FormAlert message={failure} /> : null}
+      <DraftNotice shown={draft.restored} onDrop={draft.clear} />
       <TextField label="Что вам нужно" hint="Одной строкой, например «Шесть тарелок на свадьбу»." maxLength={MAX_TENDER_TITLE} value={form.title} onChange={change("title")} error={errors.title} />
       <TextAreaField
         label="Подробности"
         hint="Размер, материал, количество, что важно. Телефон и адрес не пишите: заявку видят все мастера. Их можно сообщить выбранному мастеру в переписке."
         rows={6}
-        maxLength={MAX_TENDER_TEXT}
+        limit={MAX_TENDER_TEXT}
         value={form.text}
         onChange={change("text")}
         error={errors.text}

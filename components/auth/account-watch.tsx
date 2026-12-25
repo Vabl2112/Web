@@ -4,6 +4,7 @@ import { useEffect } from "react"
 import { mutate } from "swr"
 import { SESSION_KEY, forgetEverything, hasShownPerson, isAnotherPerson, useSession } from "@/lib/auth/session"
 import { onSessionNews } from "@/lib/auth/tabs"
+import { forgetDrafts } from "@/lib/drafts"
 
 /**
  * The tabs of a browser share one session. When somebody signs out in one of them, or another person signs in, a tab with the pages of the
@@ -30,6 +31,7 @@ export function AccountWatch() {
 
 /** First the pages lose what they show, then they load: a page that asks before it is left could otherwise stay as it was. */
 async function startAnew() {
+  forgetDrafts()
   await forgetEverything()
   window.location.reload()
 }

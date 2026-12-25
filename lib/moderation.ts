@@ -108,6 +108,32 @@ export function postsForReview(posts: AdminCreatorView["posts"]): AdminCreatorVi
   return [...posts.filter((post) => post.changedSinceReview), ...posts.filter((post) => !post.changedSinceReview)]
 }
 
+type Content = Pick<AdminCreatorView, "portfolioItems" | "posts" | "listings">
+
+/** Whether something of the listing waits for a decision: the listing itself or one of its photos. */
+const listingWaits = (listing: AdminCreatorView["listings"][number]) =>
+  listing.reviewStatus === "PENDING" || listing.photos.some((photo) => photo.reviewStatus === "PENDING")
+
+/**
+ * The content of a showcase in two parts: what waits for a decision and what was decided before (ADR 0061). In a showcase of a hundred
+ * works the one new photo was on the seventh screen, while the button that approves everything was on the first.
+ */
+export function splitForReview(view: Content): { waiting: Content; decided: Content } {
+  const pending = (item: { reviewStatus: string }) => item.reviewStatus === "PENDING"
+  return {
+    waiting: {
+      portfolioItems: view.portfolioItems.filter(pending),
+      posts: view.posts.filter(pending),
+      listings: view.listings.filter(listingWaits),
+    },
+    decided: {
+      portfolioItems: view.portfolioItems.filter((item) => !pending(item)),
+      posts: view.posts.filter((post) => !pending(post)),
+      listings: view.listings.filter((listing) => !listingWaits(listing)),
+    },
+  }
+}
+
 /**
  * What the moderator decides about the showcase as a whole (ADR 0042): the showcase itself while it waits for its review, then everything
  * new of a published one, then its edited text. Nothing when none of it waits.

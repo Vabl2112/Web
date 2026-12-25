@@ -39,6 +39,7 @@ import {
   queueHref,
   queueOf,
   reviewHref,
+  splitForReview,
 } from "@/lib/moderation"
 import { ACCOUNT_STATUS_LABELS } from "@/lib/people"
 import { cn } from "@/lib/utils"
@@ -106,11 +107,192 @@ function CalculatorSection({ calculator, published }: { calculator: Calculator; 
   )
 }
 
-function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: ControlsProps }) {
-  const { profile, listings, portfolioItems, posts, calculator } = view
+interface PartProps {
+  controls: ControlsProps
+  onOpen(items: ViewerItem[], index: number): void
+}
+
+/** The avatar the visitors see and the new one that waits. */
+function AvatarSection({ profile, controls }: { profile: AdminCreatorView["profile"]; controls: ControlsProps }) {
   const { busy, approveContent, rejectContent } = controls
-  const [shown, setShown] = useState<{ items: ViewerItem[]; index: number } | null>(null)
+  if (!profile.avatar && !profile.pendingAvatar) return null
+  return (
+    <section aria-label="Аватар" className="flex flex-wrap gap-6">
+      {profile.avatar ? (
+        <figure className="flex flex-col items-center gap-2 text-sm">
+          <EggImage image={profile.avatar.image} alt="" sizes="96px" className="size-24 rounded-full object-cover" />
+          <figcaption className="flex flex-col items-center gap-2">
+            <span>{profile.avatar.reviewStatus === "APPROVED" ? "Опубликованный аватар" : "Аватар"}</span>
+            <ReviewBadge status={profile.avatar.reviewStatus} />
+            {profile.pendingAvatar === undefined ? (
+              <Decision
+                status={profile.avatar.reviewStatus}
+                busy={busy}
+                onApprove={() => approveContent({ kind: "AVATAR" })}
+                onReject={() => rejectContent({ kind: "AVATAR" })}
+              />
+            ) : null}
+          </figcaption>
+        </figure>
+      ) : null}
+      {profile.pendingAvatar ? (
+        <figure className="flex flex-col items-center gap-2 text-sm">
+          <EggImage image={profile.pendingAvatar.image} alt="" sizes="96px" className="size-24 rounded-full object-cover" />
+          <figcaption className="flex flex-col items-center gap-2">
+            <span>Новый аватар</span>
+            <ReviewBadge status={profile.pendingAvatar.reviewStatus} />
+            <Decision
+              status={profile.pendingAvatar.reviewStatus}
+              busy={busy}
+              onApprove={() => approveContent({ kind: "AVATAR" })}
+              onReject={() => rejectContent({ kind: "AVATAR" })}
+            />
+          </figcaption>
+        </figure>
+      ) : null}
+    </section>
+  )
+}
+
+function WorksSection({ portfolioItems, controls, onOpen }: { portfolioItems: AdminCreatorView["portfolioItems"] } & PartProps) {
+  const { busy, approveContent, rejectContent } = controls
   const works = portfolioItems.map((item): ViewerItem => ({ id: item.id, image: item.image, title: item.title ?? item.category.name }))
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xl font-semibold">Работы: {portfolioItems.length}</h2>
+      <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        {portfolioItems.map((item, index) => (
+          <li key={item.id} className="flex flex-col gap-2 rounded-xl border border-border p-3">
+            <OpenPhoto item={works[index]} sizes="(min-width: 768px) 25vw, 50vw" onOpen={() => onOpen(works, index)} />
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <ReviewBadge status={item.reviewStatus} />
+              <span className="truncate">{item.title ?? item.category.name}</span>
+            </div>
+            <Decision
+              status={item.reviewStatus}
+              busy={busy}
+              onTile
+              onApprove={() => approveContent({ kind: "PORTFOLIO_ITEM", id: item.id })}
+              onReject={() => rejectContent({ kind: "PORTFOLIO_ITEM", id: item.id })}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+interface PostsSectionProps {
+  posts: AdminCreatorView["posts"]
+  /** All the listings of the showcase, for the names of those a post is about. */
+  listings: AdminCreatorView["listings"]
+  controls: ControlsProps
+}
+
+function PostsSection({ posts, listings, controls }: PostsSectionProps) {
+  const { busy, approveContent, rejectContent } = controls
+  return (
+    <section className="flex flex-col gap-3" aria-label="Посты">
+      <h2 className="text-xl font-semibold">Посты: {posts.length}</h2>
+      <ul className="flex flex-col gap-3">
+        {postsForReview(posts).map((post) => (
+          <li key={post.id} className="flex flex-col gap-3 rounded-xl border border-border p-4">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <ReviewBadge status={post.reviewStatus} />
+              {post.changedSinceReview ? <Badge variant="outline">Изменён после проверки</Badge> : null}
+              {post.listingIds.length > 0 ? (
+                <span className="text-muted-foreground">
+                  Позиции: {post.listingIds.map((id) => listings.find((listing) => listing.id === id)?.title ?? "удалена").join(", ")}
+                </span>
+              ) : null}
+            </div>
+            {post.text ? <p className="text-sm leading-relaxed whitespace-pre-line">{post.text}</p> : null}
+            {post.photos.length > 0 ? (
+              <PhotoTiles photos={post.photos} label="Фото поста" className="grid-cols-[repeat(auto-fill,7rem)]" sizes="112px" tileStyle={{ aspectRatio: "4 / 5" }} />
+            ) : null}
+            <Decision
+              status={post.reviewStatus}
+              busy={busy}
+              onApprove={() => approveContent({ kind: "POST", id: post.id })}
+              onReject={() => rejectContent({ kind: "POST", id: post.id })}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function ListingsSection({ listings, controls, onOpen }: { listings: AdminCreatorView["listings"] } & PartProps) {
+  const { busy, approveContent, rejectContent } = controls
+  return (
+    <section className="flex flex-col gap-3">
+      <h2 className="text-xl font-semibold">Позиции: {listings.length}</h2>
+      <ul className="flex flex-col gap-3">
+        {listings.map((listing) => (
+          <li key={listing.id} className="flex flex-col gap-3 rounded-xl border border-border p-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="min-w-0 font-semibold wrap-anywhere">{listing.title}</h3>
+              <Badge variant="outline">{LISTING_TYPE_LABELS[listing.type]}</Badge>
+              <ReviewBadge status={listing.reviewStatus} />
+              <span className="ml-auto font-medium">{formatListingPrice(listing)}</span>
+            </div>
+            {listing.description ? <p className="text-sm leading-relaxed whitespace-pre-line">{listing.description}</p> : null}
+            <Decision
+              status={listing.reviewStatus}
+              busy={busy}
+              onApprove={() => approveContent({ kind: "LISTING", id: listing.id })}
+              onReject={() => rejectContent({ kind: "LISTING", id: listing.id })}
+            />
+            {listing.photos.length > 0 ? (
+              <ul className="flex flex-wrap gap-3">
+                {listing.photos.map((photo, index) => (
+                  <li key={photo.id} className="flex w-32 flex-col gap-2">
+                    <OpenPhoto item={photosOf(listing)[index]} sizes="128px" onOpen={() => onOpen(photosOf(listing), index)} />
+                    <ReviewBadge status={photo.reviewStatus} />
+                    <Decision
+                      status={photo.reviewStatus}
+                      busy={busy}
+                      onTile
+                      onApprove={() => approveContent({ kind: "LISTING_PHOTO", id: photo.id })}
+                      onReject={() => rejectContent({ kind: "LISTING_PHOTO", id: photo.id })}
+                    />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+type ContentParts = Pick<AdminCreatorView, "portfolioItems" | "posts" | "listings">
+
+/** The works, the posts and the listings of one part of the content; a kind that has none is left out. */
+function ContentSections({ content, view, controls, onOpen }: { content: ContentParts; view: AdminCreatorView } & PartProps) {
+  return (
+    <>
+      {content.portfolioItems.length > 0 ? <WorksSection portfolioItems={content.portfolioItems} controls={controls} onOpen={onOpen} /> : null}
+      {content.posts.length > 0 ? <PostsSection posts={content.posts} listings={view.listings} controls={controls} /> : null}
+      {content.listings.length > 0 ? <ListingsSection listings={content.listings} controls={controls} onOpen={onOpen} /> : null}
+    </>
+  )
+}
+
+/**
+ * The showcase to be judged. A new one is shown as a whole, as its visitors will see it. In a published one with something new only that is
+ * to be judged, so it comes first and the rest of the showcase after it (ADR 0061).
+ */
+function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: ControlsProps }) {
+  const { profile, calculator } = view
+  const [shown, setShown] = useState<{ items: ViewerItem[]; index: number } | null>(null)
+  const open = (items: ViewerItem[], index: number) => setShown({ items, index })
+  const newFirst = mainDecisionOf(view) === "content"
+  const { waiting, decided } = splitForReview(view)
+  const header = <CreatorProfileHeader creator={previewOf(profile, view.portfolioItems.filter((work) => work.reviewStatus === "APPROVED").length)} />
+  const price = calculator ? <CalculatorSection calculator={calculator} published={profile.status === "PUBLISHED"} /> : null
   return (
     <>
       <ImageViewer
@@ -119,134 +301,26 @@ function ReviewBody({ view, controls }: { view: AdminCreatorView; controls: Cont
         onIndexChange={(index) => setShown((current) => (current && index !== null ? { ...current, index } : null))}
         noun="Фото"
       />
-      <CreatorProfileHeader creator={previewOf(profile, view.portfolioItems.filter((work) => work.reviewStatus === "APPROVED").length)} />
-      {profile.avatar || profile.pendingAvatar ? (
-        <section className="flex flex-wrap gap-6">
-          {profile.avatar ? (
-            <figure className="flex flex-col items-center gap-2 text-sm">
-              <EggImage image={profile.avatar.image} alt="" sizes="96px" className="size-24 rounded-full object-cover" />
-              <figcaption className="flex flex-col items-center gap-2">
-                <span>{profile.avatar.reviewStatus === "APPROVED" ? "Опубликованный аватар" : "Аватар"}</span>
-                <ReviewBadge status={profile.avatar.reviewStatus} />
-                {profile.pendingAvatar === undefined ? (
-                  <Decision
-                    status={profile.avatar.reviewStatus}
-                    busy={busy}
-                    onApprove={() => approveContent({ kind: "AVATAR" })}
-                    onReject={() => rejectContent({ kind: "AVATAR" })}
-                  />
-                ) : null}
-              </figcaption>
-            </figure>
-          ) : null}
-          {profile.pendingAvatar ? (
-            <figure className="flex flex-col items-center gap-2 text-sm">
-              <EggImage image={profile.pendingAvatar.image} alt="" sizes="96px" className="size-24 rounded-full object-cover" />
-              <figcaption className="flex flex-col items-center gap-2">
-                <span>Новый аватар</span>
-                <ReviewBadge status={profile.pendingAvatar.reviewStatus} />
-                <Decision
-                  status={profile.pendingAvatar.reviewStatus}
-                  busy={busy}
-                  onApprove={() => approveContent({ kind: "AVATAR" })}
-                  onReject={() => rejectContent({ kind: "AVATAR" })}
-                />
-              </figcaption>
-            </figure>
-          ) : null}
-        </section>
-      ) : null}
-      {calculator ? <CalculatorSection calculator={calculator} published={profile.status === "PUBLISHED"} /> : null}
-      <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Работы: {portfolioItems.length}</h2>
-        <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {portfolioItems.map((item, index) => (
-            <li key={item.id} className="flex flex-col gap-2 rounded-xl border border-border p-3">
-              <OpenPhoto item={works[index]} sizes="(min-width: 768px) 25vw, 50vw" onOpen={() => setShown({ items: works, index })} />
-              <div className="flex flex-wrap items-center gap-2 text-sm">
-                <ReviewBadge status={item.reviewStatus} />
-                <span className="truncate">{item.title ?? item.category.name}</span>
-              </div>
-              <Decision
-                status={item.reviewStatus}
-                busy={busy}
-                onTile
-                onApprove={() => approveContent({ kind: "PORTFOLIO_ITEM", id: item.id })}
-                onReject={() => rejectContent({ kind: "PORTFOLIO_ITEM", id: item.id })}
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
-      {posts.length > 0 ? (
-        <section className="flex flex-col gap-3" aria-label="Посты">
-          <h2 className="text-xl font-semibold">Посты: {posts.length}</h2>
-          <ul className="flex flex-col gap-3">
-            {postsForReview(posts).map((post) => (
-              <li key={post.id} className="flex flex-col gap-3 rounded-xl border border-border p-4">
-                <div className="flex flex-wrap items-center gap-2 text-sm">
-                  <ReviewBadge status={post.reviewStatus} />
-                  {post.changedSinceReview ? <Badge variant="outline">Изменён после проверки</Badge> : null}
-                  {post.listingIds.length > 0 ? (
-                    <span className="text-muted-foreground">
-                      Позиции: {post.listingIds.map((id) => listings.find((listing) => listing.id === id)?.title ?? "удалена").join(", ")}
-                    </span>
-                  ) : null}
-                </div>
-                {post.text ? <p className="text-sm leading-relaxed whitespace-pre-line">{post.text}</p> : null}
-                {post.photos.length > 0 ? (
-                  <PhotoTiles photos={post.photos} label="Фото поста" className="grid-cols-[repeat(auto-fill,7rem)]" sizes="112px" tileStyle={{ aspectRatio: "4 / 5" }} />
-                ) : null}
-                <Decision
-                  status={post.reviewStatus}
-                  busy={busy}
-                  onApprove={() => approveContent({ kind: "POST", id: post.id })}
-                  onReject={() => rejectContent({ kind: "POST", id: post.id })}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-      <section className="flex flex-col gap-3">
-        <h2 className="text-xl font-semibold">Позиции: {listings.length}</h2>
-        <ul className="flex flex-col gap-3">
-          {listings.map((listing) => (
-            <li key={listing.id} className="flex flex-col gap-3 rounded-xl border border-border p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="min-w-0 font-semibold wrap-anywhere">{listing.title}</h3>
-                <Badge variant="outline">{LISTING_TYPE_LABELS[listing.type]}</Badge>
-                <ReviewBadge status={listing.reviewStatus} />
-                <span className="ml-auto font-medium">{formatListingPrice(listing)}</span>
-              </div>
-              {listing.description ? <p className="text-sm leading-relaxed whitespace-pre-line">{listing.description}</p> : null}
-              <Decision
-                status={listing.reviewStatus}
-                busy={busy}
-                onApprove={() => approveContent({ kind: "LISTING", id: listing.id })}
-                onReject={() => rejectContent({ kind: "LISTING", id: listing.id })}
-              />
-              {listing.photos.length > 0 ? (
-                <ul className="flex flex-wrap gap-3">
-                  {listing.photos.map((photo, index) => (
-                    <li key={photo.id} className="flex w-32 flex-col gap-2">
-                      <OpenPhoto item={photosOf(listing)[index]} sizes="128px" onOpen={() => setShown({ items: photosOf(listing), index })} />
-                      <ReviewBadge status={photo.reviewStatus} />
-                      <Decision
-                        status={photo.reviewStatus}
-                        busy={busy}
-                        onTile
-                        onApprove={() => approveContent({ kind: "LISTING_PHOTO", id: photo.id })}
-                        onReject={() => rejectContent({ kind: "LISTING_PHOTO", id: photo.id })}
-                      />
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </section>
+      {newFirst ? (
+        <>
+          <section aria-label="Ждёт решения" className="flex flex-col gap-8 rounded-xl border border-amber-500/60 p-4">
+            <h2 className="text-2xl font-semibold">Ждёт решения</h2>
+            {profile.pendingAvatar ? <AvatarSection profile={profile} controls={controls} /> : null}
+            <ContentSections content={waiting} view={view} controls={controls} onOpen={open} />
+          </section>
+          <h2 className="text-2xl font-semibold">Остальная витрина</h2>
+          {header}
+          {price}
+          <ContentSections content={decided} view={view} controls={controls} onOpen={open} />
+        </>
+      ) : (
+        <>
+          {header}
+          <AvatarSection profile={profile} controls={controls} />
+          {price}
+          <ContentSections content={view} view={view} controls={controls} onOpen={open} />
+        </>
+      )}
     </>
   )
 }

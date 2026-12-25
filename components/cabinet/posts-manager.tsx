@@ -6,8 +6,11 @@ import { ReviewBadge } from "@/components/cabinet/badges"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
 import { TextAreaField } from "@/components/cabinet/fields"
 import { EggImage } from "@/components/egg-image"
+import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { useDraft } from "@/hooks/use-draft"
+import { useUnsavedWarning } from "@/lib/unsaved"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
@@ -57,14 +60,17 @@ function ListingChoice({ listings, chosen, onChange }: { listings: MyListing[]; 
   )
 }
 
+const BLANK_POST = { text: "", chosen: [] as string[] }
+
 /** A new post: photos (their order is the order of the carousel), a text and the listings; it waits for approval after sending. */
 function NewPost({ listings }: { listings: MyListing[] }) {
   const input = useRef<HTMLInputElement>(null)
   // The photos uploaded already: a send that failed after the uploads does not upload them again.
   const uploaded = useRef(new Map<File, string>())
   const [files, setFiles] = useState<File[]>([])
-  const [text, setText] = useState("")
-  const [chosen, setChosen] = useState<string[]>([])
+  const [{ text, chosen }, setPost, draft] = useDraft("post:new", BLANK_POST)
+  // The files are the browser's and cannot be kept with the draft: leaving with them asks first.
+  useUnsavedWarning(files.length > 0)
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -91,8 +97,7 @@ function NewPost({ listings }: { listings: MyListing[] }) {
       await refreshCabinet()
       uploaded.current.clear()
       setFiles([])
-      setText("")
-      setChosen([])
+      draft.clear()
     } catch (error) {
       setFailure(postErrorText(error))
     }
@@ -136,8 +141,16 @@ function NewPost({ listings }: { listings: MyListing[] }) {
       <p className="text-sm text-muted-foreground">
         От 1 до {MAX_POST_PHOTOS} фото. После публикации фото не меняются: чтобы заменить их, удалите пост и напишите новый.
       </p>
-      <TextAreaField label="Текст" hint={`Необязательно, до ${MAX_POST_TEXT} символов.`} rows={4} value={text} onChange={(event) => setText(event.target.value)} />
-      <ListingChoice listings={listings} chosen={chosen} onChange={setChosen} />
+      <DraftNotice shown={draft.restored} onDrop={draft.clear} />
+      <TextAreaField
+        label="Текст"
+        hint={`Необязательно, до ${MAX_POST_TEXT} символов.`}
+        rows={4}
+        limit={MAX_POST_TEXT}
+        value={text}
+        onChange={(event) => setPost((post) => ({ ...post, text: event.target.value }))}
+      />
+      <ListingChoice listings={listings} chosen={chosen} onChange={(next) => setPost((post) => ({ ...post, chosen: next }))} />
       <Button type="button" className="w-fit" disabled={busy || files.length === 0} onClick={() => void send()}>
         {busy ? "Публикуем…" : "Опубликовать"}
       </Button>
@@ -145,11 +158,9 @@ function NewPost({ listings }: { listings: MyListing[] }) {
   )
 }
 
-/** "Изменить" on a post: the text and the listings; the photos stay. */
-function EditPost({ post, listings, disabled }: { post: MyPost; listings: MyListing[]; disabled: boolean }) {
-  const [open, setOpen] = useState(false)
-  const [text, setText] = useState(post.text ?? "")
-  const [chosen, setChosen] = useState<string[]>(post.listingIds)
+/** The form of "Изменить": the text and the listings; the photos stay. */
+function EditPostForm({ post, listings, onDone }: { post: MyPost; listings: MyListing[]; onDone(): void }) {
+  const [{ text, chosen }, setPost, draft] = useDraft(`post:${post.id}`, { text: post.text ?? "", chosen: post.listingIds })
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -160,24 +171,47 @@ function EditPost({ post, listings, disabled }: { post: MyPost; listings: MyList
     setFailure(null)
     try {
       await unwrap(api.PUT("/v1/me/posts/{id}", { params: { path: { id: post.id } }, body: postInputOf(text, chosen) }))
+      draft.clear()
       await refreshCabinet()
-      setOpen(false)
+      onDone()
     } catch (error) {
       setFailure(postErrorText(error))
     }
     setBusy(false)
   }
 
-  const openDialog = () => {
-    setText(post.text ?? "")
-    setChosen(post.listingIds)
-    setFailure(null)
-    setOpen(true)
-  }
-
   return (
     <>
-      <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={openDialog}>
+      <div className="flex flex-col gap-4">
+        {failure ? <FormAlert message={failure} /> : null}
+        <DraftNotice shown={draft.restored} onDrop={draft.clear} />
+        <TextAreaField
+          label="Текст"
+          rows={5}
+          limit={MAX_POST_TEXT}
+          value={text}
+          onChange={(event) => setPost((current) => ({ ...current, text: event.target.value }))}
+        />
+        <ListingChoice listings={listings} chosen={chosen} onChange={(next) => setPost((current) => ({ ...current, chosen: next }))} />
+      </div>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onDone}>
+          Отмена
+        </Button>
+        <Button type="button" disabled={busy} onClick={() => void save()}>
+          {busy ? "Сохраняем…" : "Сохранить"}
+        </Button>
+      </DialogFooter>
+    </>
+  )
+}
+
+/** "Изменить" on a post. */
+function EditPost({ post, listings, disabled }: { post: MyPost; listings: MyListing[]; disabled: boolean }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => setOpen(true)}>
         Изменить
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
@@ -186,19 +220,7 @@ function EditPost({ post, listings, disabled }: { post: MyPost; listings: MyList
             <DialogTitle>Изменить пост</DialogTitle>
             <DialogDescription>Фото не меняются. Если пост уже опубликован, правки видны сразу, а администратор проверит их позже.</DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-4">
-            {failure ? <FormAlert message={failure} /> : null}
-            <TextAreaField label="Текст" rows={5} value={text} onChange={(event) => setText(event.target.value)} />
-            <ListingChoice listings={listings} chosen={chosen} onChange={setChosen} />
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              Отмена
-            </Button>
-            <Button type="button" disabled={busy} onClick={() => void save()}>
-              {busy ? "Сохраняем…" : "Сохранить"}
-            </Button>
-          </DialogFooter>
+          {open ? <EditPostForm post={post} listings={listings} onDone={() => setOpen(false)} /> : null}
         </DialogContent>
       </Dialog>
     </>

@@ -1,12 +1,13 @@
 "use client"
 
-import { useId, useState } from "react"
+import { useState } from "react"
 import { FormAlert } from "@/components/auth/form-alert"
+import { TextField } from "@/components/auth/text-field"
+import { TextAreaField } from "@/components/cabinet/fields"
+import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { useDraft } from "@/hooks/use-draft"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
@@ -18,12 +19,14 @@ import {
   type StepForm,
   actionLabel,
   dateOrNothing,
+  orderDateProblem,
   reasonBody,
   reasonProblem,
   requiredPrice,
   stepFormOf,
 } from "@/lib/orders"
 import { refreshOrders } from "@/lib/orders-hooks"
+import { todayText } from "@/lib/tenders"
 
 type StepBody = { priceMinor?: number; dueDate?: string } | { reason?: string } | undefined
 
@@ -44,42 +47,55 @@ function callStep(id: string, action: OrderAction, body: StepBody): Promise<Orde
   }
 }
 
-const TITLES: Record<Exclude<StepForm, "none">, string> = {
-  price: "Принять заказ",
-  reason: "Отклонить заказ",
-  "required-reason": "Отменить заказ",
+type AskingForm = Exclude<StepForm, "none">
+
+/** What the dialog of a step is called and what it says. */
+function wordsOf(action: OrderAction, form: AskingForm): { title: string; description: string } {
+  if (action === "MARK_READY") return { title: "Работа готова?", description: "Покупатель узнает об этом и сможет подтвердить получение. Вернуть заказ в работу будет нельзя." }
+  if (action === "COMPLETE") return { title: "Всё получили?", description: "Заказ завершится, и изменить это будет нельзя. Если что-то не так, сначала напишите мастеру." }
+  if (form === "price") return { title: "Принять заказ", description: "Назовите цену и, если хотите, срок. Покупатель увидит их в заказе." }
+  if (form === "reason") return { title: "Отклонить заказ", description: "Можно коротко объяснить почему — покупатель или мастер это увидит." }
+  return { title: "Отменить заказ", description: "Заказ уже в работе, поэтому причина обязательна. Другая сторона её увидит." }
 }
 
-const DESCRIPTIONS: Record<Exclude<StepForm, "none">, string> = {
-  price: "Назовите цену и, если хотите, срок. Покупатель увидит их в заказе.",
-  reason: "Можно коротко объяснить почему — покупатель или мастер это увидит.",
-  "required-reason": "Заказ уже в работе, поэтому причина обязательна. Другая сторона её увидит.",
-}
+const BLANK = { price: "", dueDate: "", reason: "" }
+type StepFields = typeof BLANK
 
-function StepDialog({ order, action, form, onClose }: { order: Order; action: OrderAction; form: Exclude<StepForm, "none">; onClose(): void }) {
-  const [price, setPrice] = useState("")
-  const [dueDate, setDueDate] = useState("")
-  const [reason, setReason] = useState("")
+function StepDialog({ order, action, form, onClose }: { order: Order; action: OrderAction; form: AskingForm; onClose(): void }) {
+  const [fields, setFields, draft] = useDraft(`step:${order.id}:${action}`, BLANK)
+  const [errors, setErrors] = useState<Partial<StepFields>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  const ids = { price: useId(), due: useId(), reason: useId() }
+
+  const change = (key: keyof StepFields) => (event: { target: { value: string } }) => {
+    setFields((current) => ({ ...current, [key]: event.target.value }))
+    setErrors((current) => ({ ...current, [key]: undefined }))
+  }
+
+  /** The body of the step, or nothing when a field needs a look; the field says why. */
+  const bodyOf = (): { body: StepBody } | null => {
+    if (form === "confirm") return { body: undefined }
+    if (form !== "price") {
+      const reason = reasonProblem(fields.reason, form === "required-reason")
+      setErrors(reason ? { reason } : {})
+      return reason ? null : { body: reasonBody(fields.reason) }
+    }
+    const price = requiredPrice(fields.price)
+    const late = orderDateProblem(fields.dueDate)
+    setErrors({ ...("problem" in price ? { price: price.problem } : {}), ...(late ? { dueDate: late } : {}) })
+    if ("problem" in price || late) return null
+    const due = dateOrNothing(fields.dueDate)
+    return { body: { priceMinor: price.minor, ...(due ? { dueDate: due } : {}) } }
+  }
 
   const submit = async () => {
-    let body: StepBody
-    if (form === "price") {
-      const parsed = requiredPrice(price)
-      if ("problem" in parsed) return setFailure(parsed.problem)
-      const due = dateOrNothing(dueDate)
-      body = { priceMinor: parsed.minor, ...(due ? { dueDate: due } : {}) }
-    } else {
-      const problem = reasonProblem(reason, form === "required-reason")
-      if (problem) return setFailure(problem)
-      body = reasonBody(reason)
-    }
+    const ready = bodyOf()
+    if (ready === null) return
     setBusy(true)
     setFailure(null)
     try {
-      await callStep(order.id, action, body)
+      await callStep(order.id, action, ready.body)
+      draft.clear()
       await Promise.all([refreshOrders(), refreshInbox()])
       onClose()
     } catch (error) {
@@ -93,26 +109,38 @@ function StepDialog({ order, action, form, onClose }: { order: Order; action: Or
 
   return (
     <form
-      className="flex flex-col gap-3"
+      noValidate
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         void submit()
       }}
     >
       {failure ? <FormAlert message={failure} /> : null}
+      <DraftNotice shown={draft.restored} onDrop={draft.clear} />
       {form === "price" ? (
         <>
-          <Label htmlFor={ids.price}>Цена, ₽</Label>
-          <Input id={ids.price} inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} />
-          <Label htmlFor={ids.due}>Срок (необязательно)</Label>
-          <Input id={ids.due} type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} />
+          <TextField label="Цена, ₽" inputMode="decimal" value={fields.price} onChange={change("price")} error={errors.price} />
+          <TextField
+            label="Срок (необязательно)"
+            type="date"
+            min={todayText()}
+            value={fields.dueDate}
+            onChange={change("dueDate")}
+            error={errors.dueDate}
+          />
         </>
-      ) : (
-        <>
-          <Label htmlFor={ids.reason}>{form === "required-reason" ? "Причина" : "Причина (необязательно)"}</Label>
-          <Textarea id={ids.reason} rows={3} maxLength={MAX_ORDER_REASON} value={reason} onChange={(event) => setReason(event.target.value)} />
-        </>
-      )}
+      ) : null}
+      {form === "reason" || form === "required-reason" ? (
+        <TextAreaField
+          label={form === "required-reason" ? "Причина" : "Причина (необязательно)"}
+          rows={3}
+          limit={MAX_ORDER_REASON}
+          value={fields.reason}
+          onChange={change("reason")}
+          error={errors.reason}
+        />
+      ) : null}
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>
           Назад
@@ -125,7 +153,10 @@ function StepDialog({ order, action, form, onClose }: { order: Order; action: Or
   )
 }
 
-/** The buttons of the steps that are the caller's now (`Order.actions`); a step that needs a price or a reason asks in a dialog. */
+/**
+ * The buttons of the steps that are the caller's now (`Order.actions`). A step that needs a price or a reason asks in a dialog, and so do
+ * «Готово» and «Получил», which cannot be taken back (ADR 0061).
+ */
 export function OrderSteps({ order, size = "sm" }: { order: Order; size?: "sm" | "default" }) {
   const [asking, setAsking] = useState<OrderAction | null>(null)
   const [busy, setBusy] = useState(false)
@@ -171,8 +202,8 @@ export function OrderSteps({ order, size = "sm" }: { order: Order; size?: "sm" |
           {asking && form !== "none" ? (
             <>
               <DialogHeader>
-                <DialogTitle>{TITLES[form]}</DialogTitle>
-                <DialogDescription>{DESCRIPTIONS[form]}</DialogDescription>
+                <DialogTitle>{wordsOf(asking, form).title}</DialogTitle>
+                <DialogDescription>{wordsOf(asking, form).description}</DialogDescription>
               </DialogHeader>
               <StepDialog order={order} action={asking} form={form} onClose={() => setAsking(null)} />
             </>

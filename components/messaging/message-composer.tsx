@@ -7,12 +7,15 @@ import { UploadButton } from "@/components/cabinet/upload-button"
 import { ChosenPhotos, usePhotoDrop, usePhotoPicker } from "@/components/photo-picker"
 import { LimitedTextarea } from "@/components/limited-textarea"
 import { Button } from "@/components/ui/button"
+import { useDraft } from "@/hooks/use-draft"
 import { errorTextOf } from "@/lib/api/errors"
 import { pastedImages } from "@/lib/media"
 import { MAX_MESSAGE_LENGTH, MAX_MESSAGE_PHOTOS, type MessageContent, messageContent, messageProblem } from "@/lib/messaging"
 import { cn } from "@/lib/utils"
 
 interface MessageComposerProps {
+  /** Whom the message is for: what is typed and not sent is kept for this place (ADR 0061). */
+  place: string
   /** Sends the message; throws when the send failed. */
   onSend(content: MessageContent): Promise<void>
   placeholder?: string
@@ -28,8 +31,8 @@ interface MessageComposerProps {
  * presses send and kept until the send succeeds: a retry after a failure carries the same id, so a message that did arrive is never
  * doubled; a changed message is a new one with a new id.
  */
-export function MessageComposer({ onSend, placeholder = "Напишите сообщение", submitLabel = "Отправить", initialText = "", inline = false }: MessageComposerProps) {
-  const [text, setText] = useState(initialText)
+export function MessageComposer({ place, onSend, placeholder = "Напишите сообщение", submitLabel = "Отправить", initialText = "", inline = false }: MessageComposerProps) {
+  const [text, setText, draft] = useDraft(place, initialText)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const picker = usePhotoPicker(MAX_MESSAGE_PHOTOS)
@@ -45,7 +48,7 @@ export function MessageComposer({ onSend, placeholder = "Напишите соо
     setFailure(null)
     try {
       await onSend(messageContent(text, photoIds, pendingId.current))
-      setText("")
+      draft.clear()
       picker.clear()
       pendingId.current = null
     } catch (error) {

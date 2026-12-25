@@ -1,25 +1,27 @@
 "use client"
 
-import { type ComponentProps, type ReactNode, useId, useState } from "react"
+import { type ComponentProps, type ReactNode, useState } from "react"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { ConfirmAddress } from "@/components/auth/confirm-address"
 import { FormAlert } from "@/components/auth/form-alert"
+import { TextField } from "@/components/auth/text-field"
+import { TextAreaField } from "@/components/cabinet/fields"
+import { DraftNotice } from "@/components/draft-notice"
 import { useChat } from "@/components/messaging/chat-provider"
 import { OrderHints } from "@/components/orders/order-hints"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { useDraft } from "@/hooks/use-draft"
 import { unwrap } from "@/lib/api/answers"
 import { api, withReturnTo } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
 import { useFeatures } from "@/lib/features"
 import { refreshInbox } from "@/lib/messaging-hooks"
-import { MAX_ORDER_TEXT, type Order, dateOrNothing, orderTextProblem, requiredPrice } from "@/lib/orders"
+import { MAX_ORDER_TEXT, type Order, dateOrNothing, orderDateProblem, orderTextProblem, requiredPrice } from "@/lib/orders"
 import { refreshOrders } from "@/lib/orders-hooks"
+import { todayText } from "@/lib/tenders"
 import { cn } from "@/lib/utils"
 
 /** The query that brings a guest back to the open form after the login; its value is the showcase, as a page may list many. */
@@ -33,31 +35,43 @@ function orderErrorText(error: unknown): string {
 
 type Target = { kind: "request"; creatorId: string; listingId?: string } | { kind: "offer"; conversationId: string }
 
+const BLANK = { text: "", price: "", date: "" }
+type OrderFields = typeof BLANK
+
+const placeOf = (target: Target) =>
+  target.kind === "offer" ? `offer:${target.conversationId}` : `order:${target.creatorId}:${target.listingId ?? ""}`
+
 /** The form of a new order: the buyer's wishes and a wished date, or the master's terms with the price and the date. */
 function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): void }) {
-  const [text, setText] = useState("")
-  const [price, setPrice] = useState("")
-  const [date, setDate] = useState("")
+  const [form, setForm, draft] = useDraft(placeOf(target), BLANK)
+  const [errors, setErrors] = useState<Partial<OrderFields>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  const ids = { text: useId(), price: useId(), date: useId() }
   const offer = target.kind === "offer"
 
+  const change = (key: keyof OrderFields) => (event: { target: { value: string } }) => {
+    setForm((current) => ({ ...current, [key]: event.target.value }))
+    setErrors((current) => ({ ...current, [key]: undefined }))
+  }
+
   const send = async () => {
-    const problem = orderTextProblem(text)
-    if (problem) return setFailure(problem)
+    const { text, date } = form
+    const price = offer ? requiredPrice(form.price) : null
+    const wrong = {
+      text: orderTextProblem(text) ?? undefined,
+      price: price && "problem" in price ? price.problem : undefined,
+      date: orderDateProblem(date) ?? undefined,
+    }
+    setErrors(wrong)
+    if (wrong.text || wrong.price || wrong.date) return
     const day = dateOrNothing(date)
     setBusy(true)
     setFailure(null)
     try {
       let order: Order
       if (target.kind === "offer") {
-        const parsed = requiredPrice(price)
-        if ("problem" in parsed) {
-          setBusy(false)
-          return setFailure(parsed.problem)
-        }
-        const body = { conversationId: target.conversationId, text: text.trim(), priceMinor: parsed.minor, ...(day ? { dueDate: day } : {}) }
+        const priceMinor = price && "minor" in price ? price.minor : 0
+        const body = { conversationId: target.conversationId, text: text.trim(), priceMinor, ...(day ? { dueDate: day } : {}) }
         order = await unwrap(api.POST("/v1/orders/offers", { body }))
       } else {
         const body = {
@@ -68,6 +82,7 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
         }
         order = await unwrap(api.POST("/v1/orders", { body }))
       }
+      draft.clear()
       await Promise.all([refreshOrders(), refreshInbox()])
       onDone(order)
     } catch (error) {
@@ -79,23 +94,32 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
 
   return (
     <form
-      className="flex flex-col gap-3"
+      noValidate
+      className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault()
         void send()
       }}
     >
       {failure ? <FormAlert message={failure} /> : null}
-      <Label htmlFor={ids.text}>{offer ? "Условия" : "Что нужно сделать"}</Label>
-      <Textarea id={ids.text} rows={4} maxLength={MAX_ORDER_TEXT} value={text} onChange={(event) => setText(event.target.value)} />
-      {offer ? (
-        <>
-          <Label htmlFor={ids.price}>Цена, ₽</Label>
-          <Input id={ids.price} inputMode="decimal" value={price} onChange={(event) => setPrice(event.target.value)} />
-        </>
-      ) : null}
-      <Label htmlFor={ids.date}>{offer ? "Срок (необязательно)" : "Желаемая дата (необязательно)"}</Label>
-      <Input id={ids.date} type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+      <DraftNotice shown={draft.restored} onDrop={draft.clear} />
+      <TextAreaField
+        label={offer ? "Условия" : "Что нужно сделать"}
+        rows={4}
+        limit={MAX_ORDER_TEXT}
+        value={form.text}
+        onChange={change("text")}
+        error={errors.text}
+      />
+      {offer ? <TextField label="Цена, ₽" inputMode="decimal" value={form.price} onChange={change("price")} error={errors.price} /> : null}
+      <TextField
+        label={offer ? "Срок (необязательно)" : "Желаемая дата (необязательно)"}
+        type="date"
+        min={todayText()}
+        value={form.date}
+        onChange={change("date")}
+        error={errors.date}
+      />
       <OrderHints />
       <div className="flex justify-end">
         <Button type="submit" disabled={busy}>

@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm } from "react-hook-form"
+import { useForm, useWatch } from "react-hook-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
@@ -10,7 +10,9 @@ import { CityField } from "@/components/cabinet/city-field"
 import { SelectField, TextAreaField } from "@/components/cabinet/fields"
 import { UploadButton } from "@/components/cabinet/upload-button"
 import { EggImage } from "@/components/egg-image"
+import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
+import { useKeeping, useKeptDraft } from "@/hooks/use-draft"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
@@ -68,13 +70,27 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
   const [note, setNote] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
-  const [city, setCity] = useState<City | null>(profile.city ?? null)
+  // What is stored: a form that says the same has nothing to keep. A new avatar changes the profile, but not this text.
+  const [stored, setStored] = useState(() => ({ values: profileValuesOf(profile), city: profile.city ?? null }))
+  const draft = useKeptDraft("profile", stored)
+  const [city, setCity] = useState<City | null>(draft.initial.city)
   const {
     register,
     handleSubmit,
+    control,
+    reset,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<ProfileValues>({ resolver: zodResolver(profileSchema), defaultValues: profileValuesOf(profile) })
+  } = useForm<ProfileValues>({ resolver: zodResolver(profileSchema), defaultValues: draft.initial.values })
+  const typed = useWatch({ control }) as ProfileValues
+  const current = useMemo(() => ({ values: typed, city }), [typed, city])
+  useKeeping(draft.key, current, stored)
+
+  const startAnew = () => {
+    draft.drop()
+    reset(stored.values)
+    setCity(stored.city)
+  }
 
   const store = async (body: ReturnType<typeof profileRequest> & { avatarMediaId?: string }) => {
     const saved = await unwrap(api.PUT("/v1/me/creator-profile", { body }))
@@ -92,6 +108,8 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
     setFailure(null)
     try {
       await store(profileRequest(values, city?.id))
+      draft.drop()
+      setStored({ values, city })
       setNote("Сохранено.")
     } catch (error) {
       fail(error)
@@ -126,6 +144,7 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
       <form onSubmit={save} noValidate className="flex flex-col gap-4">
         {failure ? <FormAlert message={failure} /> : null}
         {note ? <FormAlert tone="info" message={note} /> : null}
+        <DraftNotice shown={draft.restored} onDrop={startAnew} />
         <TextField
           label="Название витрины"
           hint={

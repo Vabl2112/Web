@@ -195,7 +195,7 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
           {conversation?.counterpart.deleted ? (
             <FormAlert tone="info" message="Собеседник удалил аккаунт. Писать ему больше нельзя, история переписки остаётся." />
           ) : (
-            <MessageComposer onSend={send} inline />
+            <MessageComposer place={`chat:${conversationId}`} onSend={send} inline />
           )}
         </div>
       ) : null}

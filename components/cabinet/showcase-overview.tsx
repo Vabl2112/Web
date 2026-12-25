@@ -2,11 +2,12 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Check, ImagePlus, PackagePlus, SquarePen } from "lucide-react"
+import { Check, ChevronRight, ImagePlus, PackagePlus, SquarePen } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { ShowcaseStatusBadge, ReviewBadge } from "@/components/cabinet/badges"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
 import { EggImage } from "@/components/egg-image"
+import { useChat } from "@/components/messaging/chat-provider"
 import { Tile } from "@/components/number-blocks"
 import { Button } from "@/components/ui/button"
 import { unwrap } from "@/lib/api/answers"
@@ -48,21 +49,65 @@ function QuickActions() {
   )
 }
 
+const WAITING =
+  "flex min-h-14 items-center gap-3 rounded-xl border border-foreground/20 bg-card px-4 py-3 text-left transition-colors hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+
 /**
- * What happened with a published showcase: the views and the presses of «Написать» of four weeks with the weeks before, the subscribers,
- * the conversations not read yet and the orders that wait for an answer. A number the API did not give is left out, not shown as zero.
+ * What waits for the master, first on the page (ADR 0061): the orders without an answer and the conversations not read, each a press away
+ * from its place. People are told of nothing when nothing waits, but the block stays, so that the page does not jump.
  */
-function Summary() {
+function WaitingForMe() {
   const { messaging, orders } = useFeatures()
   const { account } = useSession()
+  const chat = useChat()
+  const { data: inbox } = useInboxSummary(messaging && account !== null)
+  const { data: counters } = useOrderCounters(orders && account !== null)
+  if (!messaging && !orders) return null
+  const known = (!messaging || inbox !== undefined) && (!orders || counters !== undefined)
+  const unread = inbox?.unreadConversations ?? 0
+  const waiting = counters?.waitingForMe ?? 0
+  const row = (title: string, count: number) => (
+    <>
+      <span className="text-2xl font-semibold tabular-nums">{count}</span>
+      <span className="min-w-0 flex-1 text-sm font-medium">{title}</span>
+      <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+    </>
+  )
+  return (
+    <section aria-labelledby="cabinet-waiting" className="flex flex-col gap-3">
+      <h3 id="cabinet-waiting" className="font-semibold">
+        Ждут вас
+      </h3>
+      <div className="grid min-h-14 gap-3 sm:grid-cols-2">
+        {waiting > 0 ? (
+          <Link href="/cabinet/orders" className={WAITING}>
+            {row("Заказы ждут ответа", waiting)}
+          </Link>
+        ) : null}
+        {unread > 0 ? (
+          <button type="button" className={WAITING} onClick={() => chat.open()}>
+            {row("Непрочитанные диалоги", unread)}
+          </button>
+        ) : null}
+        {known && waiting === 0 && unread === 0 ? (
+          <p className="flex items-center text-sm text-muted-foreground sm:col-span-2">Сейчас всё отвечено: новых заказов и сообщений нет.</p>
+        ) : null}
+      </div>
+    </section>
+  )
+}
+
+/**
+ * What happened with a published showcase: the views and the presses of «Написать» of four weeks with the weeks before, and the
+ * subscribers.
+ */
+function Summary() {
   // The key is the one of the statistics page for the same period, so the two share what was read.
   const { data: statistics } = useGet(
     `my-statistics-${SUMMARY_WEEKS}`,
     () => api.GET("/v1/me/statistics", { params: { query: { weeks: SUMMARY_WEEKS } } }),
     QUIET,
   )
-  const { data: inbox } = useInboxSummary(messaging && account !== null)
-  const { data: counters } = useOrderCounters(orders && account !== null)
   const totals = statistics ? totalsOf(statistics.weeks) : undefined
   return (
     <section aria-labelledby="cabinet-summary" className="flex flex-col gap-3">
@@ -74,7 +119,7 @@ function Summary() {
           Вся статистика
         </Link>
       </div>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+      <div className="grid min-h-28 grid-cols-2 gap-3 md:grid-cols-3">
         {statistics && totals ? (
           <>
             <Tile title="Просмотры" value={String(totals.views)} note={comparisonOf(totals.views, statistics.previous.views)} />
@@ -82,8 +127,6 @@ function Summary() {
             <Tile title="Подписчики" value={String(statistics.subscribers)} />
           </>
         ) : null}
-        {inbox ? <Tile title="Непрочитанные диалоги" value={String(inbox.unreadConversations)} /> : null}
-        {counters ? <Tile title="Заказы ждут ответа" value={String(counters.waitingForMe)} /> : null}
       </div>
     </section>
   )
@@ -215,8 +258,9 @@ function Overview({ profile }: { profile: MyCreatorProfile }) {
       ) : null}
       {profile.status === "PUBLISHED" ? (
         <>
-          <Summary />
+          <WaitingForMe />
           <QuickActions />
+          <Summary />
         </>
       ) : null}
       {profile.pendingAvatar ? (
@@ -236,7 +280,7 @@ function Overview({ profile }: { profile: MyCreatorProfile }) {
 
 /**
  * The first page of the cabinet: the state of the showcase and why it was refused; for a draft or a refused showcase the steps to its review
- * (ADR 0041); for a published one the summary of four weeks and the things a master does most often.
+ * (ADR 0041); for a published one what waits for an answer, the things a master does most often and the summary of four weeks.
  */
 export function ShowcaseOverview() {
   return <CreatorGate>{(profile) => <Overview profile={profile} />}</CreatorGate>

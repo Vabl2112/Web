@@ -1,6 +1,6 @@
 "use client"
 
-import { type FormEvent, useEffect, useRef, useState } from "react"
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react"
 import { LayoutTemplate, Plus, Undo2 } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
@@ -9,7 +9,9 @@ import { TemplatePicker } from "@/components/cabinet/calculator-templates"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
 import { SelectField } from "@/components/cabinet/fields"
 import { CalculatorView } from "@/components/catalog/calculator-card"
+import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
+import { useKeeping, useKeptDraft } from "@/hooks/use-draft"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf, fieldErrorsOf } from "@/lib/api/errors"
@@ -287,7 +289,11 @@ function EditorBody({ stored, category }: { stored: Calculator | undefined; cate
   const { change } = useMyCalculator()
   const categories = useCategories()
   const [published, setPublished] = useState(stored)
-  const [draft, setDraft] = useState<Draft | null>(stored ? { calculator: stored, exampleSums: null } : null)
+  const asStored = useMemo<Draft | null>(() => (published ? { calculator: published, exampleSums: null } : null), [published])
+  // The draft outlives the page (ADR 0061): the end of the session or a reload does not take an hour of work away.
+  const kept = useKeptDraft<Draft | null>("calculator", asStored)
+  const [draft, setDraft] = useState(kept.initial)
+  useKeeping(kept.key, draft, asStored)
   /** What the last template took the place of, to put it back. */
   const [before, setBefore] = useState<Draft | null>(null)
   const [picking, setPicking] = useState(false)
@@ -320,8 +326,13 @@ function EditorBody({ stored, category }: { stored: Calculator | undefined; cate
     setDraft({ calculator, exampleSums: null })
     setBefore(null)
     setNote(null)
+    kept.drop()
     await change(calculator, { revalidate: false })
     await refreshCabinet()
+  }
+  const startAnew = () => {
+    kept.drop()
+    replace(asStored, null, published ? "Вернули калькулятор, который сохранён." : "Начнём сначала: выберите шаблон.")
   }
   const removed = async () => {
     setPublished(undefined)
@@ -340,6 +351,7 @@ function EditorBody({ stored, category }: { stored: Calculator | undefined; cate
           </p>
         </div>
         {note ? <FormAlert tone="info" message={note} /> : null}
+        <DraftNotice shown={kept.restored} onDrop={startAnew} />
         {draft && !picking ? (
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={() => showTemplates(true)}>

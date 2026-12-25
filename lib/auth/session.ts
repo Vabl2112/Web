@@ -9,6 +9,7 @@ import { unwrap, useRead } from "@/lib/api/hooks"
 import type { components } from "@/lib/api/schema"
 import { forgetReturnTo } from "@/lib/auth/return-to"
 import { tellOtherTabs } from "@/lib/auth/tabs"
+import { forgetDrafts } from "@/lib/drafts"
 
 export type Account = components["schemas"]["Account"]
 
@@ -58,6 +59,7 @@ export function hasShownPerson(): boolean {
 async function leaveTo(path: string) {
   tellOtherTabs("signed-out")
   forgetReturnTo()
+  forgetDrafts()
   await forgetEverything()
   window.location.assign(path)
 }

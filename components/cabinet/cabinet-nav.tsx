@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useRef } from "react"
+import { useId, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { ChevronDown } from "lucide-react"
 import { useChat } from "@/components/messaging/chat-provider"
 import { badgeText } from "@/components/messaging/messages-link"
 import type { SectionNavItem } from "@/components/section-nav"
@@ -57,23 +58,22 @@ export function cabinetGroupsOf(known: boolean, isCreator: boolean, orders = fal
   return [talk, account, { items: [BECOME_MASTER] }]
 }
 
-/**
- * One item: on a narrow screen a tab of the row with an underline, as every row of sections of the site; on a wide one a line of the side
- * menu with the current one filled.
- */
+/** One item of the menu, with the current one filled. A narrow screen has two in a row, each as high as a finger. */
 function itemClass(active: boolean): string {
   return cn(
-    "flex shrink-0 items-center gap-2 border-b-2 px-4 py-2 text-left text-sm font-medium whitespace-nowrap transition-colors",
-    "lg:w-full lg:rounded-md lg:border-b-0 lg:px-3",
-    active
-      ? "border-foreground text-foreground lg:bg-muted"
-      : "border-transparent text-foreground hover:text-foreground/70 lg:text-muted-foreground lg:hover:bg-muted/60 lg:hover:text-foreground",
+    "flex min-h-11 w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium transition-colors lg:min-h-0",
+    active ? "bg-muted text-foreground" : "text-foreground hover:bg-muted/60 lg:text-muted-foreground lg:hover:text-foreground",
   )
 }
 
+/** Every section there may be, for the name of the current one before the account is read. */
+const ALL_ITEMS = [ORDERS, TENDERS, ...SHOWCASE_ITEMS, ...PUBLISHED_ITEMS, SUBSCRIPTIONS, SETTINGS]
+const isCurrent = (item: SectionNavItem, pathname: string) => (item.exact ? pathname === item.href : pathname.startsWith(item.href))
+
 /**
- * The sections of the cabinet. A wide screen has a side menu in groups (the showcase, the account), so eleven sections no longer make one
- * long row; a narrow one keeps the row of tabs that moves sideways. One list serves both, so a section is never named twice.
+ * The sections of the cabinet in groups (the showcase, the account): a side menu on a wide screen. On a narrow one twelve sections in a row
+ * hid each other past the edge, so there the menu opens under a button with the name of the current section (ADR 0061). One list serves
+ * both, so a section is never named twice.
  */
 export function CabinetNav() {
   const chat = useChat()
@@ -86,21 +86,19 @@ export function CabinetNav() {
   const unread = data?.unreadConversations ?? 0
   const published = profile === undefined || wasPublished(profile)
   const groups = cabinetGroupsOf(account !== null, isCreator, orders, published, tenders).filter((group) => group.items.length > 0 || (group.messages && messaging))
-  const nav = useRef<HTMLElement>(null)
-  // What the row holds: the orders and the messages come with the features, after the account, and push the sections to the right.
-  const shape = groups.map((group) => group.items.map((item) => item.label).join(",") + (group.messages && messaging ? ",messages" : "")).join("|")
-  // In the row of a phone the current section may be past the edge (Статистика, Настройки): the row moves to it, not the page, and again
-  // whenever the row gets more items. The side menu of a wide screen does not scroll, so nothing moves there.
-  useEffect(() => {
-    const row = nav.current
-    const current = row?.querySelector<HTMLElement>("[aria-current=page]")
-    if (!row || !current || row.scrollWidth <= row.clientWidth) return
-    const box = row.getBoundingClientRect()
-    const item = current.getBoundingClientRect()
-    if (item.left < box.left || item.right > box.right) row.scrollLeft += item.left - box.left - (box.width - item.width) / 2
-  }, [pathname, shape])
+  const menu = useId()
+  const current = groups.flatMap((group) => group.items).find((item) => isCurrent(item, pathname)) ?? ALL_ITEMS.find((item) => isCurrent(item, pathname))
+  // The menu is open on the page it was opened on: a press on a section leads to another page and closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null)
+  const open = openOn === pathname
+  const badge =
+    unread > 0 ? (
+      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-white dark:bg-red-600">
+        {badgeText(unread)}
+      </span>
+    ) : null
   const link = (item: SectionNavItem) => {
-    const active = item.exact ? pathname === item.href : pathname.startsWith(item.href)
+    const active = isCurrent(item, pathname)
     return (
       <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
         {item.label}
@@ -108,23 +106,43 @@ export function CabinetNav() {
     )
   }
   return (
-    <div className="border-b border-border lg:sticky lg:top-24 lg:w-56 lg:shrink-0 lg:border-b-0">
-      <nav ref={nav} aria-label="Разделы кабинета" className="-mb-px flex gap-1 overflow-x-auto lg:mb-0 lg:flex-col lg:gap-5 lg:overflow-visible">
+    <div className="lg:sticky lg:top-24 lg:w-56 lg:shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={menu}
+        onClick={() => setOpenOn(open ? null : pathname)}
+        className="flex min-h-11 w-full items-center gap-2 rounded-lg border border-border bg-card px-3 text-left font-medium lg:hidden"
+      >
+        <span className="min-w-0 flex-1 truncate">
+          <span className="sr-only">Раздел: </span>
+          {current?.label ?? "Разделы"}
+        </span>
+        <ChevronDown aria-hidden className={cn("size-4 shrink-0 text-muted-foreground transition-transform", open && "rotate-180")} />
+      </button>
+      <nav
+        id={menu}
+        aria-label="Разделы кабинета"
+        className={cn("flex-col gap-3 max-lg:mt-2 max-lg:rounded-lg max-lg:border max-lg:border-border max-lg:bg-card max-lg:p-2 lg:flex lg:gap-5", open ? "flex" : "hidden")}
+      >
         {groups.map((group) => (
-          <div key={group.title ?? group.items[0]?.label ?? "messages"} className="contents lg:flex lg:flex-col lg:gap-0.5">
+          <div key={group.title ?? group.items[0]?.label ?? "messages"} className="grid grid-cols-2 gap-0.5 lg:flex lg:flex-col">
             {group.title ? (
-              <p className="hidden px-3 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase lg:block">{group.title}</p>
+              <p className="col-span-2 px-3 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{group.title}</p>
             ) : null}
             {group.items.map(link)}
             {group.messages && messaging ? (
               // The messages are a window over the page, not a section of the cabinet: this opens it.
-              <button type="button" onClick={() => chat.open()} className={itemClass(false)}>
+              <button
+                type="button"
+                onClick={() => {
+                  setOpenOn(null)
+                  chat.open()
+                }}
+                className={itemClass(false)}
+              >
                 Сообщения
-                {unread > 0 ? (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] dark:bg-red-600 font-semibold text-white">
-                    {badgeText(unread)}
-                  </span>
-                ) : null}
+                {badge}
               </button>
             ) : null}
           </div>

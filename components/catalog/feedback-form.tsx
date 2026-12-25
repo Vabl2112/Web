@@ -7,9 +7,10 @@ import { Star } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { DeleteFeedbackButton } from "@/components/catalog/feedback-list"
 import { Stars } from "@/components/catalog/rating-stars"
+import { LimitedTextarea } from "@/components/limited-textarea"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
+import { useDraft } from "@/hooks/use-draft"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
@@ -21,6 +22,7 @@ import { cn } from "@/lib/utils"
 
 const MAX_TEXT = 2000
 const STARS = [1, 2, 3, 4, 5]
+const BLANK = { rating: 0, text: "" }
 
 /** The key of what the signed-in person may do on this showcase; the tab refreshes it after any change. */
 export const mineKey = (creatorId: string) => ["feedback-mine", creatorId] as const
@@ -48,8 +50,7 @@ export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
   const { account, isLoading } = useSession()
   const features = useKnownFeatures()
   const pathname = usePathname()
-  const [rating, setRating] = useState(0)
-  const [text, setText] = useState("")
+  const [{ rating, text }, setForm, draft] = useDraft(`feedback:${creatorId}`, BLANK)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const { data: mine, mutate } = useMyFeedback(creatorId)
@@ -100,12 +101,12 @@ export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
   }
 
   const send = async () => {
+    if (text.length > MAX_TEXT) return setFailure(`Не длиннее ${MAX_TEXT} символов.`)
     setBusy(true)
     setFailure(null)
     try {
       await unwrap(api.POST("/v1/creators/{id}/feedback", { params: { path: { id: creatorId } }, body: { rating, ...(text.trim() ? { text } : {}) } }))
-      setRating(0)
-      setText("")
+      draft.clear()
       await mutate()
       onChanged()
     } catch (error) {
@@ -134,8 +135,8 @@ export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
               type="button"
               aria-label={`Оценка ${star} из 5`}
               aria-pressed={rating === star}
-              onClick={() => setRating(star)}
-              className="rounded-md p-1 transition-colors hover:bg-muted"
+              onClick={() => setForm((form) => ({ ...form, rating: star }))}
+              className="flex size-9 items-center justify-center rounded-md transition-colors hover:bg-muted pointer-coarse:size-11"
             >
               <Star className={cn("size-6", star <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground")} />
             </button>
@@ -146,7 +147,7 @@ export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
         <Label htmlFor="feedback-text" className="text-sm font-medium">
           Текст отзыва (необязательно)
         </Label>
-        <Textarea id="feedback-text" rows={4} maxLength={MAX_TEXT} value={text} onChange={(event) => setText(event.target.value)} />
+        <LimitedTextarea id="feedback-text" rows={4} limit={MAX_TEXT} value={text} onChange={(event) => setForm((form) => ({ ...form, text: event.target.value }))} />
       </div>
       <Button type="submit" className="w-fit" disabled={busy || rating === 0}>
         {busy ? "Отправляем…" : "Отправить отзыв"}

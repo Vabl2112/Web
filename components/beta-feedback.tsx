@@ -3,11 +3,11 @@
 import { MessageSquareText } from "lucide-react"
 import { type ComponentProps, useEffect, useState } from "react"
 import { FormAlert } from "@/components/auth/form-alert"
+import { LimitedTextarea } from "@/components/limited-textarea"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { expectOk } from "@/lib/api/hooks"
@@ -47,6 +47,7 @@ function FeedbackForm({ asGuest, onDone }: { asGuest: boolean; onDone(): void })
 
   const send = async () => {
     if (!text.trim()) return setFailure("Напишите, что случилось или что улучшить.")
+    if (text.length > MAX_FEEDBACK_LENGTH) return setFailure(`Не длиннее ${MAX_FEEDBACK_LENGTH} символов.`)
     setBusy(true)
     setFailure(null)
     try {
@@ -69,11 +70,11 @@ function FeedbackForm({ asGuest, onDone }: { asGuest: boolean; onDone(): void })
     >
       {failure ? <FormAlert message={failure} /> : null}
       <Label htmlFor="beta-feedback-text">Сообщение</Label>
-      <Textarea
+      <LimitedTextarea
         id="beta-feedback-text"
         value={text}
         rows={5}
-        maxLength={MAX_FEEDBACK_LENGTH}
+        limit={MAX_FEEDBACK_LENGTH}
         placeholder="Что не работает, что неудобно, чего не хватает?"
         onChange={(event) => setText(event.target.value)}
       />

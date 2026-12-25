@@ -72,6 +72,23 @@ export function useOrderList(role: OrderRole, state: OrderListState) {
   }
 }
 
+/** How many orders of the person are not finished, in both roles, in words ("20+" past one page); read when it is asked for. */
+export function useOpenOrders(enabled: boolean): string | undefined {
+  const { data } = useGet(
+    enabled ? [PREFIX, "open"] : null,
+    async () => {
+      const [bought, sold] = await Promise.all(
+        (["BUYER", "CREATOR"] as const).map((role) => api.GET("/v1/orders", { params: { query: { role, state: "ACTIVE", limit: ORDER_PAGE } } })),
+      )
+      // A person without a showcase may be refused the second list: what was bought is said all the same.
+      return bought!.data && sold!.data ? { ...bought!, data: { ...bought!.data, items: [...bought!.data.items, ...sold!.data.items], nextCursor: bought!.data.nextCursor ?? sold!.data.nextCursor } } : bought!
+    },
+    QUIET,
+  )
+  if (!data) return undefined
+  return `${data.items.length}${data.nextCursor ? "+" : ""}`
+}
+
 /** After a step every place that shows orders reads them again: the lists, the strip of the chat, the card and the bell. */
 export function refreshOrders() {
   return Promise.all([

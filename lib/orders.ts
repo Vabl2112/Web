@@ -54,14 +54,22 @@ export function actionLabel(action: OrderAction, order: Pick<Order, "state">): s
   }
 }
 
-/** What a step asks before it is sent: a price (and a date) to accept a request, a reason to refuse or to cancel. */
-export type StepForm = "none" | "price" | "reason" | "required-reason"
+/**
+ * What a step asks before it is sent: a price (and a date) to accept a request, a reason to refuse or to cancel, and only whether the
+ * person means it for the two steps that cannot be taken back.
+ */
+export type StepForm = "none" | "price" | "reason" | "required-reason" | "confirm"
 
 export function stepFormOf(action: OrderAction, order: Pick<Order, "state" | "initiator" | "myRole">): StepForm {
   if (action === "ACCEPT") return order.myRole === "CREATOR" && order.initiator === "BUYER" ? "price" : "none"
   if (action === "DECLINE") return "reason"
   if (action === "CANCEL") return order.state === "REQUESTED" ? "none" : "required-reason"
-  return "none"
+  return "confirm"
+}
+
+/** What is wrong with a date of the form: the API takes today (in UTC, as it counts) and later. */
+export function orderDateProblem(date: string, today = new Date().toISOString().slice(0, 10)): string | null {
+  return date !== "" && date < today ? "Эта дата уже прошла. Выберите сегодняшнюю или более позднюю." : null
 }
 
 /** The role of the list from the address of the page: a master lands on what was ordered from them, a buyer on what they ordered. */
