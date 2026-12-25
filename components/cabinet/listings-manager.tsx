@@ -150,20 +150,14 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
     }
   }
 
-  const toggleHidden = () =>
-    run(() =>
-      unwrap(
-        api.PUT("/v1/me/listings/{id}", {
-          params: { path: { id: listing.id } },
-          body: listingRequest(
-            { ...listingValuesOf(listing), hidden: listing.status !== "HIDDEN" },
-            listing.attributes,
-            listing.city?.id,
-            listing.features.flatMap((feature) => feature.options.map((option) => option.id)),
-          ),
-        }),
-      ),
-    )
+  // The API takes a listing as a whole. It is read again first: the list may be older than a change made in another tab, and would undo it.
+  const setHidden = (hidden: boolean) =>
+    run(async () => {
+      const path = { params: { path: { id: listing.id } } }
+      const stored = await unwrap(api.GET("/v1/me/listings/{id}", path))
+      const options = stored.features.flatMap((feature) => feature.options.map((option) => option.id))
+      await unwrap(api.PUT("/v1/me/listings/{id}", { ...path, body: listingRequest({ ...listingValuesOf(stored), hidden }, stored.attributes, stored.city?.id, options) }))
+    })
 
   const remove = () => {
     if (!window.confirm(`Удалить позицию «${listing.title}»?`)) return
@@ -211,7 +205,7 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
         <Button type="button" variant="outline" onClick={onEdit}>
           Изменить
         </Button>
-        <Button type="button" variant="outline" disabled={busy} onClick={() => void toggleHidden()}>
+        <Button type="button" variant="outline" disabled={busy} onClick={() => void setHidden(listing.status !== "HIDDEN")}>
           {listing.status === "HIDDEN" ? "Показать в каталоге" : "Скрыть"}
         </Button>
         <Button type="button" variant="ghost" disabled={busy} onClick={remove}>

@@ -72,13 +72,12 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
   const {
     register,
     handleSubmit,
-    getValues,
     setError,
     formState: { errors, isSubmitting },
   } = useForm<ProfileValues>({ resolver: zodResolver(profileSchema), defaultValues: profileValuesOf(profile) })
 
-  const saveWith = async (values: ProfileValues, avatarMediaId?: string) => {
-    const saved = await unwrap(api.PUT("/v1/me/creator-profile", { body: { ...profileRequest(values, city?.id), ...(avatarMediaId ? { avatarMediaId } : {}) } }))
+  const store = async (body: ReturnType<typeof profileRequest> & { avatarMediaId?: string }) => {
+    const saved = await unwrap(api.PUT("/v1/me/creator-profile", { body }))
     await change(saved, { revalidate: false })
     await refreshCabinet()
   }
@@ -92,7 +91,7 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
     setNote(null)
     setFailure(null)
     try {
-      await saveWith(values)
+      await store(profileRequest(values, city?.id))
       setNote("Сохранено.")
     } catch (error) {
       fail(error)
@@ -107,7 +106,10 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
     setUploading(true)
     try {
       const media = await uploadImage(file)
-      await saveWith(getValues(), media.id)
+      // The API takes the avatar only with the whole text. It goes with the text that is stored: what is typed in the form is not finished
+      // until the person saves it, and it stays there.
+      const stored = await unwrap(api.GET("/v1/me/creator-profile"))
+      await store({ ...profileRequest(profileValuesOf(stored), stored.city?.id), avatarMediaId: media.id })
       setNote("Новый аватар отправлен на проверку.")
     } catch (error) {
       fail(error)

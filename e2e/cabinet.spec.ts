@@ -95,6 +95,29 @@ test.describe("the cabinet of a creator", () => {
     await api.dispose()
   })
 
+  test("a new avatar does not take along what is typed and not saved, and hiding a listing does not undo a change made elsewhere", async ({ page }) => {
+    const creator = await prepareCreator("careful")
+    await signIn(page, creator.person, "/cabinet/profile")
+    await page.getByLabel("О себе").fill("Недописанный тек")
+    await page.locator('input[type="file"]').first().setInputFiles(solidPng("avatar", [20, 90, 160]))
+    await expect(page.getByText("Новый аватар отправлен на проверку.")).toBeVisible()
+    await expect(page.getByLabel("О себе")).toHaveValue("Недописанный тек")
+    const profile = await creator.api.ok<{ bio?: string }>(creator.api.get("/me/creator-profile"))
+    expect(profile.bio).toBe("Посуда на гончарном круге.")
+
+    await page.goto("/cabinet/listings")
+    await expect(page.getByRole("heading", { name: creator.listingTitle })).toBeVisible()
+    const { items } = await creator.api.ok<{ items: { id: string; category: { id: string } }[] }>(creator.api.get("/me/listings"))
+    const listing = items[0]!
+    const changed = { title: "Кружка с новой ценой", description: "Гончарная кружка.", categoryId: listing.category.id, priceFromMinor: 310000, deliveryAvailable: false, inStock: true }
+    await creator.api.ok(creator.api.put(`/me/listings/${listing.id}`, changed), 200)
+    await page.getByRole("button", { name: "Скрыть", exact: true }).click()
+    await expect(page.getByText("Скрыта", { exact: true })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Кружка с новой ценой" })).toBeVisible()
+    const stored = await creator.api.ok<{ status: string; priceFromMinor?: number }>(creator.api.get(`/me/listings/${listing.id}`))
+    expect(stored).toMatchObject({ status: "HIDDEN", priceFromMinor: 310000 })
+  })
+
   test("a creator changes the title of a work in a window, and the change is stored", async ({ page }) => {
     const creator = await prepareCreator("edit")
     await signIn(page, creator.person, "/cabinet/portfolio")
