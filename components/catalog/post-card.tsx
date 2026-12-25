@@ -1,7 +1,7 @@
 "use client"
 
 import { type ReactNode, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { ComplaintButton } from "@/components/complaint-button"
 import { EggImage } from "@/components/egg-image"

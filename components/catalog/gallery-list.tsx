@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/link"
 import { useState } from "react"
 import { EmptyState, MoreButton } from "@/components/catalog/more-button"
 import { MasonryGrid } from "@/components/catalog/masonry-grid"
@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/client"
 import { type Page, unwrap } from "@/lib/api/hooks"
 import { initialsOf } from "@/lib/auth/initials"
-import { type CatalogQuery, type GalleryItem, type PortfolioItem, continuedHref, galleryApiQuery } from "@/lib/catalog"
+import { type CatalogQuery, type GalleryItem, type PortfolioItem, catalogHref, continuedHref, galleryApiQuery } from "@/lib/catalog"
 import { useMore } from "@/lib/use-more"
 
 /** Who made a work of the gallery and the way to the showcase, under the work on the whole screen. */
@@ -42,7 +42,7 @@ function GalleryAuthorRow({ item }: { item: GalleryItem }) {
  * link to that showcase for a new tab (AC-04, ADR 0035).
  */
 export function GalleryList({ initial, query }: { initial: Page<GalleryItem>; query: CatalogQuery }) {
-  const { items, cursor, hasMore, loading, failure, loadMore } = useMore(initial, (cursor) =>
+  const { items, cursor, hasMore, loading, failure, loadMore } = useMore(catalogHref("/gallery", query), initial, (cursor) =>
     unwrap(api.GET("/v1/gallery", { params: { query: { ...galleryApiQuery(query), cursor } } })),
   )
   const [open, setOpen] = useState<number | null>(null)
@@ -77,7 +77,7 @@ export function GalleryList({ initial, query }: { initial: Page<GalleryItem>; qu
  * whole screen (ADR 0035).
  */
 export function PortfolioList({ initial, creatorId }: { initial: Page<PortfolioItem>; creatorId: string }) {
-  const { items, hasMore, loading, failure, loadMore } = useMore(initial, (cursor) =>
+  const { items, hasMore, loading, failure, loadMore } = useMore(`works-${creatorId}`, initial, (cursor) =>
     unwrap(api.GET("/v1/creators/{id}/portfolio-items", { params: { path: { id: creatorId }, query: { cursor } } })),
   )
   const [open, setOpen] = useState<number | null>(null)

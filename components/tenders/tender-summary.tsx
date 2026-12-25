@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "@/components/link"
 import { EggImage } from "@/components/egg-image"
 import { Badge } from "@/components/ui/badge"
 import { formatAverage } from "@/lib/format"

@@ -1,7 +1,7 @@
 "use client"
 
 import { type ComponentProps, type ReactNode, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { ConfirmAddress } from "@/components/auth/confirm-address"
 import { FormAlert } from "@/components/auth/form-alert"

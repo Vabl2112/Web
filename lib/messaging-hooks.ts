@@ -1,11 +1,11 @@
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
-import { mutate } from "swr"
+import { mutate, useSWRConfig } from "swr"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf, toApiError } from "@/lib/api/errors"
-import { useGet } from "@/lib/api/hooks"
+import { type Page, useGet } from "@/lib/api/hooks"
 import {
   type Conversation,
   IDLE_LIMIT_MS,
@@ -15,6 +15,7 @@ import {
   POLL_JITTER_MS,
   cursorAfterSend,
   lastSeqOf,
+  pageStart,
   mergeMessages,
 } from "@/lib/messaging"
 import { Poller } from "@/lib/poller"
@@ -74,14 +75,40 @@ export function refreshInbox() {
   return mutate((key) => key === INBOX_KEY || key === CONVERSATIONS_KEY)
 }
 
+/**
+ * A conversation: its other side, the listing it began with, the number of its newest message. What the list of conversations has read
+ * already is shown at once, so the messages do not wait for a second answer about the same conversation (ADR 0062).
+ */
+export function useConversation(conversationId: string) {
+  const { cache } = useSWRConfig()
+  const list = cache.get(CONVERSATIONS_KEY)?.data as Page<Conversation> | undefined
+  return useGet(
+    `conversation-${conversationId}`,
+    () => api.GET("/v1/conversations/{id}", { params: { path: { id: conversationId } } }),
+    {
+      shouldRetryOnError: false,
+      revalidateOnFocus: false,
+      fallbackData: list?.items.find(({ id }) => id === conversationId),
+    },
+  )
+}
+
 export type MessagesStatus = "loading" | "ready" | "missing" | "failed"
 
 /**
  * The messages of one conversation: the first read, then the rhythm of `Poller` (5 s while the tab is visible, none while hidden, a
  * stop after 15 min without an action). Each round asks only for what is after the last `seq` we have; no news is an immediate `304`.
+ * It starts from the last page before [newest], the number of the newest message of the conversation; the earlier ones come by
+ * `loadEarlier`, a page at a time. Nothing is read until [newest] is known.
  * Use it under a `key` of the conversation id, so another conversation starts from nothing.
  */
-export function useMessages(conversationId: string) {
+export function useMessages(conversationId: string, newest: number | undefined) {
+  const [start, setStart] = useState<number>()
+  // The number the conversation had when it was opened: a later answer about it must not begin the reading again.
+  if (start === undefined && newest !== undefined) setStart(pageStart(newest))
+  /** The number before the oldest message we have, once an earlier page was read. */
+  const [reached, setReached] = useState<number>()
+  const [earlier, setEarlier] = useState<{ loading: boolean; failure: string | null }>({ loading: false, failure: null })
   const [messages, setMessages] = useState<Message[]>([])
   const [status, setStatus] = useState<MessagesStatus>("loading")
   const [paused, setPaused] = useState(false)
@@ -107,10 +134,28 @@ export function useMessages(conversationId: string) {
     if (gap) askNow.current()
   }, [])
 
+  const before = reached ?? start ?? 0
+  const loadEarlier = useCallback(async () => {
+    if (before === 0 || earlier.loading) return
+    setEarlier({ loading: true, failure: null })
+    const after = pageStart(before)
+    try {
+      const query = { after, limit: before - after }
+      const page = await unwrap(api.GET("/v1/conversations/{id}/messages", { params: { path: { id: conversationId }, query } }))
+      setMessages((current) => mergeMessages(current, page.items))
+      setReached(after)
+      // After the messages are on the page, not with them: a screen reader does not read the old ones aloud while `loading` says so.
+      setTimeout(() => setEarlier({ loading: false, failure: null }))
+    } catch (error) {
+      setEarlier({ loading: false, failure: errorTextOf(error) })
+    }
+  }, [before, conversationId, earlier.loading])
+
   useEffect(() => {
+    if (start === undefined) return
     let cancelled = false
     let missing = false
-    lastSeq.current = 0
+    lastSeq.current = start
 
     const poller: Poller = new Poller({
       poll: fetchNew,
@@ -165,7 +210,7 @@ export function useMessages(conversationId: string) {
       window.removeEventListener("pointerdown", onAction)
       window.removeEventListener("keydown", onAction)
     }
-  }, [conversationId, append])
+  }, [conversationId, append, start])
 
-  return { messages, status, paused, appendSent }
+  return { messages, status, paused, appendSent, hasEarlier: before > 0 && messages.length > 0, earlier, loadEarlier }
 }

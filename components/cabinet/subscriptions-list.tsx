@@ -29,7 +29,7 @@ function NoSubscriptions() {
 
 /** The showcases of the first page and the next ones; a showcase one has just left stays in the list, so it can be followed again. */
 function SubscriptionPages({ initial }: { initial: Page<CreatorSummary> }) {
-  const { items, hasMore, loading, failure, loadMore } = useMore(initial, readPage)
+  const { items, hasMore, loading, failure, loadMore } = useMore(SUBSCRIPTIONS_KEY, initial, readPage)
   if (items.length === 0) return <NoSubscriptions />
   return (
     <div className="flex flex-col gap-6">

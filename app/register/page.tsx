@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+import Link from "@/components/link"
 import { AuthSplitShell } from "@/components/auth/auth-split-shell"
 import { RegisterForm } from "@/components/auth/register-form"
 import { returnToOf, withReturnTo } from "@/lib/api/client"

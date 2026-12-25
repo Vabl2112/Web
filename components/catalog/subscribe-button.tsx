@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { expectOk, unwrap } from "@/lib/api/answers"
@@ -10,6 +10,8 @@ import { errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
 import { PROFILE_KEY } from "@/lib/cabinet-hooks"
+import { FEED_KEY_PREFIX } from "@/lib/feed"
+import { forgetGrownLists } from "@/lib/grown-lists"
 import { subscribersText } from "@/lib/posts"
 import { cn } from "@/lib/utils"
 
@@ -56,6 +58,8 @@ export function SubscribeButton({ creatorId, initialCount, compact = false, init
     setFailure(null)
     try {
       const path = { params: { path: { id: creatorId } } }
+      // The feed is another one now: it is read anew even on the way back to it.
+      forgetGrownLists(FEED_KEY_PREFIX)
       if (subscribed) {
         await expectOk(api.DELETE("/v1/creators/{id}/subscription", path))
         await state.mutate({ subscribed: false, subscribersCount: Math.max(0, count - 1) }, { revalidate: true })

@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/link"
 import { useRouter } from "next/navigation"
 import { CitySearch } from "@/components/catalog/city-search"
 import { type CatalogQuery, catalogHref } from "@/lib/catalog"

@@ -5,6 +5,9 @@ import { api } from "@/lib/api/client"
 import { useGet } from "@/lib/api/hooks"
 import type { components } from "@/lib/api/schema"
 
+/** An administrator switches a feature once in months: a move between pages does not ask about it again (ADR 0062). */
+const FEATURES_HOLD_MS = 5 * 60_000
+
 export type Features = components["schemas"]["Features"]
 
 /** While the answer has not come (or failed) every feature counts as off, so no page shows a part that the backend may refuse with `404`. */
@@ -23,6 +26,7 @@ export function useKnownFeatures(): Features | undefined {
   const { data } = useGet(FEATURES_KEY, () => api.GET("/v1/meta/client-versions"), {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
+    dedupingInterval: FEATURES_HOLD_MS,
   })
   return data?.features
 }

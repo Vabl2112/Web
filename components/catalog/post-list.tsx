@@ -9,7 +9,7 @@ import { useMore } from "@/lib/use-more"
 
 /** The tab "Посты" of a showcase: the approved posts, the newest first, in one column as wide as a post of the feed. */
 export function PostList({ initial, creatorId }: { initial: Page<Post>; creatorId: string }) {
-  const { items, hasMore, loading, failure, loadMore } = useMore(initial, (cursor) =>
+  const { items, hasMore, loading, failure, loadMore } = useMore(`posts-${creatorId}`, initial, (cursor) =>
     unwrap(api.GET("/v1/creators/{id}/posts", { params: { path: { id: creatorId }, query: { cursor } } })),
   )
   return (

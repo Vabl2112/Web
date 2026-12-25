@@ -1,5 +1,5 @@
 import { cache } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import type { Metadata } from "next"
 import { Clock, MapPin, Package, Truck, type LucideIcon } from "lucide-react"
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs"

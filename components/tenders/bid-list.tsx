@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { useRouter } from "next/navigation"
 import { FormAlert } from "@/components/auth/form-alert"
 import { EmptyState, MoreButton } from "@/components/catalog/more-button"

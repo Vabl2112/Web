@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { CityFilter } from "@/components/catalog/city-filter"
 import { FilterPanel } from "@/components/catalog/filter-panel"

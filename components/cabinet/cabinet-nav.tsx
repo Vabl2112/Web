@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { usePathname } from "next/navigation"
 import { ChevronDown } from "lucide-react"
 import { useChat } from "@/components/messaging/chat-provider"

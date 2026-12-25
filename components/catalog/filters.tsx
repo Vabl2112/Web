@@ -1,5 +1,5 @@
 import type { ReactNode, Ref } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { type CatalogQuery, type Category, LISTING_TYPES, LISTING_TYPE_LABELS, catalogHref, catalogPath, catalogSearch, withLinkedCategory } from "@/lib/catalog"

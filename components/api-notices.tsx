@@ -1,8 +1,9 @@
 "use client"
 
 import { useEffect, useEffectEvent, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { usePathname } from "next/navigation"
+import { BottomNotice } from "@/components/bottom-notice"
 import { Button } from "@/components/ui/button"
 import { OFFER_LOGIN_EVENT, UPGRADE_EVENT, returnToOf } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session"
@@ -46,33 +47,24 @@ export function ApiNotices() {
     // The page may still show the person whose session has just ended: it asks again who is here, and the notice shows (ADR 0061).
     if (account !== null) void refresh()
   })
-  const offerLogin = offered && account === null
-  if (!upgrade && !offerLogin) return null
-
+  if (upgrade) {
+    return (
+      <BottomNotice text="Вышла новая версия сайта. Обновите страницу, чтобы продолжить.">
+        <Button onClick={() => window.location.reload()}>Обновить страницу</Button>
+      </BottomNotice>
+    )
+  }
+  if (!offered || account !== null) return null
   return (
-    <div role="alert" className="fixed inset-x-0 bottom-0 z-[100] border-t border-border bg-background p-4 shadow-lg">
-      <div className="mx-auto flex max-w-3xl flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {upgrade ? (
-          <>
-            <p className="text-sm">Вышла новая версия сайта. Обновите страницу, чтобы продолжить.</p>
-            <Button onClick={() => window.location.reload()}>Обновить страницу</Button>
-          </>
-        ) : (
-          <>
-            <p className="text-sm">Чтобы выполнить это действие, войдите в аккаунт.</p>
-            <div className="flex gap-2">
-              <Button asChild>
-                <Link href={`/login?returnTo=${encodeURIComponent(returnToOf(window.location.pathname, window.location.search))}`}>
-                  Войти
-                </Link>
-              </Button>
-              <Button type="button" variant="ghost" onClick={dismiss}>
-                Закрыть
-              </Button>
-            </div>
-          </>
-        )}
+    <BottomNotice text="Чтобы выполнить это действие, войдите в аккаунт.">
+      <div className="flex gap-2">
+        <Button asChild>
+          <Link href={`/login?returnTo=${encodeURIComponent(returnToOf(window.location.pathname, window.location.search))}`}>Войти</Link>
+        </Button>
+        <Button type="button" variant="ghost" onClick={dismiss}>
+          Закрыть
+        </Button>
       </div>
-    </div>
+    </BottomNotice>
   )
 }

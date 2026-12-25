@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/link"
 import { returnToOf, withReturnTo } from "@/lib/api/client"
 
 /** The way to the login page and back to the page where it is drawn; only for what appears after a call, as it reads the window. */

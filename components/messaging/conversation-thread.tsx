@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useRef } from "react"
-import Link from "next/link"
+import { useEffect, useLayoutEffect, useRef } from "react"
+import Link from "@/components/link"
 import { ArrowLeft } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { ComplaintButton } from "@/components/complaint-button"
@@ -9,12 +9,12 @@ import { MessageComposer } from "@/components/messaging/message-composer"
 import { ChatOrders } from "@/components/orders/chat-orders"
 import { PhotoTiles } from "@/components/photo-tiles"
 import { Button } from "@/components/ui/button"
+import { useEndReached } from "@/hooks/use-end-reached"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
-import { useGet } from "@/lib/api/hooks"
 import { type Message, type MessageContent, counterpartName, formatMessageTime, lastIncomingSeqOf, removedPhotosText } from "@/lib/messaging"
-import { refreshInbox, useMessages } from "@/lib/messaging-hooks"
+import { refreshInbox, useConversation, useMessages } from "@/lib/messaging-hooks"
 import { cn } from "@/lib/utils"
 
 const NEAR_BOTTOM_PX = 240
@@ -44,21 +44,31 @@ function useMarkRead(conversationId: string, messages: Message[]) {
   }, [conversationId, messages])
 }
 
+/** How far the top of the view stands from the end of the thread. */
+const fromEndOf = (scroller: HTMLElement) => scroller.scrollHeight - scroller.scrollTop
+
 /**
  * Keeps the newest message in view inside the scrolling box of the window: always for the first load and for the person's own message,
- * otherwise only when they are near the end. Returns the ref for that box.
+ * otherwise only when they are near the end. Earlier messages come above the ones on the screen, and those stay where they are. Returns
+ * the ref for that box.
  */
-function useScrollToNewest(messages: Message[]) {
+function useThreadScroll(messages: Message[]) {
   const box = useRef<HTMLDivElement>(null)
-  const seen = useRef(0)
-  useEffect(() => {
-    const newest = messages[messages.length - 1]
+  const seen = useRef<{ oldest: number; newest: number } | null>(null)
+  const fromEnd = useRef(0)
+  useLayoutEffect(() => {
     const scroller = box.current
-    if (newest === undefined || scroller === null || messages.length === seen.current) return
-    const first = seen.current === 0
-    seen.current = messages.length
-    const nearEnd = scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight <= NEAR_BOTTOM_PX
-    if (first || newest.mine || nearEnd) scroller.scrollTop = scroller.scrollHeight
+    const [oldest, newest] = [messages[0], messages.at(-1)]
+    if (scroller === null || oldest === undefined || newest === undefined) return
+    const before = seen.current
+    seen.current = { oldest: oldest.seq, newest: newest.seq }
+    if (before !== null && oldest.seq < before.oldest) {
+      scroller.scrollTop = scroller.scrollHeight - fromEnd.current
+    } else if (newest.seq !== before?.newest) {
+      const nearEnd = fromEndOf(scroller) - scroller.clientHeight <= NEAR_BOTTOM_PX
+      if (before === null || newest.mine || nearEnd) scroller.scrollTop = scroller.scrollHeight
+    }
+    fromEnd.current = fromEndOf(scroller)
   }, [messages])
   // The box under the thread grows with the chosen photos and the window shrinks with the keyboard of a phone: whoever was at the end stays.
   useEffect(() => {
@@ -66,12 +76,19 @@ function useScrollToNewest(messages: Message[]) {
     if (scroller === null) return
     let height = scroller.clientHeight
     const observer = new ResizeObserver(() => {
-      const wasNearEnd = scroller.scrollHeight - scroller.scrollTop - height <= NEAR_BOTTOM_PX
+      const wasNearEnd = fromEndOf(scroller) - height <= NEAR_BOTTOM_PX
       height = scroller.clientHeight
       if (wasNearEnd) scroller.scrollTop = scroller.scrollHeight
     })
     observer.observe(scroller)
-    return () => observer.disconnect()
+    const onScroll = () => {
+      fromEnd.current = fromEndOf(scroller)
+    }
+    scroller.addEventListener("scroll", onScroll, { passive: true })
+    return () => {
+      observer.disconnect()
+      scroller.removeEventListener("scroll", onScroll)
+    }
   }, [])
 
   return box
@@ -124,14 +141,11 @@ interface ThreadProps {
 }
 
 function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: ThreadProps) {
-  const { data: conversation, error } = useGet(
-    `conversation-${conversationId}`,
-    () => api.GET("/v1/conversations/{id}", { params: { path: { id: conversationId } } }),
-    { shouldRetryOnError: false, revalidateOnFocus: false },
-  )
-  const { messages, status, paused, appendSent } = useMessages(conversationId)
+  const { data: conversation, error } = useConversation(conversationId)
+  const { messages, status, paused, appendSent, hasEarlier, earlier, loadEarlier } = useMessages(conversationId, conversation?.lastSeq)
   useMarkRead(conversationId, messages)
-  const box = useScrollToNewest(messages)
+  const box = useThreadScroll(messages)
+  const beginning = useEndReached<HTMLDivElement>(hasEarlier && !earlier.loading && earlier.failure === null, loadEarlier, "400px 0px", box)
 
   const send = async (content: MessageContent) => {
     const message = await unwrap(api.POST("/v1/conversations/{id}/messages", { params: { path: { id: conversationId } }, body: content }))
@@ -168,7 +182,15 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
         {!missing && error ? <FormAlert message={errorTextOf(error)} /> : null}
         {!missing && !error ? (
           <>
-            {conversation?.originListing ? (
+            {hasEarlier ? (
+              <div ref={beginning} className="flex flex-col items-center gap-2">
+                {earlier.failure ? <FormAlert message={earlier.failure} /> : null}
+                <Button type="button" variant="outline" size="sm" className="pointer-coarse:h-11" disabled={earlier.loading} onClick={loadEarlier}>
+                  {earlier.loading ? "Загружаем…" : "Показать раньше"}
+                </Button>
+              </div>
+            ) : null}
+            {conversation?.originListing && !hasEarlier ? (
               <p className="text-sm text-muted-foreground">
                 Разговор начат с позиции{" "}
                 <Link href={`/listings/${conversation.originListing.id}`} onClick={onNavigate} className="underline underline-offset-4">
@@ -182,7 +204,7 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
             ) : null}
             {status === "loading" ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
             {status === "ready" && messages.length === 0 ? <p className="text-sm text-muted-foreground">Сообщений пока нет.</p> : null}
-            <ul aria-live="polite" aria-label="Переписка" className="flex flex-col gap-2">
+            <ul aria-live={earlier.loading ? "off" : "polite"} aria-label="Переписка" className="flex flex-col gap-2">
               {messages.map((message) => (
                 <Bubble key={message.id} message={message} onNavigate={onNavigate} />
               ))}

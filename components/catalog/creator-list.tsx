@@ -6,7 +6,7 @@ import { WriteButton } from "@/components/messaging/write-button"
 import { api } from "@/lib/api/client"
 import type { Page } from "@/lib/api/hooks"
 import { unwrap } from "@/lib/api/hooks"
-import { type CatalogQuery, type CreatorSummary, continuedHref, creatorsApiQuery } from "@/lib/catalog"
+import { type CatalogQuery, type CreatorSummary, catalogHref, continuedHref, creatorsApiQuery } from "@/lib/catalog"
 import { useMore } from "@/lib/use-more"
 
 /**
@@ -14,7 +14,7 @@ import { useMore } from "@/lib/use-more"
  * phone and a laptop, two on a row of a tablet, where one card on a row was mostly empty space around a large avatar.
  */
 export function CreatorList({ initial, query }: { initial: Page<CreatorSummary>; query: CatalogQuery }) {
-  const { items, cursor, hasMore, loading, failure, loadMore } = useMore(initial, (cursor) =>
+  const { items, cursor, hasMore, loading, failure, loadMore } = useMore(catalogHref("/creators", query), initial, (cursor) =>
     unwrap(api.GET("/v1/creators", { params: { query: { ...creatorsApiQuery(query), cursor } } })),
   )
   return (

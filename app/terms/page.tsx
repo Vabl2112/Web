@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+import Link from "@/components/link"
 import { LegalArticle } from "@/components/legal-article"
 import { SiteFrame } from "@/components/site-frame"
 import { pageMetadata } from "@/lib/seo"

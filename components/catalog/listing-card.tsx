@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { BadgeCheck, Hammer, MapPin, Package, Sparkles, type LucideIcon } from "lucide-react"
 import { RatingCompact } from "@/components/catalog/rating-stars"
 import { EggImage } from "@/components/egg-image"
@@ -139,7 +139,7 @@ export function ListingCard(props: ListingCardProps) {
   if (view === "list") return <ListingRow {...props} />
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-card transition-all hover:border-foreground/20 hover:shadow-lg">
-      <Photo listing={listing} first={first} sizes="(min-width: 1024px) 25vw, 50vw" />
+      <Photo listing={listing} first={first} sizes="(min-width: 1280px) 300px, (min-width: 1024px) 25vw, 50vw" />
       <div className="flex flex-1 flex-col p-4">
         <Title listing={listing} className="min-h-[2.75rem]" />
         <MakerFacts listing={listing} />

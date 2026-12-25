@@ -1,7 +1,7 @@
 "use client"
 
 import { type ComponentProps, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { usePathname } from "next/navigation"
 import { Flag } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"

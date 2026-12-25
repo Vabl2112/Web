@@ -1,21 +1,22 @@
 "use client"
 
 import { type ComponentProps, type ReactNode, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { usePathname, useSearchParams } from "next/navigation"
-import { ConfirmAddress } from "@/components/auth/confirm-address"
+import { PartNotLoaded } from "@/components/bottom-notice"
 import { useChat } from "@/components/messaging/chat-provider"
-import { MessageComposer } from "@/components/messaging/message-composer"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { reportWrite } from "@/components/views/view-tracker"
 import { unwrap } from "@/lib/api/answers"
 import { api, withReturnTo } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session"
 import { useFeatures } from "@/lib/features"
+import { useLazyPart } from "@/lib/lazy-part"
 import type { MessageContent } from "@/lib/messaging"
 import { refreshInbox } from "@/lib/messaging-hooks"
 import { cn } from "@/lib/utils"
+
+const loadDialog = () => import("@/components/messaging/write-dialog").then((module) => module.WriteDialog)
 
 /**
  * The query that brings a person back to the open form after the login (AC-18). A page may have many buttons, so its value names the one
@@ -57,6 +58,9 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
   const wantsForm = searchParams.get(WRITE_PARAM) === about && prefill === undefined
   const [opened, setOpened] = useState(false)
   const [dismissed, setDismissed] = useState(false)
+  const open = opened || (wantsForm && !dismissed)
+  // A page may have a button on every card: the form comes with the first press of one.
+  const { part: WriteDialog, failed } = useLazyPart(loadDialog, open && messaging && account !== null)
 
   if (!messaging) return null
   // Who is signed in is known in a moment: the button keeps its place, so the page does not jump when it appears.
@@ -88,8 +92,6 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
     )
   }
 
-  const open = opened || (wantsForm && !dismissed)
-
   const close = () => {
     setOpened(false)
     setDismissed(true)
@@ -108,25 +110,19 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
         {icon}
         {label}
       </Button>
-      <Dialog open={open} onOpenChange={(next) => (next ? setOpened(true) : close())}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Написать мастеру</DialogTitle>
-            <DialogDescription>{listing ? `Вы спрашиваете о позиции «${listing.title}».` : "Расскажите, что вас интересует."}</DialogDescription>
-          </DialogHeader>
-          {account.emailVerified ? (
-            <MessageComposer
-              // A message that is prepared (the sums of the calculator) is a draft of its own: other sums begin another one.
-              place={`write:${creatorId}:${prefill ?? ""}`}
-              onSend={send}
-              submitLabel="Отправить"
-              initialText={prefill}
-            />
-          ) : (
-            <ConfirmAddress purpose="Чтобы написать мастеру" returnTo={back} />
-          )}
-        </DialogContent>
-      </Dialog>
+      {WriteDialog ? (
+        <WriteDialog
+          open={open}
+          onOpenChange={(next) => (next ? setOpened(true) : close())}
+          creatorId={creatorId}
+          about={listing?.title}
+          prefill={prefill}
+          emailVerified={account.emailVerified}
+          returnTo={back}
+          onSend={send}
+        />
+      ) : null}
+      {failed && open ? <PartNotLoaded what="Форма сообщения не открылась." /> : null}
     </>
   )
 }

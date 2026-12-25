@@ -1,4 +1,4 @@
-import Link from "next/link"
+import Link from "@/components/link"
 import { LayoutGrid, LayoutList } from "lucide-react"
 import { type CatalogQuery, catalogHref } from "@/lib/catalog"
 import { cn } from "@/lib/utils"

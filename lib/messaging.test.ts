@@ -8,6 +8,7 @@ import {
   formatMessageTime,
   lastIncomingSeqOf,
   lastSeqOf,
+  pageStart,
   mergeMessages,
   messageContent,
   messageProblem,
@@ -150,5 +151,15 @@ describe("messageSnippet (AC-76)", () => {
     expect(messageSnippet({ text: "", photos: [photo, photo, photo] })).toBe("Фото (3)")
     expect(messageSnippet({ text: "", removedPhotos: 1 })).toBe("Фото удалено")
     expect(removedPhotosText(2)).toBe("Фото удалены (2)")
+  })
+})
+
+describe("pageStart", () => {
+  it("opens a conversation at its last page and goes back a page at a time to the beginning", () => {
+    expect(pageStart(0)).toBe(0)
+    expect(pageStart(50)).toBe(0)
+    expect(pageStart(51)).toBe(1)
+    expect(pageStart(1200)).toBe(1150)
+    expect(pageStart(pageStart(120))).toBe(20)
   })
 })

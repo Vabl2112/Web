@@ -1,9 +1,13 @@
 "use client"
 
 import { type ReactNode, createContext, useContext, useEffect, useMemo, useState } from "react"
-import { ChatWindow } from "@/components/messaging/chat-window"
+import { PartNotLoaded } from "@/components/bottom-notice"
 import { isWideNow } from "@/hooks/use-mobile"
+import { useSession } from "@/lib/auth/session"
 import { chatEntryOf, stateWithChat } from "@/lib/chat-history"
+import { useLazyPart } from "@/lib/lazy-part"
+
+const loadWindow = () => import("@/components/messaging/chat-window").then((module) => module.ChatWindow)
 
 interface Chat {
   /** Opens the chat window on the list of conversations, or straight on one conversation. */
@@ -41,6 +45,9 @@ function pushEntry(conversationId: string | null) {
  */
 export function ChatProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<ChatState>(CLOSED)
+  // A guest has no messages, so the code of the window comes only to a person who has signed in, right after the page.
+  const { account } = useSession()
+  const { part: ChatWindow, failed } = useLazyPart(loadWindow, account !== null)
 
   useEffect(() => {
     const follow = (historyState: unknown) => {
@@ -86,7 +93,10 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   return (
     <ChatContext value={chat}>
       {children}
-      <ChatWindow isOpen={state.isOpen} conversationId={state.conversationId} onClose={chat.close} onLeave={chat.leave} onSelect={chat.select} />
+      {ChatWindow ? (
+        <ChatWindow isOpen={state.isOpen} conversationId={state.conversationId} onClose={chat.close} onLeave={chat.leave} onSelect={chat.select} />
+      ) : null}
+      {failed && state.isOpen ? <PartNotLoaded what="Сообщения не открылись." /> : null}
     </ChatContext>
   )
 }

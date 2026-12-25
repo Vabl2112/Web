@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import useSWRInfinite from "swr/infinite"
 import { NoAccess } from "@/components/admin/no-access"
 import { ReasonDialog } from "@/components/admin/reason-dialog"

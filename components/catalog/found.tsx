@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { ArrowRight } from "lucide-react"
 import { CreatorList } from "@/components/catalog/creator-list"
 import { ListingList } from "@/components/catalog/listing-list"

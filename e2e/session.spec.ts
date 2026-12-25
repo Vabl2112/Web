@@ -82,3 +82,21 @@ test("the letter of the confirmation leads back to the order the person register
   await expect(fromMail).toHaveURL(new RegExp(address))
   await expect(fromMail.getByRole("dialog", { name: "Заказать у мастера" }).getByLabel("Что нужно сделать")).toBeVisible()
 })
+
+test("a session that ended in the middle of work asks to sign in and leads back to the page", async ({ page, context }) => {
+  const creator = await prepareCreator("ended")
+  await signIn(page, creator.person, "/cabinet/profile")
+  const about = page.getByLabel("О себе")
+  await expect(about).toHaveValue("Посуда на гончарном круге.")
+  await about.fill("Посуда и плитка на гончарном круге.")
+
+  await context.clearCookies()
+  await page.getByRole("button", { name: "Сохранить" }).click()
+  await expect(page).toHaveURL(/\/login\?returnTo=%2Fcabinet%2Fprofile/)
+  await page.getByLabel("Почта").fill(creator.person.email)
+  await page.getByLabel("Пароль").fill(creator.person.password)
+  await page.getByRole("button", { name: "Войти" }).click()
+  await expect(page).toHaveURL(/\/cabinet\/profile$/)
+  await expect(page.getByLabel("О себе")).toBeVisible()
+  await creator.api.dispose()
+})

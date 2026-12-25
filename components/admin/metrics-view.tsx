@@ -1,10 +1,9 @@
 "use client"
 
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { NoAccess } from "@/components/admin/no-access"
+import { BarChart } from "@/components/bar-chart"
 import { Table, Tile } from "@/components/number-blocks"
 import { FormAlert } from "@/components/auth/form-alert"
-import { type ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
@@ -14,15 +13,15 @@ import { byMonth, formatRate, latestOf, monthLabel } from "@/lib/metrics"
 
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
 
-const INQUIRY_CONFIG = {
-  newConversations: { label: "Новые обращения", color: "var(--chart-1)" },
-  conversationsWithCreatorReply: { label: "С ответом мастера", color: "var(--chart-2)" },
-} satisfies ChartConfig
+const INQUIRY_SERIES = [
+  { key: "newConversations", label: "Новые обращения", color: "bg-chart-1" },
+  { key: "conversationsWithCreatorReply", label: "С ответом мастера", color: "bg-chart-2" },
+] as const
 
-const SHOWCASE_CONFIG = {
-  newlyPublished: { label: "Опубликовано за месяц", color: "var(--chart-1)" },
-  activeShowcases: { label: "Активных витрин", color: "var(--chart-2)" },
-} satisfies ChartConfig
+const SHOWCASE_SERIES = [
+  { key: "newlyPublished", label: "Опубликовано за месяц", color: "bg-chart-1" },
+  { key: "activeShowcases", label: "Активных витрин", color: "bg-chart-2" },
+] as const
 
 /** The numbers of the pilot for the team: the inquiries and their replies, the active and new showcases, the showcases per status. */
 export function MetricsView() {
@@ -51,17 +50,7 @@ export function MetricsView() {
 
       <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold">Обращения по месяцам</h2>
-        <ChartContainer config={INQUIRY_CONFIG} className="aspect-[2/1] w-full max-w-3xl">
-          <BarChart data={inquiryData}>
-            <CartesianGrid vertical={false} />
-            <XAxis dataKey="month" tickLine={false} axisLine={false} />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />
-            <ChartTooltip content={<ChartTooltipContent />} />
-            <ChartLegend content={<ChartLegendContent />} />
-            <Bar dataKey="newConversations" fill="var(--color-newConversations)" radius={4} />
-            <Bar dataKey="conversationsWithCreatorReply" fill="var(--color-conversationsWithCreatorReply)" radius={4} />
-          </BarChart>
-        </ChartContainer>
+        <BarChart label="Обращения по месяцам" rows={inquiryData} nameOf={(row) => row.month} series={INQUIRY_SERIES} />
         <Table
           head={["Месяц", "Новые обращения", "С ответом", "Доля ответов", "Активных витрин"]}
           rows={inquiryData.map((bucket) => [
@@ -76,17 +65,7 @@ export function MetricsView() {
 
       <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold">Витрины по месяцам</h2>
-        <ChartContainer config={SHOWCASE_CONFIG} className="aspect-[2/1] w-full max-w-3xl">
-          <BarChart data={showcaseData}>
-            <CartesianGrid vertical={false} />
-            <XAxis dataKey="month" tickLine={false} axisLine={false} />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />
-            <ChartTooltip content={<ChartTooltipContent />} />
-            <ChartLegend content={<ChartLegendContent />} />
-            <Bar dataKey="newlyPublished" fill="var(--color-newlyPublished)" radius={4} />
-            <Bar dataKey="activeShowcases" fill="var(--color-activeShowcases)" radius={4} />
-          </BarChart>
-        </ChartContainer>
+        <BarChart label="Витрины по месяцам" rows={showcaseData} nameOf={(row) => row.month} series={SHOWCASE_SERIES} />
         <Table
           head={["Месяц", "Опубликовано", "Активных витрин"]}
           rows={showcaseData.map((bucket) => [bucket.month, String(bucket.newlyPublished), String(bucket.activeShowcases)])}

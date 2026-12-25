@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState } from "react"
-import Link from "next/link"
+import Link from "@/components/link"
 import { ChevronDown, Plus } from "lucide-react"
 import { BuyerRating } from "@/components/orders/buyer-rating"
 import { ChatOrderDialog } from "@/components/orders/order-form"

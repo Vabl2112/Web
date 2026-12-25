@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/link"
 import { Calculator } from "lucide-react"
 import { ComplaintButton } from "@/components/complaint-button"
 import { WriteButton } from "@/components/messaging/write-button"

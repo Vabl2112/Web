@@ -6,6 +6,12 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    // The link of the site reads its page on the click (ADR 0062).
+    files: ["app/**/*.tsx", "components/**/*.tsx", "lib/**/*.tsx"],
+    ignores: ["components/link.tsx"],
+    rules: { "no-restricted-imports": ["error", { paths: [{ name: "next/link", message: "Use Link of @/components/link." }] }] },
+  },
+  {
     // Node scripts and configuration files run outside the browser.
     files: ["scripts/**/*.mjs", "*.config.mjs"],
     languageOptions: { globals: { process: "readonly", console: "readonly" } },

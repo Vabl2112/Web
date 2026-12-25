@@ -1,11 +1,10 @@
 "use client"
 
 import { useState } from "react"
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts"
 import { FormAlert } from "@/components/auth/form-alert"
+import { BarChart } from "@/components/bar-chart"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
 import { Table, Tile } from "@/components/number-blocks"
-import { type ChartConfig, ChartContainer, ChartLegend, ChartLegendContent, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { pluralRu } from "@/lib/format"
@@ -25,10 +24,10 @@ import { SOURCE_LABELS } from "@/lib/views"
 
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
 
-const CHART_CONFIG = {
-  views: { label: "Просмотры", color: "var(--chart-1)" },
-  writes: { label: "«Написать»", color: "var(--chart-2)" },
-} satisfies ChartConfig
+const SERIES = [
+  { key: "views", label: "Просмотры", color: "bg-chart-1" },
+  { key: "writes", label: "«Написать»", color: "bg-chart-2" },
+] as const
 
 /** The notes of a tile in one line; the empty ones are left out. */
 function notes(...parts: (string | null | false)[]): string {
@@ -78,17 +77,7 @@ function Numbers({ weeks }: { weeks: number }) {
       </section>
       <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold">По неделям</h2>
-        <ChartContainer config={CHART_CONFIG} className="aspect-[2/1] w-full max-w-3xl">
-          <BarChart data={rows}>
-            <CartesianGrid vertical={false} />
-            <XAxis dataKey="week" tickLine={false} axisLine={false} />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />
-            <ChartTooltip content={<ChartTooltipContent />} />
-            <ChartLegend content={<ChartLegendContent />} />
-            <Bar dataKey="views" fill="var(--color-views)" radius={4} />
-            <Bar dataKey="writes" fill="var(--color-writes)" radius={4} />
-          </BarChart>
-        </ChartContainer>
+        <BarChart label="Просмотры и нажатия «Написать» по неделям" rows={rows} nameOf={(row) => row.week} series={SERIES} />
         <Table
           head={["Неделя", "Просмотры", "«Написать»", "Новые диалоги", "Заказы", "Подписчики"]}
           rows={rows.map((week) => [

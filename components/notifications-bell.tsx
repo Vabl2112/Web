@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/link"
 import { Bell } from "lucide-react"
 import { useChat } from "@/components/messaging/chat-provider"
 import { Button } from "@/components/ui/button"

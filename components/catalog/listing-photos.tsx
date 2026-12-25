@@ -36,7 +36,7 @@ export function ListingPhotos({ photos, title }: { photos: ImageRef[]; title: st
               <EggImage
                 image={photo}
                 alt={at === 0 ? title : ""}
-                sizes={at === 0 ? "(min-width: 1024px) 50vw, 100vw" : "(min-width: 1024px) 25vw, 100vw"}
+                sizes={at === 0 ? "(min-width: 1152px) 544px, (min-width: 1024px) 50vw, 100vw" : "(min-width: 1152px) 266px, (min-width: 1024px) 25vw, 100vw"}
                 priority={at === 0}
                 className={cn("size-full object-cover", at === 0 && "lg:h-auto")}
               />

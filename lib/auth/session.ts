@@ -10,6 +10,7 @@ import type { components } from "@/lib/api/schema"
 import { forgetReturnTo } from "@/lib/auth/return-to"
 import { tellOtherTabs } from "@/lib/auth/tabs"
 import { forgetDrafts } from "@/lib/drafts"
+import { forgetGrownLists } from "@/lib/grown-lists"
 
 export type Account = components["schemas"]["Account"]
 
@@ -33,6 +34,7 @@ export function isPublicKey(key: unknown): boolean {
  * filter passes over: they are named one by one.
  */
 export async function forgetEverything() {
+  forgetGrownLists()
   const lists = [...SWRConfig.defaultValue.cache.keys()].filter((key) => key.startsWith("$inf$"))
   await Promise.all([
     mutateAll((key) => !isPublicKey(key), undefined, { revalidate: false }),
@@ -74,11 +76,18 @@ export async function loadSession(): Promise<Account | null> {
   }
 }
 
+/**
+ * How long the answer who is signed in holds: the parts of every page ask for it, and a move between pages would read it anew (ADR 0062).
+ * A session that has ended shows before that: any call of the API answers `401` then, and the other tabs tell this one.
+ */
+const SESSION_HOLDS_MS = 60_000
+
 /** The state of the session for the header and the pages: who is signed in (if anybody) and what they may open. */
 export function useSession() {
   const { data, error, isLoading: reading, mutate } = useRead<Account | null>(SESSION_KEY, loadSession, {
     shouldRetryOnError: false,
     revalidateOnFocus: true,
+    dedupingInterval: SESSION_HOLDS_MS,
   })
   // SWR calls the first read of the browser loading even when the server has already said that nobody is signed in.
   const isLoading = reading && data === undefined

@@ -1,6 +1,6 @@
 "use client"
 
-import Link from "next/link"
+import Link from "@/components/link"
 import { BuyerRating } from "@/components/orders/buyer-rating"
 import { OrderSteps } from "@/components/orders/order-steps"
 import { Badge } from "@/components/ui/badge"
