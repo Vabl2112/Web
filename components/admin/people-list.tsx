@@ -1,8 +1,9 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import Link from "@/components/link"
 import useSWRInfinite from "swr/infinite"
+import { DecisionHistory } from "@/components/admin/decision-history"
 import { NoAccess } from "@/components/admin/no-access"
 import { ReasonDialog } from "@/components/admin/reason-dialog"
 import { FormAlert } from "@/components/auth/form-alert"
@@ -49,6 +50,8 @@ interface PersonProps {
 function Person({ person, busy, onSuspend, onUnsuspend }: PersonProps) {
   const { showcase } = person
   const suspended = person.status === "SUSPENDED"
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const history = useId()
   return (
     <li className="flex flex-wrap items-start gap-3 p-4" aria-label={person.email}>
       <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
@@ -70,11 +73,21 @@ function Person({ person, busy, onSuspend, onUnsuspend }: PersonProps) {
           </div>
         ) : null}
       </div>
-      {person.admin ? null : (
-        <Button variant="outline" size="sm" disabled={busy} onClick={suspended ? onUnsuspend : onSuspend}>
-          {suspended ? "Снять приостановку" : "Приостановить…"}
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="ghost" size="sm" aria-expanded={historyOpen} aria-controls={historyOpen ? history : undefined} onClick={() => setHistoryOpen(!historyOpen)}>
+          {historyOpen ? "Скрыть историю" : "История решений"}
         </Button>
-      )}
+        {person.admin ? null : (
+          <Button variant="outline" size="sm" disabled={busy} onClick={suspended ? onUnsuspend : onSuspend}>
+            {suspended ? "Снять приостановку" : "Приостановить…"}
+          </Button>
+        )}
+      </div>
+      {historyOpen ? (
+        <div id={history} className="basis-full rounded-lg border border-border p-3">
+          <DecisionHistory userId={person.id} />
+        </div>
+      ) : null}
     </li>
   )
 }

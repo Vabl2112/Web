@@ -3504,6 +3504,33 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/admin/users/{id}/decisions:
+    get:
+      tags: [admin]
+      operationId: listUserDecisions
+      summary: Read what was decided about a person
+      description: |
+        The history of an account from the audit log (AC-17, ADR 0066), the newest first: its suspensions, the decisions about its showcase and the content of it, the decided complaints about the person, the requests of the board and the reviews of theirs that were removed. An unknown or deleted account is `404`.
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of decisions.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDecisionPage'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/admin/users/{id}/suspend:
     post:
       tags: [admin]
@@ -3575,7 +3602,7 @@ paths:
       operationId: getInquiryMetrics
       summary: Get the inquiry metrics of the pilot
       description: |
-        Every new conversation counts as one inquiry. `replyRate` is the share of new conversations in which the creator replied (omitted when there are none). Test accounts are excluded.
+        Every new conversation counts as one inquiry. The creator has answered it with a message or with a step on an order of it: a price, an acceptance, a refusal, an offer (ADR 0066). `replyRate` is the share of new conversations that are answered (omitted when there are none), `replyRateIn72h` the share of those answered within 72 hours among the ones whose 72 hours are over or that were answered in time. Test accounts are excluded.
       x-egg-auth: admin
       parameters:
         - $ref: '#/components/parameters/MetricsFrom'
@@ -3614,6 +3641,75 @@ paths:
                 $ref: '#/components/schemas/ShowcaseMetrics'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/metrics/orders:
+    get:
+      tags: [admin]
+      operationId: getOrderMetrics
+      summary: Get the order metrics of the pilot
+      description: |
+        Every order counts in the month it was made in, whatever way it came: a request of a buyer, an offer of a master, a chosen answer on the board. The other numbers say what has become of the orders of that month by now. Test accounts are excluded (ADR 0066).
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/MetricsFrom'
+        - $ref: '#/components/parameters/MetricsTo'
+        - $ref: '#/components/parameters/MetricsGroupBy'
+      responses:
+        '200':
+          description: One bucket per month.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderMetrics'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/metrics/tenders:
+    get:
+      tags: [admin]
+      operationId: getTenderMetrics
+      summary: Get the metrics of the board of the pilot
+      description: |
+        The requests of buyers put up in each month, how many of them have an answer, how many answers there are and in how many the buyer has chosen a master, by now. Test accounts are excluded (ADR 0066).
+      x-egg-auth: admin
+      parameters:
+        - $ref: '#/components/parameters/MetricsFrom'
+        - $ref: '#/components/parameters/MetricsTo'
+        - $ref: '#/components/parameters/MetricsGroupBy'
+      responses:
+        '200':
+          description: One bucket per month.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenderMetrics'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /v1/admin/quick-feedback:
+    get:
+      tags: [admin]
+      operationId: getQuickFeedback
+      summary: Get the showcases whose reviews come too soon
+      description: |
+        A sign of invented orders for the administrators to look at (ADR 0066): showcases with at least two reviews of the last 90 days that came within an hour of the request of the order, which was completed by then. The most of them first, at most 50 showcases. Nothing happens to them by itself.
+      x-egg-auth: admin
+      responses:
+        '200':
+          description: The showcases.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuickFeedbackShowcaseList'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -6777,7 +6873,7 @@ components:
           type: integer
           format: int32
           minimum: 0
-          description: Of those, the ones the master has written in.
+          description: Of those, the ones the master has answered with a message or with a step on an order (ADR 0066).
         medianReplyMinutes:
           type: integer
           format: int32
@@ -8063,6 +8159,51 @@ components:
           status: PUBLISHED
           suspended: false
           displayName: Anna Ink
+    DecisionAction:
+      type: string
+      description: What an administrator did, as the audit log names it.
+      enum: [APPROVE_CREATOR, REJECT_CREATOR, SUSPEND_CREATOR, UNSUSPEND_CREATOR, VERIFY_CREATOR, UNVERIFY_CREATOR, APPROVE_CONTENT, REJECT_CONTENT, SUSPEND_USER, UNSUSPEND_USER, COMPLAINT_ACTION_TAKEN, COMPLAINT_DISMISSED, REMOVE_TENDER, DELETE_FEEDBACK]
+    AdminDecision:
+      type: object
+      required: [id, action, at, own]
+      properties:
+        id:
+          type: string
+          format: uuid
+        action:
+          $ref: '#/components/schemas/DecisionAction'
+        at:
+          type: string
+          format: date-time
+        reason:
+          type: string
+          description: The reason the person was given, or the note of a decided complaint.
+        actorName:
+          type: string
+          description: The administrator; omitted when the account is gone and when `own`.
+        own:
+          type: boolean
+          description: The person did it themselves, for example lost the mark of a verified showcase by giving it another name.
+      example:
+        id: 0192f1c6-7777-7000-8000-000000000007
+        action: REJECT_CREATOR
+        at: '2026-12-20T10:15:00Z'
+        reason: The photos do not show your own work.
+        actorName: Olga
+        own: false
+    AdminDecisionPage:
+      allOf:
+        - $ref: '#/components/schemas/CursorPage'
+        - type: object
+          required: [items]
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/AdminDecision'
+      example:
+        items: []
+        nextCursor: null
     AdminUserPage:
       allOf:
         - $ref: '#/components/schemas/CursorPage'
@@ -8226,6 +8367,8 @@ components:
           $ref: '#/components/schemas/Calculator'
         owner:
           $ref: '#/components/schemas/AdminUserRef'
+        quickFeedback:
+          $ref: '#/components/schemas/QuickFeedbackCount'
         listings:
           type: array
           items:
@@ -8310,7 +8453,7 @@ components:
         reason: The work is not yours.
     InquiryMetricsBucket:
       type: object
-      required: [periodStart, newConversations, conversationsWithCreatorReply, activeShowcases]
+      required: [periodStart, newConversations, conversationsWithCreatorReply, conversationsAnsweredIn72h, activeShowcases]
       properties:
         periodStart:
           type: string
@@ -8329,6 +8472,17 @@ components:
           minimum: 0
           maximum: 1
           description: '`conversationsWithCreatorReply / newConversations`; omitted when there are no new conversations.'
+        conversationsAnsweredIn72h:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Those that the creator answered within 72 hours of the first message.
+        replyRateIn72h:
+          type: number
+          format: double
+          minimum: 0
+          maximum: 1
+          description: The share of `conversationsAnsweredIn72h` among the conversations whose 72 hours are over or that were answered in time; omitted when there are none.
         activeShowcases:
           type: integer
           format: int32
@@ -8350,8 +8504,166 @@ components:
           - periodStart: '2026-10-01'
             newConversations: 10
             conversationsWithCreatorReply: 6
+            conversationsAnsweredIn72h: 5
             replyRate: 0.6
+            replyRateIn72h: 0.5
             activeShowcases: 12
+    OrderMetricsBucket:
+      type: object
+      required: [periodStart, newOrders, acceptedOrders, completedOrders, declinedOrders, expiredOrders, cancelledOrders, completedAmountMinor]
+      properties:
+        periodStart:
+          type: string
+          format: date
+        newOrders:
+          type: integer
+          format: int32
+          minimum: 0
+        acceptedOrders:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Taken into work at some point, whatever became of them later.
+        completedOrders:
+          type: integer
+          format: int32
+          minimum: 0
+        declinedOrders:
+          type: integer
+          format: int32
+          minimum: 0
+        expiredOrders:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Nobody answered in time.
+        cancelledOrders:
+          type: integer
+          format: int32
+          minimum: 0
+        completedAmountMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The sum of the agreed prices of the completed orders, in kopecks. The money itself goes past the site.
+    OrderMetrics:
+      type: object
+      required: [groupBy, buckets]
+      properties:
+        groupBy:
+          type: string
+          enum: [month]
+        buckets:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderMetricsBucket'
+      example:
+        groupBy: month
+        buckets:
+          - periodStart: '2026-12-01'
+            newOrders: 10
+            acceptedOrders: 7
+            completedOrders: 5
+            declinedOrders: 1
+            expiredOrders: 1
+            cancelledOrders: 1
+            completedAmountMinor: 1250000
+    TenderMetricsBucket:
+      type: object
+      required: [periodStart, newTenders, tendersWithBids, bids, chosenTenders]
+      properties:
+        periodStart:
+          type: string
+          format: date
+        newTenders:
+          type: integer
+          format: int32
+          minimum: 0
+        tendersWithBids:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Those with at least one answer.
+        bids:
+          type: integer
+          format: int32
+          minimum: 0
+          description: The answers to the requests of the month.
+        chosenTenders:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Those where the buyer has chosen a master.
+    TenderMetrics:
+      type: object
+      required: [groupBy, buckets]
+      properties:
+        groupBy:
+          type: string
+          enum: [month]
+        buckets:
+          type: array
+          items:
+            $ref: '#/components/schemas/TenderMetricsBucket'
+      example:
+        groupBy: month
+        buckets:
+          - periodStart: '2026-12-01'
+            newTenders: 8
+            tendersWithBids: 6
+            bids: 14
+            chosenTenders: 4
+    QuickFeedbackCount:
+      type: object
+      description: Reviews of the last 90 days that came within an hour of the request of the order; there only when there are at least two (ADR 0066).
+      required: [quickCount, feedbackCount]
+      properties:
+        quickCount:
+          type: integer
+          format: int32
+          minimum: 2
+        feedbackCount:
+          type: integer
+          format: int32
+          minimum: 2
+          description: All the reviews of the showcase.
+    QuickFeedbackShowcase:
+      type: object
+      required: [creatorId, quickCount, feedbackCount, lastAt]
+      properties:
+        creatorId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        quickCount:
+          type: integer
+          format: int32
+          minimum: 2
+        feedbackCount:
+          type: integer
+          format: int32
+          minimum: 2
+          description: All the reviews of the showcase.
+        lastAt:
+          type: string
+          format: date-time
+          description: When the last of the quick reviews came.
+    QuickFeedbackShowcaseList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuickFeedbackShowcase'
+      example:
+        items:
+          - creatorId: 0192f1c6-1111-7000-8000-000000000001
+            displayName: Anna Ink
+            quickCount: 3
+            feedbackCount: 5
+            lastAt: '2026-12-20T10:15:00Z'
     ShowcaseMetricsBucket:
       type: object
       required: [periodStart, newlyPublished, activeShowcases]

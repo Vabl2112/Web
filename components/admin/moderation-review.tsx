@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "@/components/link"
 import { useRouter } from "next/navigation"
 import { ChevronDown } from "lucide-react"
+import { DecisionHistory } from "@/components/admin/decision-history"
 import { useDecisionNotice } from "@/components/admin/decision-notice"
 import { NoAccess } from "@/components/admin/no-access"
 import { ReasonDialog } from "@/components/admin/reason-dialog"
@@ -27,6 +28,7 @@ import { type ReviewStatus, suspensionText } from "@/lib/cabinet"
 import type { Calculator } from "@/lib/calculator"
 import { LISTING_TYPE_LABELS } from "@/lib/catalog"
 import { formatListingPrice } from "@/lib/format"
+import { quickReviewsText } from "@/lib/metrics"
 import {
   type AdminCreatorView,
   type ContentRef,
@@ -474,6 +476,9 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
           <FormAlert key={reason} tone="info" message={suspensionText(reason, profile.suspensionNote)} />
         ))}
         {profile.rejectionReason ? <FormAlert tone="info" message={`Причина отказа: ${profile.rejectionReason}`} /> : null}
+        {view.quickFeedback ? (
+          <FormAlert tone="info" message={`${quickReviewsText(view.quickFeedback)} Проверьте, настоящие ли это покупатели.`} />
+        ) : null}
         {failure ? <FormAlert message={failure} /> : null}
         <div className="flex flex-wrap items-center gap-2">
           {main === "showcase" ? (
@@ -499,6 +504,14 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
           <MoreActions view={view} busy={busy} act={(decision) => void act(decision)} ask={setDialog} />
         </div>
       </section>
+      {owner.status === "DELETED" ? null : (
+        <section aria-labelledby="decisions" className="flex flex-col gap-3 rounded-xl border border-border p-4">
+          <h2 id="decisions" className="font-semibold">
+            Что решали раньше
+          </h2>
+          <DecisionHistory userId={owner.id} />
+        </section>
+      )}
       <ReviewBody
         view={view}
         controls={{

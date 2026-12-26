@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { waitForMail } from "./support/mail"
-import { adminApi, ADMIN, Api, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
+import { adminApi, ADMIN, Api, newPerson, ordersAreOn, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // AC-15, AC-16, AC-17 and AC-40 (б) in the part of the web client.
 test.describe("moderation", () => {
@@ -216,6 +216,13 @@ test.describe("moderation", () => {
     await expect(person.getByText("Приостановлен", { exact: true })).toBeVisible()
     expect((await creator.api.get("/me")).status()).toBe(401)
 
+    // What was decided about the person, the newest first, with the reason (AC-80).
+    await person.getByRole("button", { name: "История решений" }).click()
+    const decisions = person.getByRole("list", { name: "История решений" }).getByRole("listitem")
+    await expect(decisions.nth(0)).toContainText("Аккаунт приостановлен")
+    await expect(decisions.nth(0)).toContainText("Причина: Спам в сообщениях.")
+    await expect(decisions.nth(1)).toContainText("Витрина одобрена")
+
     // The name of the showcase finds its owner too, and the filter keeps the suspended ones.
     await page.getByLabel("Только приостановленные").check()
     await page.getByRole("searchbox", { name: "Найти человека" }).fill(creator.displayName)
@@ -237,6 +244,32 @@ test.describe("moderation", () => {
     await api.dispose()
   })
 
+  test("reviews that come right after the orders mark the showcase for the administrators (AC-81)", async ({ page }) => {
+    test.skip(!(await ordersAreOn()), "orders are off in this backend")
+    const creator = await prepareCreator("quick", { publish: true })
+    for (const name of ["one", "two"]) {
+      const buyer = newPerson(`quick-${name}`)
+      await registerConfirmed(buyer)
+      const api = await Api.login(buyer.email, buyer.password)
+      const { id } = await api.ok<{ id: string }>(api.post("/orders", { creatorId: creator.creatorId, text: "Кружка." }), 201)
+      await creator.api.ok(creator.api.post(`/orders/${id}/accept`, { priceMinor: 100000 }), 200)
+      await api.ok(api.post(`/orders/${id}/accept`), 200)
+      await creator.api.ok(creator.api.post(`/orders/${id}/ready`), 200)
+      await api.ok(api.post(`/orders/${id}/complete`), 200)
+      await api.ok(api.post(`/creators/${creator.creatorId}/feedback`, { rating: 5 }), 201)
+      await api.dispose()
+    }
+
+    await signIn(page, ADMIN, "/admin/metrics")
+    const suspicious = page.getByRole("region", { name: "Отзывы сразу после заказа" })
+    const entry = suspicious.getByRole("listitem").filter({ hasText: creator.displayName })
+    await expect(entry).toContainText("2 отзыва пришли меньше чем через час после запроса заказа. Всего отзывов: 2.")
+    await entry.getByRole("link", { name: creator.displayName }).click()
+    await expect(page.getByText("Проверьте, настоящие ли это покупатели.")).toBeVisible()
+    await expect(page.getByRole("region", { name: "Что решали раньше" })).toContainText("Витрина одобрена")
+    await creator.api.dispose()
+  })
+
   test("the metrics page shows the numbers of the pilot (AC-37)", async ({ page }) => {
     await prepareCreator("metrics", { publish: true })
     await signIn(page, ADMIN, "/admin/metrics")
@@ -246,6 +279,9 @@ test.describe("moderation", () => {
     await expect(tabs.getByRole("link", { name: "Метрики" })).toHaveAttribute("aria-current", "page")
     await expect(tabs.getByRole("link", { name: "Модерация" })).not.toHaveAttribute("aria-current", "page")
     await expect(page.getByText("Активных витрин").first()).toBeVisible()
+    await expect(page.getByText("Ответили за 72 часа")).toBeVisible()
+    await expect(page.getByRole("figure", { name: "Заказы по месяцам" })).toBeVisible()
+    await expect(page.getByRole("figure", { name: "Биржа по месяцам" })).toBeVisible()
     // The chart in the dark theme: the labels of the axes are as light as other quiet text, and the legend follows the order of the bars.
     await page.emulateMedia({ colorScheme: "dark" })
     await expect(page.locator("html")).toHaveClass(/dark/)
