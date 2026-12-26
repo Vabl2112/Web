@@ -11,6 +11,8 @@ import { useDraft } from "@/hooks/use-draft"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
+import { rublesOfMinor } from "@/lib/cabinet"
+import { formatPrice } from "@/lib/format"
 import { refreshInbox } from "@/lib/messaging-hooks"
 import {
   MAX_ORDER_REASON,
@@ -23,6 +25,7 @@ import {
   reasonBody,
   reasonProblem,
   requiredPrice,
+  showcasePriceOf,
   stepFormOf,
 } from "@/lib/orders"
 import { refreshOrders } from "@/lib/orders-hooks"
@@ -50,11 +53,20 @@ function callStep(id: string, action: OrderAction, body: StepBody): Promise<Orde
 type AskingForm = Exclude<StepForm, "none">
 
 /** What the dialog of a step is called and what it says. */
-function wordsOf(action: OrderAction, form: AskingForm): { title: string; description: string } {
+function wordsOf(order: Order, action: OrderAction, form: AskingForm): { title: string; description: string } {
   if (action === "MARK_READY") return { title: "Работа готова?", description: "Покупатель узнает об этом и сможет подтвердить получение. Вернуть заказ в работу будет нельзя." }
   if (action === "COMPLETE") return { title: "Всё получили?", description: "Заказ завершится, и изменить это будет нельзя. Если что-то не так, сначала напишите мастеру." }
-  if (form === "price") return { title: "Принять заказ", description: "Назовите цену и, если хотите, срок. Покупатель увидит их в заказе." }
-  if (form === "reason") return { title: "Отклонить заказ", description: "Можно коротко объяснить почему — покупатель или мастер это увидит." }
+  if (form === "price") {
+    const seen = showcasePriceOf(order)
+    const description =
+      seen === undefined
+        ? "Назовите цену и, если хотите, срок. Заказ пойдёт в работу, когда покупатель согласится."
+        : `На витрине ${formatPrice(seen)}. По этой цене${order.wantedBy ? " и не позже желаемой даты" : ""} заказ сразу пойдёт в работу, другие условия сначала подтвердит покупатель.`
+    return { title: "Назвать цену", description }
+  }
+  if (form === "reason") {
+    return { title: order.proposedAt ? "Отказаться от заказа" : "Отклонить заказ", description: "Можно коротко объяснить почему — другая сторона это увидит." }
+  }
   return { title: "Отменить заказ", description: "Заказ уже в работе, поэтому причина обязательна. Другая сторона её увидит." }
 }
 
@@ -62,7 +74,8 @@ const BLANK = { price: "", dueDate: "", reason: "" }
 type StepFields = typeof BLANK
 
 function StepDialog({ order, action, form, onClose }: { order: Order; action: OrderAction; form: AskingForm; onClose(): void }) {
-  const [fields, setFields, draft] = useDraft(`step:${order.id}:${action}`, BLANK)
+  // A ready product starts with the price the buyer has seen.
+  const [fields, setFields, draft] = useDraft(`step:${order.id}:${action}`, form === "price" ? { ...BLANK, price: rublesOfMinor(showcasePriceOf(order)) } : BLANK)
   const [errors, setErrors] = useState<Partial<StepFields>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -202,8 +215,8 @@ export function OrderSteps({ order, size = "sm" }: { order: Order; size?: "sm" |
           {asking && form !== "none" ? (
             <>
               <DialogHeader>
-                <DialogTitle>{wordsOf(asking, form).title}</DialogTitle>
-                <DialogDescription>{wordsOf(asking, form).description}</DialogDescription>
+                <DialogTitle>{wordsOf(order, asking, form).title}</DialogTitle>
+                <DialogDescription>{wordsOf(order, asking, form).description}</DialogDescription>
               </DialogHeader>
               <StepDialog order={order} action={asking} form={form} onClose={() => setAsking(null)} />
             </>

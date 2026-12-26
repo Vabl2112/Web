@@ -43,7 +43,7 @@ export function TenderSummary({ tender }: { tender: Tender }) {
         {outcome ? <p className="text-sm font-medium break-words">{outcome}</p> : null}
         <p className="text-sm text-muted-foreground">
           {tender.mine ? null : `${buyerText(tender)} · `}
-          {bidCountText(tender.bidCount)} · <time dateTime={tender.createdAt}>{formatOrderMoment(tender.createdAt)}</time>
+          {bidCountText(tender.bidCount)} · <time dateTime={tender.reopenedAt ?? tender.createdAt}>{formatOrderMoment(tender.reopenedAt ?? tender.createdAt)}</time>
         </p>
       </div>
       {photo ? <EggImage image={photo} alt="" sizes="112px" className="size-20 shrink-0 rounded-lg object-cover sm:size-28" /> : null}

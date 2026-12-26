@@ -47,7 +47,7 @@ export function reactionTo(status: number, request: { method: string; path: stri
 /** A stand-in for the address of this site: only to see whether a path stays on it. */
 const THIS_SITE = "http://this-site.invalid"
 
-/** The address the person comes back to after signing in: a path of this site, never another site. */
+/** The address the person comes back to after signing in: a path of this site, never another site. The part after `#` stays: it names the tab of a showcase, and a letter about a feedback leads to one. */
 export function returnToOf(pathname: string, search = ""): string {
   const value = `${pathname}${search}`
   // `//host` and `/\host` both mean another site to a browser, and so does `/` + tab + `/host`: the URL parser of a browser drops tabs and
@@ -56,7 +56,7 @@ export function returnToOf(pathname: string, search = ""): string {
   // of this site that reads `//host`: the next one who opens it would leave.
   if (!value.startsWith("/") || /[\u0000-\u001f\u007f\\]/.test(value)) return "/"
   const resolved = new URL(value, THIS_SITE)
-  return resolved.origin === THIS_SITE && !resolved.pathname.startsWith("//") ? `${resolved.pathname}${resolved.search}` : "/"
+  return resolved.origin === THIS_SITE && !resolved.pathname.startsWith("//") ? `${resolved.pathname}${resolved.search}${resolved.hash}` : "/"
 }
 
 /** [path] of a page of signing in that passes on where the person was going; the front page is where everybody lands anyway. */

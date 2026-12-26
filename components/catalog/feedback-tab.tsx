@@ -53,7 +53,7 @@ export function FeedbackTab({ creatorId, initial }: { creatorId: string; initial
       {others.length > 0 ? (
         <ul className="flex flex-col gap-3">
           {others.map((item) => (
-            <FeedbackItem key={item.id} feedback={item} canDelete={isAdmin} onDeleted={() => void changed()} />
+            <FeedbackItem key={item.id} feedback={item} canDelete={isAdmin} canReply={mine?.reason === "OWN_SHOWCASE"} onChanged={() => void changed()} />
           ))}
         </ul>
       ) : null}

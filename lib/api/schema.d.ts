@@ -635,6 +635,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/feedback/{id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer a feedback on my showcase
+         * @description The owner of the showcase answers a feedback in public (ADR 0063). There is one answer: a second one takes the place of the first. To anybody else the feedback answers `404`. The answer goes with the feedback when its author deletes it.
+         */
+        put: operations["replyToFeedback"];
+        post?: never;
+        /**
+         * Take back my answer to a feedback
+         * @description The owner of the showcase removes the answer (ADR 0063); without one nothing changes. To anybody else the feedback answers `404`.
+         */
+        delete: operations["deleteFeedbackReply"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/listings": {
         parameters: {
             query?: never;
@@ -1320,6 +1344,26 @@ export interface paths {
          * @description `OPEN` - complaints that wait for a decision, the oldest first; `RESOLVED` - decided ones, the most recently decided first (ADR 0028). A target that is gone has no `targetTitle`; an account that is gone has no `accused`.
          */
         get: operations["listComplaints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/complaints/{id}/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The orders of the two people of a complaint
+         * @description What the reporter and the accused have ordered from each other, whoever of them was the master (ADR 0063): the subject, the price, the dates, the steps and the reasons, the newest first, at most 50. Empty when they have none or the accused is not known.
+         */
+        get: operations["getComplaintOrders"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2144,7 +2188,7 @@ export interface paths {
         put?: never;
         /**
          * Accept an order
-         * @description The side that did not start the order accepts it (ADR 0029). The master accepting a request of the buyer gives the price (`priceMinor`, required) and may give the date (`dueDate`); the buyer accepts an offer as it is and the body is not read. A step that is not the caller's to take now is `409 ORDER_STATE`; when the account of the other side is deleted the answer is `409 COUNTERPART_DELETED`, when it is suspended `409 COUNTERPART_UNAVAILABLE` (declining and cancelling stay possible).
+         * @description The side the order waits for accepts it (ADR 0029). The master answering a request of the buyer gives the price (`priceMinor`, required) and may give the date (`dueDate`). A ready product at exactly the price of the showcase (`listing.priceMinor`), by the date the buyer wished for if there is one, is `ACCEPTED` at once; any other terms are a proposal: the order stays `REQUESTED` with `proposedAt`, and now the buyer accepts or declines it (ADR 0063). The buyer accepts an offer or a proposal as it is and the body is not read. A step that is not the caller's to take now is `409 ORDER_STATE`; when the account of the other side is deleted the answer is `409 COUNTERPART_DELETED`, when it is suspended `409 COUNTERPART_UNAVAILABLE` (declining and cancelling stay possible).
          */
         post: operations["acceptOrder"];
         delete?: never;
@@ -2164,7 +2208,7 @@ export interface paths {
         put?: never;
         /**
          * Decline an order
-         * @description The side that did not start the order declines it, with a reason if it likes (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
+         * @description The side the order waits for declines it, with a reason if it likes (ADR 0029): the master a request, the buyer an offer or the terms the master proposed (ADR 0063). A step that is not the caller's to take now is `409 ORDER_STATE`.
          */
         post: operations["declineOrder"];
         delete?: never;
@@ -2184,7 +2228,7 @@ export interface paths {
         put?: never;
         /**
          * Cancel an order
-         * @description The side that started a request or an offer withdraws it while it waits; after it was accepted either side cancels it, and then the reason is required (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
+         * @description The side that waits for the answer withdraws the order: the buyer their request, the master their offer or the terms they proposed (ADR 0063); after it was accepted either side cancels it, and then the reason is required (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
          */
         post: operations["cancelOrder"];
         delete?: never;
@@ -2419,6 +2463,26 @@ export interface paths {
         get: operations["listTenderBids"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tenders/{id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open a request again after its order was cancelled
+         * @description Only the author opens a request again (ADR 0063), and only one whose order was cancelled, whoever did it (`Tender.canReopen`); for anybody else it is `404`, and any other request is `409 TENDER_STATE`. The request is `OPEN` as if published now: it is among the newest of the board and the 30 days count anew. The earlier answers are there to choose from; the chosen one stays only when the author cancelled the order.
+         */
+        post: operations["reopenTender"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3171,6 +3235,27 @@ export interface components {
             authorName: string;
             /** Format: date-time */
             createdAt: string;
+            reply?: components["schemas"]["FeedbackReply"];
+        };
+        /**
+         * @description The public answer of the master to a feedback (ADR 0063).
+         * @example {
+         *       "text": "Thank you! The next mug is already in the kiln.",
+         *       "repliedAt": "2026-11-19T09:00:00Z"
+         *     }
+         */
+        FeedbackReply: {
+            text: string;
+            /** Format: date-time */
+            repliedAt: string;
+        };
+        /**
+         * @example {
+         *       "text": "Thank you! The next mug is already in the kiln."
+         *     }
+         */
+        FeedbackReplyInput: {
+            text: string;
         };
         FeedbackPage: components["schemas"]["CursorPage"] & {
             items: components["schemas"]["Feedback"][];
@@ -4169,10 +4254,10 @@ export interface components {
             itemIds: string[];
         };
         /**
-         * @description A showcase, a listing, a post, the other side of a conversation of the caller, or a request of the board (ADR 0047).
+         * @description A showcase, a listing, a post, the other side of a conversation of the caller, a request of the board (ADR 0047), or a feedback on a showcase (ADR 0063).
          * @enum {string}
          */
-        ComplaintTargetKind: "CREATOR" | "LISTING" | "POST" | "CONVERSATION" | "TENDER";
+        ComplaintTargetKind: "CREATOR" | "LISTING" | "POST" | "CONVERSATION" | "TENDER" | "FEEDBACK";
         /**
          * @description Spam, fraud, prohibited goods or services, insults, works of somebody else, something else (needs a text).
          * @enum {string}
@@ -4209,10 +4294,10 @@ export interface components {
             targetId: string;
             /**
              * Format: uuid
-             * @description The showcase of a `CREATOR`, `LISTING` or `POST` target, for a link to its preview; omitted for a conversation and a target that is gone.
+             * @description The showcase of a `CREATOR`, `LISTING`, `POST` or `FEEDBACK` target, for a link to its preview; omitted for a conversation and a target that is gone.
              */
             creatorId?: string;
-            /** @description The name of the showcase, the title of the listing or the request, or the beginning of the post; omitted for a conversation and a target that is gone. */
+            /** @description The name of the showcase, the title of the listing or the request, or the beginning of the post; omitted for a conversation, a feedback and a target that is gone. */
             targetTitle?: string;
             accused?: components["schemas"]["AdminUserRef"];
             reporter: components["schemas"]["AdminUserRef"];
@@ -4224,6 +4309,45 @@ export interface components {
             /** Format: date-time */
             resolvedAt?: string;
             resolutionNote?: string;
+            feedback?: components["schemas"]["Feedback"];
+            /**
+             * Format: int32
+             * @description How many orders the reporter and the accused have with each other (`getComplaintOrders`); omitted when there are none (ADR 0063).
+             */
+            orderCount?: number;
+        };
+        /** @description An order of the two people of a complaint as an administrator reads it (ADR 0063). The messages of the two stay unread. */
+        AdminOrder: {
+            /** Format: uuid */
+            id: string;
+            state: components["schemas"]["OrderState"];
+            reporterRole: components["schemas"]["ConversationRole"];
+            listing?: components["schemas"]["OrderListing"];
+            /** @description The wishes of the buyer or the terms of the master's offer. */
+            text: string;
+            /** Format: int64 */
+            priceMinor?: number;
+            /** @example RUB */
+            currency: string;
+            /** Format: date */
+            wantedBy?: string;
+            /** Format: date */
+            dueDate?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            proposedAt?: string;
+            /** Format: date-time */
+            acceptedAt?: string;
+            /** Format: date-time */
+            readyAt?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            closedBy?: components["schemas"]["OrderActor"];
+            closeReason?: string;
+        };
+        AdminOrderList: {
+            items: components["schemas"]["AdminOrder"][];
         };
         AdminComplaintPage: components["schemas"]["CursorPage"] & {
             items: components["schemas"]["AdminComplaint"][];
@@ -4800,7 +4924,7 @@ export interface components {
             unreadMessages: number;
         };
         /**
-         * @description `REQUESTED` waits for the side that did not start it; `ACCEPTED` is in work; `READY` is done by the master and waits for the buyer; `COMPLETED`, `DECLINED`, `CANCELLED` and `EXPIRED` (no answer in 7 days) are closed.
+         * @description `REQUESTED` waits for an answer: a request of the buyer for the master, an offer or a request with the terms of the master (`proposedAt`) for the buyer; `ACCEPTED` is in work; `READY` is done by the master and waits for the buyer; `COMPLETED`, `DECLINED`, `CANCELLED` and `EXPIRED` (no answer in 7 days) are closed.
          * @enum {string}
          */
         OrderState: "REQUESTED" | "ACCEPTED" | "READY" | "COMPLETED" | "DECLINED" | "CANCELLED" | "EXPIRED";
@@ -4825,6 +4949,11 @@ export interface components {
             id: string;
             title: string;
             type: components["schemas"]["ListingType"];
+            /**
+             * Format: int64
+             * @description The price on the showcase when the order was made, in minor units; the lowest one of a service or a made-to-order item. Omitted when there was none, and for orders made before it was kept (ADR 0063).
+             */
+            priceMinor?: number;
         };
         /**
          * @description An order between a buyer and a master (ADR 0029). The platform records it and its steps; payment and delivery are agreed between the two sides.
@@ -4880,7 +5009,7 @@ export interface components {
             text: string;
             /**
              * Format: int64
-             * @description The agreed price in minor units (kopecks); omitted while a request of the buyer waits for the master.
+             * @description The price in minor units (kopecks), offered or proposed by the master while the order is `REQUESTED`, agreed from `ACCEPTED` on; omitted while a request of the buyer waits for the master.
              */
             priceMinor?: number;
             /** @example RUB */
@@ -4897,6 +5026,11 @@ export interface components {
             dueDate?: string;
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the master named the price for a request of the buyer that needed the buyer's word (ADR 0063); stays after the answer.
+             */
+            proposedAt?: string;
             /** Format: date-time */
             acceptedAt?: string;
             /** Format: date-time */
@@ -5067,6 +5201,13 @@ export interface components {
             bidCount: number;
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the author opened the request again after a cancelled order (ADR 0063); omitted for one that was published once.
+             */
+            reopenedAt?: string;
+            /** @description Whether the caller may open the request again (`reopenTender`); always `false` for anybody but the author. */
+            canReopen?: boolean;
             /**
              * Format: date-time
              * @description When an open request closes itself; omitted in the other states. It counts anew when an administrator switches the board on again (ADR 0045).
@@ -6739,6 +6880,67 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    replyToFeedback: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Feedback id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackReplyInput"];
+            };
+        };
+        responses: {
+            /** @description The feedback with the answer. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Feedback"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    deleteFeedbackReply: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Feedback id. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description There is no answer now. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     listListings: {
         parameters: {
             query?: {
@@ -8226,6 +8428,32 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+        };
+    };
+    getComplaintOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The complaint. */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Their orders. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     resolveComplaint: {
@@ -10294,6 +10522,51 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    reopenTender: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path: {
+                /** @description Id of a request of the board. */
+                id: components["parameters"]["TenderId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request is open. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Tender"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The request has no cancelled order. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Tender state",
+                     *       "status": 409,
+                     *       "code": "TENDER_STATE"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     chooseBid: {

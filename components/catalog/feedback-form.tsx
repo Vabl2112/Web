@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation"
 import { Star } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { DeleteFeedbackButton } from "@/components/catalog/feedback-list"
+import { FeedbackReplyText } from "@/components/catalog/feedback-reply"
 import { Stars } from "@/components/catalog/rating-stars"
 import { LimitedTextarea } from "@/components/limited-textarea"
 import { Button } from "@/components/ui/button"
@@ -65,7 +66,7 @@ export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
         {goal ? (
           <>
             {" "}
-            <Link href={`/login?returnTo=${encodeURIComponent(pathname)}`} className="underline underline-offset-4">
+            <Link href={`/login?returnTo=${encodeURIComponent(`${pathname}#feedback`)}`} className="underline underline-offset-4">
               Войдите
             </Link>
             , {goal}.
@@ -81,7 +82,8 @@ export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
       <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
         <h3 className="font-semibold">Ваш отзыв</h3>
         <Stars value={mine.feedback.rating} />
-        {mine.feedback.text ? <p className="whitespace-pre-line">{mine.feedback.text}</p> : null}
+        {mine.feedback.text ? <p className="break-words whitespace-pre-line">{mine.feedback.text}</p> : null}
+        {mine.feedback.reply ? <FeedbackReplyText reply={mine.feedback.reply} /> : null}
         <DeleteFeedbackButton
           id={mine.feedback.id}
           label="Удалить мой отзыв"

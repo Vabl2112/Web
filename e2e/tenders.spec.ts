@@ -118,6 +118,33 @@ test("a buyer publishes a request, two masters answer, the buyer chooses one and
   await expect(rivalPage.getByRole("link", { name: "Открыть заказ" })).toHaveCount(0)
 })
 
+test("the master gives the order up, and the buyer opens the request again with the answers it had (AC-74, ADR 0063)", async ({ browser }) => {
+  const [first, second] = [await prepareCreator("gaveup", { publish: true }), await prepareCreator("stayed", { publish: true })]
+  const buyer = newPerson("again")
+  await registerConfirmed(buyer)
+  const buyerApi = await Api.login(buyer.email, buyer.password)
+  const categoryId = (await (await buyerApi.get("/categories")).json() as { items: { id: string }[] }).items[0]!.id
+  const tender = await buyerApi.ok<{ id: string }>(buyerApi.post("/tenders", { title: "Сервиз на шесть персон", text: "Белый, с каймой.", categoryId }), 201)
+  const bid = { priceMinor: 900000, text: "Сделаю за месяц." }
+  const { myBid } = await first.api.ok<{ myBid: { id: string } }>(first.api.put(`/tenders/${tender.id}/bid`, bid))
+  await second.api.ok(second.api.put(`/tenders/${tender.id}/bid`, { ...bid, priceMinor: 950000 }))
+  const chosen = await buyerApi.ok<{ orderId: string }>(buyerApi.post(`/tenders/${tender.id}/choose`, { bidId: myBid.id }))
+  await first.api.ok(first.api.post(`/orders/${chosen.orderId}/cancel`, { reason: "Заболела." }))
+  await buyerApi.dispose()
+
+  // From the cancelled order the buyer goes back to the request and opens it again.
+  const page = await (await browser.newContext()).newPage()
+  await signIn(page, buyer, `/cabinet/orders/${chosen.orderId}`)
+  await page.getByRole("link", { name: "Вернуться к заявке" }).click()
+  await expect(page.getByText("Заказ по заявке отменён.", { exact: false })).toBeVisible()
+  await page.getByRole("button", { name: "Открыть заявку снова" }).click()
+  await expect(page.getByText("Открыта снова", { exact: true })).toBeVisible()
+  const answers = page.getByRole("region", { name: "Отклики мастеров" })
+  await expect(answers.getByRole("article")).toHaveCount(1)
+  await expect(answers.getByRole("article")).toContainText(second.displayName)
+  await expect(answers.getByRole("button", { name: "Выбрать" })).toBeVisible()
+})
+
 test("an answer that has changed is not chosen by mistake, and a master takes an answer back (AC-72, AC-73)", async ({ browser }) => {
   const creator = await prepareCreator("changer", { publish: true })
   const buyer = newPerson("careful")

@@ -35,6 +35,7 @@ function factsOf(tender: Tender): [string, string][] {
       : []),
     ...(tender.wantedBy ? ([["Желательно к", formatOrderDate(tender.wantedBy)]] as [string, string][]) : []),
     ["Размещена", formatOrderMoment(tender.createdAt)],
+    ...(tender.reopenedAt ? ([["Открыта снова", formatOrderMoment(tender.reopenedAt)]] as [string, string][]) : []),
     ...(tender.closesAt ? ([["Открыта до", formatOrderMoment(tender.closesAt)]] as [string, string][]) : []),
     ["Откликов", String(tender.bidCount)],
   ]
@@ -63,6 +64,33 @@ function CloseButton({ tender }: { tender: Tender }) {
       {failure ? <FormAlert message={failure} /> : null}
       <Button type="button" variant="outline" className="w-fit" disabled={busy} onClick={() => void close()}>
         Закрыть заявку
+      </Button>
+    </>
+  )
+}
+
+/** "Открыть заявку снова" after its order was cancelled (ADR 0063): it is among the new ones again, with the answers it had. */
+function ReopenButton({ tender }: { tender: Tender }) {
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+
+  const reopen = async () => {
+    setBusy(true)
+    setFailure(null)
+    try {
+      await expectOk(api.POST("/v1/tenders/{id}/reopen", { params: { path: { id: tender.id } } }))
+    } catch (error) {
+      setFailure(tenderErrorText(error))
+    }
+    await refreshTenders()
+    setBusy(false)
+  }
+
+  return (
+    <>
+      {failure ? <FormAlert message={failure} /> : null}
+      <Button type="button" className="w-fit" disabled={busy} onClick={() => void reopen()}>
+        {busy ? "Открываем…" : "Открыть заявку снова"}
       </Button>
     </>
   )
@@ -119,8 +147,9 @@ function Card({ id }: { id: string }) {
         <TenderStateBadge state={tender.state} />
       </div>
       {outcome && tender.state !== "OPEN" ? <p className="font-medium break-words">{outcome}</p> : null}
+      {tender.canReopen ? <ReopenButton tender={tender} /> : null}
       {tender.orderId ? (
-        <Button asChild className="w-fit">
+        <Button asChild className="w-fit" variant={tender.canReopen ? "outline" : "default"}>
           <Link href={`/cabinet/orders/${tender.orderId}`}>Открыть заказ</Link>
         </Button>
       ) : null}

@@ -17,7 +17,7 @@ import { unwrap } from "@/lib/api/answers"
 import { loadOrNotFound, serverApi } from "@/lib/api/server"
 import { largestSrcOf } from "@/lib/image-srcset"
 import { LISTING_TYPE_LABELS, type Category, type Listing, catalogHref, linkedCategory } from "@/lib/catalog"
-import { formatListingPrice } from "@/lib/format"
+import { formatListingPrice, formatPrice } from "@/lib/format"
 import { listingLd } from "@/lib/json-ld"
 import { type Crumb, SECTION_NAMES, pageMetadata, snippetOf } from "@/lib/seo"
 import { siteOrigin } from "@/lib/site"
@@ -104,6 +104,11 @@ export default async function ListingPage({ params }: Props) {
     ...listing.features.map((feature): [string, string] => [feature.name, feature.options.map((option) => option.name).join(", ")]),
     ...Object.entries(listing.attributes),
   ]
+  const ordered = {
+    id: listing.id,
+    title: listing.title,
+    readyPrice: listing.type === "READY_PRODUCT" && listing.priceFromMinor !== undefined ? formatPrice(listing.priceFromMinor, listing.currency) : undefined,
+  }
   return (
     <SiteFrame>
       <main className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:py-8">
@@ -132,7 +137,7 @@ export default async function ListingPage({ params }: Props) {
                 <span className="text-sm text-muted-foreground">Открыть витрину</span>
               </span>
             </Link>
-            <ListingActions creatorId={listing.creator.id} listing={{ id: listing.id, title: listing.title }} calculator={Boolean(creator?.calculator)} />
+            <ListingActions creatorId={listing.creator.id} listing={ordered} calculator={Boolean(creator?.calculator)} />
             {facts.length > 0 ? (
               <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
                 {facts.map((fact) => (
@@ -178,7 +183,7 @@ export default async function ListingPage({ params }: Props) {
         ) : null}
         {/* The listings this browser opened before (ADR 0032, level 2); this one joins them. */}
         <RecentlyViewed current={listing.id} />
-        <ListingBar creatorId={listing.creator.id} listing={{ id: listing.id, title: listing.title }} price={formatListingPrice(listing)} />
+        <ListingBar creatorId={listing.creator.id} listing={ordered} price={formatListingPrice(listing)} />
       </main>
     </SiteFrame>
   )

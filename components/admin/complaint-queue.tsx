@@ -5,7 +5,11 @@ import Link from "@/components/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { LimitedTextarea } from "@/components/limited-textarea"
 import { NoAccess } from "@/components/admin/no-access"
+import { ComplaintOrders } from "@/components/admin/complaint-orders"
+import { DeleteFeedbackButton } from "@/components/catalog/feedback-list"
+import { FeedbackReplyText } from "@/components/catalog/feedback-reply"
 import { Chip } from "@/components/catalog/filters"
+import { Stars } from "@/components/catalog/rating-stars"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -38,7 +42,7 @@ const DECISIONS: Record<Decision, { title: string; description: string; label: s
   },
   ACTION_TAKEN: {
     title: "Меры приняты",
-    description: "Сначала примите меры (например, приостановите витрину или аккаунт, снимите заявку с биржи), потом закройте жалобу. Заметка останется в журнале.",
+    description: "Сначала примите меры (например, приостановите витрину или аккаунт, снимите заявку с биржи, удалите отзыв), потом закройте жалобу. Заметка останется в журнале.",
     label: "Закрыть жалобу",
   },
 }
@@ -100,7 +104,7 @@ function Person({ label, person }: { label: string; person: AdminComplaint["repo
 function ComplaintItem({ complaint }: { complaint: AdminComplaint }) {
   const [decision, setDecision] = useState<Decision | null>(null)
   const href = targetHref(complaint)
-  const title = complaint.targetTitle ?? (complaint.targetKind === "CONVERSATION" ? "Переписка" : "Материал недоступен")
+  const title = complaint.targetTitle ?? (complaint.targetKind === "CONVERSATION" ? "Переписка" : complaint.feedback ? "Открыть на витрине" : "Материал недоступен")
   return (
     <li className="flex flex-col gap-2 p-4" aria-label={`Жалоба: ${REASON_LABELS[complaint.reason]}`}>
       <div className="flex flex-wrap items-center gap-2">
@@ -121,6 +125,16 @@ function ComplaintItem({ complaint }: { complaint: AdminComplaint }) {
         <Person label="Пожаловался" person={complaint.reporter} />
         <Person label="На кого" person={complaint.accused} />
       </div>
+      {complaint.feedback ? (
+        <div className="flex flex-col gap-2 rounded-lg bg-muted p-3 text-sm">
+          <Stars value={complaint.feedback.rating} />
+          <span className="sr-only">Оценка {complaint.feedback.rating} из 5</span>
+          <p className="break-words whitespace-pre-line">{complaint.feedback.text ?? "Отзыв без текста."}</p>
+          {complaint.feedback.reply ? <FeedbackReplyText reply={complaint.feedback.reply} /> : null}
+          <DeleteFeedbackButton id={complaint.feedback.id} label="Удалить отзыв" onDeleted={() => void refreshAdmin()} />
+        </div>
+      ) : null}
+      <ComplaintOrders complaint={complaint} />
       {complaint.resolvedAt ? (
         <p className="text-sm text-muted-foreground">
           Решено {dateTime.format(new Date(complaint.resolvedAt))}
@@ -129,7 +143,7 @@ function ComplaintItem({ complaint }: { complaint: AdminComplaint }) {
       ) : null}
       {complaint.status === "OPEN" ? (
         <div className="flex flex-wrap gap-2">
-          {complaint.creatorId ? (
+          {complaint.creatorId && complaint.targetKind !== "FEEDBACK" ? (
             <Button asChild variant="outline" size="sm">
               <Link href={`/admin/moderation/${complaint.creatorId}`}>Витрина в модерации</Link>
             </Button>

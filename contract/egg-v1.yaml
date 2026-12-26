@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EGG API
-  version: 0.5.0
+  version: 0.6.0
   description: |
     REST API of the EGG platform, a marketplace of creative people. This file is the source of truth for the backend and the web client.
 
@@ -1124,6 +1124,68 @@ paths:
           description: Deleted.
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/feedback/{id}/reply:
+    put:
+      tags: [catalog]
+      operationId: replyToFeedback
+      summary: Answer a feedback on my showcase
+      description: |
+        The owner of the showcase answers a feedback in public (ADR 0063). There is one answer: a second one takes the place of the first. To anybody else the feedback answers `404`. The answer goes with the feedback when its author deletes it.
+      x-egg-auth: creator
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - name: id
+          in: path
+          required: true
+          description: Feedback id.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackReplyInput'
+      responses:
+        '200':
+          description: The feedback with the answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Feedback'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [catalog]
+      operationId: deleteFeedbackReply
+      summary: Take back my answer to a feedback
+      description: The owner of the showcase removes the answer (ADR 0063); without one nothing changes. To anybody else the feedback answers `404`.
+      x-egg-auth: creator
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - name: id
+          in: path
+          required: true
+          description: Feedback id.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: There is no answer now.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
   /v1/listings:
@@ -2570,6 +2632,35 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /v1/admin/complaints/{id}/orders:
+    get:
+      tags: [moderation]
+      operationId: getComplaintOrders
+      summary: The orders of the two people of a complaint
+      description: |
+        What the reporter and the accused have ordered from each other, whoever of them was the master (ADR 0063): the subject, the price, the dates, the steps and the reasons, the newest first, at most 50. Empty when they have none or the accused is not known.
+      x-egg-auth: admin
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The complaint.
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Their orders.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/admin/complaints/{id}/resolve:
     post:
       tags: [moderation]
@@ -4016,7 +4107,7 @@ paths:
       operationId: acceptOrder
       summary: Accept an order
       description: |
-        The side that did not start the order accepts it (ADR 0029). The master accepting a request of the buyer gives the price (`priceMinor`, required) and may give the date (`dueDate`); the buyer accepts an offer as it is and the body is not read. A step that is not the caller's to take now is `409 ORDER_STATE`; when the account of the other side is deleted the answer is `409 COUNTERPART_DELETED`, when it is suspended `409 COUNTERPART_UNAVAILABLE` (declining and cancelling stay possible).
+        The side the order waits for accepts it (ADR 0029). The master answering a request of the buyer gives the price (`priceMinor`, required) and may give the date (`dueDate`). A ready product at exactly the price of the showcase (`listing.priceMinor`), by the date the buyer wished for if there is one, is `ACCEPTED` at once; any other terms are a proposal: the order stays `REQUESTED` with `proposedAt`, and now the buyer accepts or declines it (ADR 0063). The buyer accepts an offer or a proposal as it is and the body is not read. A step that is not the caller's to take now is `409 ORDER_STATE`; when the account of the other side is deleted the answer is `409 COUNTERPART_DELETED`, when it is suspended `409 COUNTERPART_UNAVAILABLE` (declining and cancelling stay possible).
       x-egg-auth: verified
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -4046,7 +4137,7 @@ paths:
       operationId: declineOrder
       summary: Decline an order
       description: |
-        The side that did not start the order declines it, with a reason if it likes (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
+        The side the order waits for declines it, with a reason if it likes (ADR 0029): the master a request, the buyer an offer or the terms the master proposed (ADR 0063). A step that is not the caller's to take now is `409 ORDER_STATE`.
       x-egg-auth: verified
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -4076,7 +4167,7 @@ paths:
       operationId: cancelOrder
       summary: Cancel an order
       description: |
-        The side that started a request or an offer withdraws it while it waits; after it was accepted either side cancels it, and then the reason is required (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
+        The side that waits for the answer withdraws the order: the buyer their request, the master their offer or the terms they proposed (ADR 0063); after it was accepted either side cancels it, and then the reason is required (ADR 0029). A step that is not the caller's to take now is `409 ORDER_STATE`.
       x-egg-auth: verified
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -4506,6 +4597,40 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/tenders/{id}/reopen:
+    post:
+      tags: [tenders]
+      operationId: reopenTender
+      summary: Open a request again after its order was cancelled
+      description: |
+        Only the author opens a request again (ADR 0063), and only one whose order was cancelled, whoever did it (`Tender.canReopen`); for anybody else it is `404`, and any other request is `409 TENDER_STATE`. The request is `OPEN` as if published now: it is among the newest of the board and the 30 days count anew. The earlier answers are there to choose from; the chosen one stays only when the author cancelled the order.
+      x-egg-auth: verified
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+        - $ref: '#/components/parameters/TenderId'
+      responses:
+        '200':
+          description: The request is open.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tender'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          description: The request has no cancelled order.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Tender state
+                status: 409
+                code: TENDER_STATE
   /v1/tenders/{id}/choose:
     post:
       tags: [tenders]
@@ -6128,12 +6253,37 @@ components:
         createdAt:
           type: string
           format: date-time
+        reply:
+          $ref: '#/components/schemas/FeedbackReply'
       example:
         id: 0192f1c6-5555-7000-8000-000000000005
         rating: 5
         text: Fast answer, the mug is as in the photo.
         authorName: Oleg
         createdAt: '2026-11-18T10:00:00Z'
+    FeedbackReply:
+      type: object
+      description: The public answer of the master to a feedback (ADR 0063).
+      required: [text, repliedAt]
+      properties:
+        text:
+          type: string
+        repliedAt:
+          type: string
+          format: date-time
+      example:
+        text: Thank you! The next mug is already in the kiln.
+        repliedAt: '2026-11-19T09:00:00Z'
+    FeedbackReplyInput:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 1000
+      example:
+        text: Thank you! The next mug is already in the kiln.
     FeedbackPage:
       allOf:
         - $ref: '#/components/schemas/CursorPage'
@@ -7512,8 +7662,8 @@ components:
         itemIds: [0192f1c6-4444-7000-8000-000000000004, 0192f1c6-4444-7000-8000-000000000005]
     ComplaintTargetKind:
       type: string
-      enum: [CREATOR, LISTING, POST, CONVERSATION, TENDER]
-      description: A showcase, a listing, a post, the other side of a conversation of the caller, or a request of the board (ADR 0047).
+      enum: [CREATOR, LISTING, POST, CONVERSATION, TENDER, FEEDBACK]
+      description: A showcase, a listing, a post, the other side of a conversation of the caller, a request of the board (ADR 0047), or a feedback on a showcase (ADR 0063).
     ComplaintReason:
       type: string
       enum: [SPAM, FRAUD, PROHIBITED, OFFENSIVE, STOLEN_WORK, OTHER]
@@ -7560,10 +7710,10 @@ components:
         creatorId:
           type: string
           format: uuid
-          description: The showcase of a `CREATOR`, `LISTING` or `POST` target, for a link to its preview; omitted for a conversation and a target that is gone.
+          description: The showcase of a `CREATOR`, `LISTING`, `POST` or `FEEDBACK` target, for a link to its preview; omitted for a conversation and a target that is gone.
         targetTitle:
           type: string
-          description: The name of the showcase, the title of the listing or the request, or the beginning of the post; omitted for a conversation and a target that is gone.
+          description: The name of the showcase, the title of the listing or the request, or the beginning of the post; omitted for a conversation, a feedback and a target that is gone.
         accused:
           $ref: '#/components/schemas/AdminUserRef'
         reporter:
@@ -7582,6 +7732,71 @@ components:
           format: date-time
         resolutionNote:
           type: string
+        feedback:
+          $ref: '#/components/schemas/Feedback'
+        orderCount:
+          type: integer
+          format: int32
+          minimum: 1
+          description: How many orders the reporter and the accused have with each other (`getComplaintOrders`); omitted when there are none (ADR 0063).
+    AdminOrder:
+      type: object
+      description: An order of the two people of a complaint as an administrator reads it (ADR 0063). The messages of the two stay unread.
+      required: [id, state, reporterRole, text, currency, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          $ref: '#/components/schemas/OrderState'
+        reporterRole:
+          $ref: '#/components/schemas/ConversationRole'
+        listing:
+          $ref: '#/components/schemas/OrderListing'
+        text:
+          type: string
+          description: The wishes of the buyer or the terms of the master's offer.
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+        currency:
+          type: string
+          pattern: '^[A-Z]{3}$'
+          example: RUB
+        wantedBy:
+          type: string
+          format: date
+        dueDate:
+          type: string
+          format: date
+        createdAt:
+          type: string
+          format: date-time
+        proposedAt:
+          type: string
+          format: date-time
+        acceptedAt:
+          type: string
+          format: date-time
+        readyAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+        closedBy:
+          $ref: '#/components/schemas/OrderActor'
+        closeReason:
+          type: string
+    AdminOrderList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOrder'
     AdminComplaintPage:
       allOf:
         - $ref: '#/components/schemas/CursorPage'
@@ -8326,7 +8541,7 @@ components:
     OrderState:
       type: string
       description: |
-        `REQUESTED` waits for the side that did not start it; `ACCEPTED` is in work; `READY` is done by the master and waits for the buyer; `COMPLETED`, `DECLINED`, `CANCELLED` and `EXPIRED` (no answer in 7 days) are closed.
+        `REQUESTED` waits for an answer: a request of the buyer for the master, an offer or a request with the terms of the master (`proposedAt`) for the buyer; `ACCEPTED` is in work; `READY` is done by the master and waits for the buyer; `COMPLETED`, `DECLINED`, `CANCELLED` and `EXPIRED` (no answer in 7 days) are closed.
       enum: [REQUESTED, ACCEPTED, READY, COMPLETED, DECLINED, CANCELLED, EXPIRED]
     OrderListState:
       type: string
@@ -8352,6 +8567,11 @@ components:
           type: string
         type:
           $ref: '#/components/schemas/ListingType'
+        priceMinor:
+          type: integer
+          format: int64
+          minimum: 0
+          description: The price on the showcase when the order was made, in minor units; the lowest one of a service or a made-to-order item. Omitted when there was none, and for orders made before it was kept (ADR 0063).
     Order:
       type: object
       description: |
@@ -8389,7 +8609,7 @@ components:
           type: integer
           format: int64
           minimum: 0
-          description: The agreed price in minor units (kopecks); omitted while a request of the buyer waits for the master.
+          description: The price in minor units (kopecks), offered or proposed by the master while the order is `REQUESTED`, agreed from `ACCEPTED` on; omitted while a request of the buyer waits for the master.
         currency:
           type: string
           pattern: '^[A-Z]{3}$'
@@ -8405,6 +8625,10 @@ components:
         createdAt:
           type: string
           format: date-time
+        proposedAt:
+          type: string
+          format: date-time
+          description: When the master named the price for a request of the buyer that needed the buyer's word (ADR 0063); stays after the answer.
         acceptedAt:
           type: string
           format: date-time
@@ -8630,6 +8854,13 @@ components:
         createdAt:
           type: string
           format: date-time
+        reopenedAt:
+          type: string
+          format: date-time
+          description: When the author opened the request again after a cancelled order (ADR 0063); omitted for one that was published once.
+        canReopen:
+          type: boolean
+          description: Whether the caller may open the request again (`reopenTender`); always `false` for anybody but the author.
         closesAt:
           type: string
           format: date-time

@@ -4,14 +4,14 @@ import Link from "@/components/link"
 import { Calculator } from "lucide-react"
 import { ComplaintButton } from "@/components/complaint-button"
 import { WriteButton } from "@/components/messaging/write-button"
-import { OrderButton } from "@/components/orders/order-form"
+import { OrderButton, type OrderedListing } from "@/components/orders/order-form"
 import { Button } from "@/components/ui/button"
 import { useIsWide } from "@/hooks/use-mobile"
 import { useFeatures } from "@/lib/features"
 
 interface MainActionsProps {
   creatorId: string
-  listing: { id: string; title: string }
+  listing: OrderedListing
 }
 
 /** «Заказать» is the main button while orders are on, «Написать» beside it; with orders off «Написать» is the main one. */
