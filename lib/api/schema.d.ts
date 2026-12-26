@@ -1863,6 +1863,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/users/{id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read what was decided about a person
+         * @description The history of an account from the audit log (AC-17, ADR 0066), the newest first: its suspensions, the decisions about its showcase and the content of it, the decided complaints about the person, the requests of the board and the reviews of theirs that were removed. An unknown or deleted account is `404`.
+         */
+        get: operations["listUserDecisions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/users/{id}/suspend": {
         parameters: {
             query?: never;
@@ -1912,7 +1932,7 @@ export interface paths {
         };
         /**
          * Get the inquiry metrics of the pilot
-         * @description Every new conversation counts as one inquiry. `replyRate` is the share of new conversations in which the creator replied (omitted when there are none). Test accounts are excluded.
+         * @description Every new conversation counts as one inquiry. The creator has answered it with a message or with a step on an order of it: a price, an acceptance, a refusal, an offer (ADR 0066). `replyRate` is the share of new conversations that are answered (omitted when there are none), `replyRateIn72h` the share of those answered within 72 hours among the ones whose 72 hours are over or that were answered in time. Test accounts are excluded.
          */
         get: operations["getInquiryMetrics"];
         put?: never;
@@ -1935,6 +1955,66 @@ export interface paths {
          * @description Active (published and not suspended) showcases and newly published ones per month, plus the current number of showcases per status. Test accounts are excluded.
          */
         get: operations["getShowcaseMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/metrics/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the order metrics of the pilot
+         * @description Every order counts in the month it was made in, whatever way it came: a request of a buyer, an offer of a master, a chosen answer on the board. The other numbers say what has become of the orders of that month by now. Test accounts are excluded (ADR 0066).
+         */
+        get: operations["getOrderMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/metrics/tenders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the metrics of the board of the pilot
+         * @description The requests of buyers put up in each month, how many of them have an answer, how many answers there are and in how many the buyer has chosen a master, by now. Test accounts are excluded (ADR 0066).
+         */
+        get: operations["getTenderMetrics"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/quick-feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the showcases whose reviews come too soon
+         * @description A sign of invented orders for the administrators to look at (ADR 0066): showcases with at least two reviews of the last 90 days that came within an hour of the request of the order, which was completed by then. The most of them first, at most 50 showcases. Nothing happens to them by itself.
+         */
+        get: operations["getQuickFeedback"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3581,7 +3661,7 @@ export interface components {
             conversations: number;
             /**
              * Format: int32
-             * @description Of those, the ones the master has written in.
+             * @description Of those, the ones the master has answered with a message or with a step on an order (ADR 0066).
              */
             answered: number;
             /**
@@ -4550,6 +4630,43 @@ export interface components {
             createdAt: string;
             showcase?: components["schemas"]["AdminUserShowcase"];
         };
+        /**
+         * @description What an administrator did, as the audit log names it.
+         * @enum {string}
+         */
+        DecisionAction: "APPROVE_CREATOR" | "REJECT_CREATOR" | "SUSPEND_CREATOR" | "UNSUSPEND_CREATOR" | "VERIFY_CREATOR" | "UNVERIFY_CREATOR" | "APPROVE_CONTENT" | "REJECT_CONTENT" | "SUSPEND_USER" | "UNSUSPEND_USER" | "COMPLAINT_ACTION_TAKEN" | "COMPLAINT_DISMISSED" | "REMOVE_TENDER" | "DELETE_FEEDBACK";
+        /**
+         * @example {
+         *       "id": "0192f1c6-7777-7000-8000-000000000007",
+         *       "action": "REJECT_CREATOR",
+         *       "at": "2026-12-20T10:15:00Z",
+         *       "reason": "The photos do not show your own work.",
+         *       "actorName": "Olga",
+         *       "own": false
+         *     }
+         */
+        AdminDecision: {
+            /** Format: uuid */
+            id: string;
+            action: components["schemas"]["DecisionAction"];
+            /** Format: date-time */
+            at: string;
+            /** @description The reason the person was given, or the note of a decided complaint. */
+            reason?: string;
+            /** @description The administrator; omitted when the account is gone and when `own`. */
+            actorName?: string;
+            /** @description The person did it themselves, for example lost the mark of a verified showcase by giving it another name. */
+            own: boolean;
+        };
+        /**
+         * @example {
+         *       "items": [],
+         *       "nextCursor": null
+         *     }
+         */
+        AdminDecisionPage: components["schemas"]["CursorPage"] & {
+            items: components["schemas"]["AdminDecision"][];
+        };
         AdminUserPage: components["schemas"]["CursorPage"] & {
             items: components["schemas"]["AdminUser"][];
         };
@@ -4666,6 +4783,7 @@ export interface components {
             profile: components["schemas"]["MyCreatorProfile"];
             calculator?: components["schemas"]["Calculator"];
             owner: components["schemas"]["AdminUserRef"];
+            quickFeedback?: components["schemas"]["QuickFeedbackCount"];
             listings: components["schemas"]["MyListing"][];
             portfolioItems: components["schemas"]["MyPortfolioItem"][];
             /** @description Every post that waits for a decision, every one with `changedSinceReview` and the 50 newest, the newest first (ADR 0025, 0050). */
@@ -4736,6 +4854,16 @@ export interface components {
              * @description `conversationsWithCreatorReply / newConversations`; omitted when there are no new conversations.
              */
             replyRate?: number;
+            /**
+             * Format: int32
+             * @description Those that the creator answered within 72 hours of the first message.
+             */
+            conversationsAnsweredIn72h: number;
+            /**
+             * Format: double
+             * @description The share of `conversationsAnsweredIn72h` among the conversations whose 72 hours are over or that were answered in time; omitted when there are none.
+             */
+            replyRateIn72h?: number;
             /** Format: int32 */
             activeShowcases: number;
         };
@@ -4747,7 +4875,9 @@ export interface components {
          *           "periodStart": "2026-10-01",
          *           "newConversations": 10,
          *           "conversationsWithCreatorReply": 6,
+         *           "conversationsAnsweredIn72h": 5,
          *           "replyRate": 0.6,
+         *           "replyRateIn72h": 0.5,
          *           "activeShowcases": 12
          *         }
          *       ]
@@ -4757,6 +4887,138 @@ export interface components {
             /** @enum {string} */
             groupBy: "month";
             buckets: components["schemas"]["InquiryMetricsBucket"][];
+        };
+        OrderMetricsBucket: {
+            /** Format: date */
+            periodStart: string;
+            /** Format: int32 */
+            newOrders: number;
+            /**
+             * Format: int32
+             * @description Taken into work at some point, whatever became of them later.
+             */
+            acceptedOrders: number;
+            /** Format: int32 */
+            completedOrders: number;
+            /** Format: int32 */
+            declinedOrders: number;
+            /**
+             * Format: int32
+             * @description Nobody answered in time.
+             */
+            expiredOrders: number;
+            /** Format: int32 */
+            cancelledOrders: number;
+            /**
+             * Format: int64
+             * @description The sum of the agreed prices of the completed orders, in kopecks. The money itself goes past the site.
+             */
+            completedAmountMinor: number;
+        };
+        /**
+         * @example {
+         *       "groupBy": "month",
+         *       "buckets": [
+         *         {
+         *           "periodStart": "2026-12-01",
+         *           "newOrders": 10,
+         *           "acceptedOrders": 7,
+         *           "completedOrders": 5,
+         *           "declinedOrders": 1,
+         *           "expiredOrders": 1,
+         *           "cancelledOrders": 1,
+         *           "completedAmountMinor": 1250000
+         *         }
+         *       ]
+         *     }
+         */
+        OrderMetrics: {
+            /** @enum {string} */
+            groupBy: "month";
+            buckets: components["schemas"]["OrderMetricsBucket"][];
+        };
+        TenderMetricsBucket: {
+            /** Format: date */
+            periodStart: string;
+            /** Format: int32 */
+            newTenders: number;
+            /**
+             * Format: int32
+             * @description Those with at least one answer.
+             */
+            tendersWithBids: number;
+            /**
+             * Format: int32
+             * @description The answers to the requests of the month.
+             */
+            bids: number;
+            /**
+             * Format: int32
+             * @description Those where the buyer has chosen a master.
+             */
+            chosenTenders: number;
+        };
+        /**
+         * @example {
+         *       "groupBy": "month",
+         *       "buckets": [
+         *         {
+         *           "periodStart": "2026-12-01",
+         *           "newTenders": 8,
+         *           "tendersWithBids": 6,
+         *           "bids": 14,
+         *           "chosenTenders": 4
+         *         }
+         *       ]
+         *     }
+         */
+        TenderMetrics: {
+            /** @enum {string} */
+            groupBy: "month";
+            buckets: components["schemas"]["TenderMetricsBucket"][];
+        };
+        /** @description Reviews of the last 90 days that came within an hour of the request of the order; there only when there are at least two (ADR 0066). */
+        QuickFeedbackCount: {
+            /** Format: int32 */
+            quickCount: number;
+            /**
+             * Format: int32
+             * @description All the reviews of the showcase.
+             */
+            feedbackCount: number;
+        };
+        QuickFeedbackShowcase: {
+            /** Format: uuid */
+            creatorId: string;
+            displayName?: string;
+            /** Format: int32 */
+            quickCount: number;
+            /**
+             * Format: int32
+             * @description All the reviews of the showcase.
+             */
+            feedbackCount: number;
+            /**
+             * Format: date-time
+             * @description When the last of the quick reviews came.
+             */
+            lastAt: string;
+        };
+        /**
+         * @example {
+         *       "items": [
+         *         {
+         *           "creatorId": "0192f1c6-1111-7000-8000-000000000001",
+         *           "displayName": "Anna Ink",
+         *           "quickCount": 3,
+         *           "feedbackCount": 5,
+         *           "lastAt": "2026-12-20T10:15:00Z"
+         *         }
+         *       ]
+         *     }
+         */
+        QuickFeedbackShowcaseList: {
+            items: components["schemas"]["QuickFeedbackShowcase"][];
         };
         ShowcaseMetricsBucket: {
             /** Format: date */
@@ -9432,6 +9694,38 @@ export interface operations {
             403: components["responses"]["Forbidden"];
         };
     };
+    listUserDecisions: {
+        parameters: {
+            query?: {
+                /** @description Opaque cursor from `nextCursor` of the previous page. */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Page size. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path: {
+                /** @description Account id. */
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A page of decisions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminDecisionPage"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     suspendUser: {
         parameters: {
             query?: never;
@@ -9567,6 +9861,88 @@ export interface operations {
                 };
             };
             400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getOrderMetrics: {
+        parameters: {
+            query?: {
+                /** @description First day of the period (inclusive); defaults to the first day of the month three months before `to`. */
+                from?: components["parameters"]["MetricsFrom"];
+                /** @description Last day of the period (inclusive); defaults to today. */
+                to?: components["parameters"]["MetricsTo"];
+                /** @description Bucket size; only months in v1. */
+                groupBy?: components["parameters"]["MetricsGroupBy"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One bucket per month. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderMetrics"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getTenderMetrics: {
+        parameters: {
+            query?: {
+                /** @description First day of the period (inclusive); defaults to the first day of the month three months before `to`. */
+                from?: components["parameters"]["MetricsFrom"];
+                /** @description Last day of the period (inclusive); defaults to today. */
+                to?: components["parameters"]["MetricsTo"];
+                /** @description Bucket size; only months in v1. */
+                groupBy?: components["parameters"]["MetricsGroupBy"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One bucket per month. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenderMetrics"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getQuickFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The showcases. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuickFeedbackShowcaseList"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
         };

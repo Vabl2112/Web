@@ -9,6 +9,7 @@ export const ADMIN_PREFIX = "admin-"
 
 export const queueKey = (state: string) => `${ADMIN_PREFIX}queue-${state}`
 export const creatorKey = (id: string) => `${ADMIN_PREFIX}creator-${id}`
+export const decisionsKey = (userId: string, limit: number) => `${ADMIN_PREFIX}decisions-${userId}-${limit}`
 export const complaintsKey = (state: string) => `${ADMIN_PREFIX}complaints-${state}`
 
 /** How much waits in every queue; read again after each decision and when the person comes back to the tab of the browser. */
