@@ -30,8 +30,9 @@ const DESCRIPTIONS: Record<ComplaintTargetKind, string> = {
   CREATOR: "Что не так с этой витриной?",
   LISTING: "Что не так с этой позицией?",
   POST: "Что не так с этим постом?",
-  CONVERSATION: "Что не так в этой переписке? Сообщения администраторы не читают — опишите, что случилось.",
+  CONVERSATION: "Что не так в этой переписке? Администраторы увидят ваши заказы друг у друга, но не сообщения: опишите, что случилось.",
   TENDER: "Что не так с этой заявкой?",
+  FEEDBACK: "Что не так с этим отзывом?",
 }
 
 const BLANK = { reason: null as ComplaintReason | null, text: "" }
@@ -143,7 +144,7 @@ export function ComplaintButton({ targetKind, targetId, iconOnly = false, classN
   if (account === null) {
     return (
       <Button asChild variant={variant} size={size} className={classes} title="Пожаловаться">
-        <Link href={`/login?returnTo=${encodeURIComponent(pathname)}`}>{content}</Link>
+        <Link href={`/login?returnTo=${encodeURIComponent(targetKind === "FEEDBACK" ? `${pathname}#feedback` : pathname)}`}>{content}</Link>
       </Button>
     )
   }

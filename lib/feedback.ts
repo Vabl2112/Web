@@ -1,4 +1,19 @@
 import type { Features } from "@/lib/features"
+import { SITE_TIME_ZONE } from "@/lib/posts"
+
+/** The answer of a master to a feedback is up to 1000 characters (ADR 0063). */
+export const MAX_REPLY_TEXT = 1000
+
+const DATE = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: SITE_TIME_ZONE })
+
+/** The day of a feedback or of the answer to it, the same on the server and in the browser. */
+export const feedbackDate = (iso: string) => DATE.format(new Date(iso))
+
+/** What is wrong with an answer before it is sent, or `null`. */
+export function replyProblem(text: string): string | null {
+  if (!text.trim()) return "Напишите ответ."
+  return text.trim().length > MAX_REPLY_TEXT ? `Ответ длиннее ${MAX_REPLY_TEXT} символов.` : null
+}
 
 type Contact = Pick<Features, "messaging" | "orders">
 

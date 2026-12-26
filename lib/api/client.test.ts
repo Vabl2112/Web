@@ -70,6 +70,9 @@ describe("withReturnTo", () => {
 describe("returnToOf", () => {
   it("keeps the path and the query of this site", () => {
     expect(returnToOf("/cabinet/listings", "?page=2")).toBe("/cabinet/listings?page=2")
+    // The tab of a showcase: a letter about a feedback leads there.
+    expect(returnToOf("/creators/1#feedback")).toBe("/creators/1#feedback")
+    expect(returnToOf("//evil.example#feedback")).toBe("/")
   })
 
   it("never returns the person to another site", () => {

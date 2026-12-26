@@ -81,11 +81,12 @@ export function titleOf(tender: Pick<Tender, "title">): string {
 }
 
 /** How the request stands for the person who looks at it; `null` when there is nothing to add to its state. */
-export function outcomeText(tender: Pick<Tender, "state" | "mine" | "myBid" | "closeReason">): string | null {
+export function outcomeText(tender: Pick<Tender, "state" | "mine" | "myBid" | "closeReason" | "canReopen">): string | null {
   switch (tender.state) {
     case "OPEN":
       return !tender.mine && tender.myBid ? `Вы откликнулись: ${bidTermsOf(tender.myBid).join(", ")}` : null
     case "CHOSEN":
+      if (tender.canReopen) return "Заказ по заявке отменён. Откройте её снова: прежние отклики на месте, и ответят новые мастера."
       if (tender.mine) return "Вы выбрали мастера, по заявке есть заказ."
       if (!tender.myBid) return null
       return tender.myBid.chosen ? "Покупатель выбрал вас." : "Покупатель выбрал другого мастера."

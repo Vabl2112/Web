@@ -113,8 +113,8 @@ function ChooseDialog({ tender, bid, onClose, onFailure }: { tender: Tender; bid
         <DialogHeader>
           <DialogTitle>Выбрать этого мастера?</DialogTitle>
           <DialogDescription>
-            {bid.creator?.displayName}: {bidTermsOf(bid).join(", ")}. Получится заказ на этих условиях, мастер узнает о нём сразу. Заявка закроется, выбрать другой отклик
-            будет нельзя.
+            {bid.creator?.displayName}: {bidTermsOf(bid).join(", ")}. Получится заказ на этих условиях, мастер узнает о нём сразу. Заявка закроется: выбрать
+            другой отклик можно будет, только если заказ отменится.
           </DialogDescription>
         </DialogHeader>
         <div className="flex justify-end gap-2">

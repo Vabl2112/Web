@@ -130,10 +130,17 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
   )
 }
 
+export interface OrderedListing {
+  id: string
+  title: string
+  /** The price of a ready product, for the words of the form: at this price the order needs no second word of the buyer (ADR 0063). */
+  readyPrice?: string
+}
+
 interface OrderButtonProps {
   creatorId: string
   /** The listing the person is looking at: it goes with the order, its title and type are kept in it. */
-  listing?: { id: string; title: string }
+  listing?: OrderedListing
   label?: ReactNode
   className?: string
   variant?: ComponentProps<typeof Button>["variant"]
@@ -190,7 +197,10 @@ export function OrderButton({ creatorId, listing, label = "Заказать", cl
           <DialogHeader>
             <DialogTitle>Заказать у мастера</DialogTitle>
             <DialogDescription>
-              {listing ? `Заказ позиции «${listing.title}». ` : ""}Цену и срок назовёт мастер, когда примет заказ.
+              {listing ? `Заказ позиции «${listing.title}». ` : ""}
+              {listing?.readyPrice
+                ? `Если мастер подтвердит цену витрины, ${listing.readyPrice}, заказ сразу пойдёт в работу. Другую цену он сначала предложит вам.`
+                : "Мастер назовёт цену и срок, а вы согласитесь или откажетесь."}
             </DialogDescription>
           </DialogHeader>
           {!account.emailVerified ? <ConfirmAddress purpose="Чтобы отправить запрос мастеру" returnTo={back} /> : null}
@@ -218,7 +228,7 @@ export function ChatOrderDialog({ target, open, onClose }: { target: Target; ope
         <DialogHeader>
           <DialogTitle>{offer ? "Предложить заказ" : "Оформить заказ"}</DialogTitle>
           <DialogDescription>
-            {offer ? "Запишите, о чём договорились: покупатель примет заказ или откажется." : "Цену и срок назовёт мастер, когда примет заказ."}
+            {offer ? "Запишите, о чём договорились: покупатель примет заказ или откажется." : "Мастер назовёт цену и срок, а вы согласитесь или откажетесь."}
           </DialogDescription>
         </DialogHeader>
         {open ? <OrderForm target={target} onDone={onClose} /> : null}

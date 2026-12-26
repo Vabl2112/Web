@@ -22,9 +22,10 @@ test("a person leaves feedback after the creator has answered, the stars show on
   await expect(page.getByText(orders ? /Оставить отзыв можно после заказа/ : /Оставить отзыв можно после переписки с мастером/)).toBeVisible()
 
   if (orders) {
-    // The buyer orders and the master accepts (through the API); then the form is there.
+    // The buyer orders and agrees to the price of the master (through the API); then the form is there.
     const order = await buyerApi.ok<{ id: string }>(buyerApi.post("/orders", { creatorId: creator.creatorId, text: "Кружку, пожалуйста." }), 201)
     await creator.api.ok(creator.api.post(`/orders/${order.id}/accept`, { priceMinor: 250000 }))
+    await buyerApi.ok(buyerApi.post(`/orders/${order.id}/accept`))
   } else {
     // The buyer writes and the creator answers (through the API); then the form is there.
     const conversation = await buyerApi.ok<{ id: string }>(
@@ -88,4 +89,55 @@ test("a person leaves feedback after the creator has answered, the stars show on
   await buyerApi.dispose()
   await guest.close()
   await adminPage.close()
+})
+
+test("a master answers a feedback and complains about it, an administrator sees the orders of the two and removes it (AC-47, AC-77, ADR 0063)", async ({ page, browser }) => {
+  test.skip(!(await ordersAreOn()), "orders are off in this backend")
+  await (await adminApi()).dispose()
+  const creator = await prepareCreator("answers", { publish: true })
+  const buyer = newPerson("unhappy")
+  await registerConfirmed(buyer)
+  const buyerApi = await Api.login(buyer.email, buyer.password)
+  const order = await buyerApi.ok<{ id: string }>(buyerApi.post("/orders", { creatorId: creator.creatorId, text: "Кружку к празднику." }), 201)
+  await creator.api.ok(creator.api.post(`/orders/${order.id}/accept`, { priceMinor: 250000 }))
+  await buyerApi.ok(buyerApi.post(`/orders/${order.id}/accept`))
+  await creator.api.ok(creator.api.post(`/orders/${order.id}/cancel`, { reason: "Кончилась глина." }))
+  await buyerApi.ok(buyerApi.post(`/creators/${creator.creatorId}/feedback`, { rating: 1, text: "Заказывайте лучше у меня." }), 201)
+
+  // The address of the mail opens the tab; the master answers, and everybody sees the answer.
+  await signIn(page, creator.person, `/creators/${creator.creatorId}#feedback`)
+  const item = page.getByRole("listitem").filter({ hasText: "Заказывайте лучше у меня." })
+  await item.getByRole("button", { name: "Ответить" }).click()
+  await item.getByRole("button", { name: "Опубликовать ответ" }).click()
+  await expect(item.getByText("Напишите ответ.")).toBeVisible()
+  await item.getByLabel("Ваш ответ, его увидят все").fill("Глина приехала, напишите нам.")
+  await item.getByRole("button", { name: "Опубликовать ответ" }).click()
+  await expect(item).toContainText("Ответ мастера")
+  await expect(item.getByRole("button", { name: "Изменить ответ" })).toBeVisible()
+  const guest = await browser.newPage()
+  await guest.goto(`/creators/${creator.creatorId}#feedback`)
+  await expect(guest.getByText("Глина приехала, напишите нам.")).toBeVisible()
+  await expect(guest.getByRole("button", { name: /ответ/i })).toHaveCount(0)
+
+  await item.getByRole("button", { name: "Пожаловаться" }).click()
+  await page.getByRole("radio", { name: "Спам или реклама" }).click()
+  await page.getByRole("button", { name: "Отправить жалобу" }).click()
+  await expect(page.getByText("Спасибо, жалоба отправлена.", { exact: false })).toBeVisible()
+
+  // The administrator reads the feedback and what the two have ordered, not their messages, and removes the feedback.
+  const admin = await browser.newPage()
+  await signIn(admin, ADMIN, "/admin/complaints")
+  const complaint = admin.getByRole("listitem").filter({ hasText: creator.person.email })
+  await expect(complaint).toContainText("Заказывайте лучше у меня.")
+  await complaint.getByRole("button", { name: "Заказы этих двоих: 1" }).click()
+  const orders = complaint.getByRole("list", { name: "Заказы этих двоих" })
+  await expect(orders).toContainText("Кружку к празднику.")
+  await expect(orders).toContainText("Отменён мастером. Причина: Кончилась глина.")
+  await expect(orders).toContainText(`Покупатель: ${buyer.name}`)
+  await complaint.getByRole("button", { name: "Удалить отзыв" }).click()
+  await admin.getByRole("button", { name: "Да, удалить" }).click()
+  await expect(complaint).not.toContainText("Заказывайте лучше у меня.")
+  await guest.reload()
+  await expect(guest.getByText("Пока нет отзывов.")).toBeVisible()
+  await buyerApi.dispose()
 })

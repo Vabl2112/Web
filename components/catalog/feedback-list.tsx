@@ -1,16 +1,16 @@
 "use client"
 
 import { useState } from "react"
+import { FeedbackReplyText, ReplyControls } from "@/components/catalog/feedback-reply"
 import { Stars } from "@/components/catalog/rating-stars"
+import { ComplaintButton } from "@/components/complaint-button"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { expectOk } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import type { Feedback } from "@/lib/catalog"
-import { SITE_TIME_ZONE } from "@/lib/posts"
-
-const DATE = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: SITE_TIME_ZONE })
+import { feedbackDate } from "@/lib/feedback"
 
 interface DeleteFeedbackButtonProps {
   id: string
@@ -68,10 +68,12 @@ interface FeedbackItemProps {
   feedback: Feedback
   /** An administrator may delete any feedback; the author's own is deleted in the form above the list. */
   canDelete: boolean
-  onDeleted(): void
+  /** The master of the showcase answers the feedback (ADR 0063). */
+  canReply: boolean
+  onChanged(): void
 }
 
-export function FeedbackItem({ feedback, canDelete, onDeleted }: FeedbackItemProps) {
+export function FeedbackItem({ feedback, canDelete, canReply, onChanged }: FeedbackItemProps) {
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -79,11 +81,16 @@ export function FeedbackItem({ feedback, canDelete, onDeleted }: FeedbackItemPro
         <Stars value={feedback.rating} />
         <span className="sr-only">Оценка {feedback.rating} из 5</span>
         <time dateTime={feedback.createdAt} className="text-sm text-muted-foreground">
-          {DATE.format(new Date(feedback.createdAt))}
+          {feedbackDate(feedback.createdAt)}
         </time>
       </div>
       {feedback.text ? <p className="break-words whitespace-pre-line">{feedback.text}</p> : null}
-      {canDelete ? <DeleteFeedbackButton id={feedback.id} label="Удалить (администратор)" onDeleted={onDeleted} /> : null}
+      {feedback.reply ? <FeedbackReplyText reply={feedback.reply} /> : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {canReply ? <ReplyControls feedback={feedback} onChanged={onChanged} /> : null}
+        {canDelete ? <DeleteFeedbackButton id={feedback.id} label="Удалить (администратор)" onDeleted={onChanged} /> : null}
+        <ComplaintButton targetKind="FEEDBACK" targetId={feedback.id} iconOnly={!canReply} className="ml-auto" />
+      </div>
     </li>
   )
 }

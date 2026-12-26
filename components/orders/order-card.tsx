@@ -80,6 +80,11 @@ export function OrderCard({ id }: { id: string }) {
       {waiting ? <p className="font-medium">{waiting}</p> : null}
       <BuyerRating order={order} />
       <OrderSteps order={order} size="default" />
+      {order.tenderId && tenders && order.myRole === "BUYER" && order.state === "CANCELLED" ? (
+        <Button asChild className="w-fit">
+          <Link href={`${TENDERS_PATH}/${order.tenderId}`}>Вернуться к заявке</Link>
+        </Button>
+      ) : null}
       {messaging ? (
         <Button type="button" variant="outline" className="w-fit" onClick={() => chat.open(order.conversationId)}>
           Открыть переписку

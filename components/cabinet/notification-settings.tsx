@@ -69,7 +69,7 @@ export function NotificationSettings() {
           />
           <div className="flex flex-col gap-1">
             <Label htmlFor={orderSwitchId}>{tenders ? "Письма о заказах и заявках" : "Письма о заказах"}</Label>
-            <p className="text-sm text-muted-foreground">Новый запрос или предложение, принятие, «Готово», отмена и завершение заказа{tenders ? ", отклики на ваши заявки" : ""}.</p>
+            <p className="text-sm text-muted-foreground">Новый запрос или предложение, цена мастера, «Готово», отмена и завершение заказа, отзывы о вашей витрине{tenders ? ", отклики на ваши заявки" : ""}.</p>
           </div>
         </div>
       ) : null}

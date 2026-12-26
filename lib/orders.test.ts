@@ -15,6 +15,7 @@ import {
   reasonProblem,
   requiredPrice,
   orderDateProblem,
+  showcasePriceOf,
   stepFormOf,
   waitingNotice,
   waitingText,
@@ -36,11 +37,31 @@ const order: Order = {
 
 describe("orders", () => {
   it("names the steps: the author withdraws a waiting order and cancels an accepted one", () => {
-    expect(actionLabel("ACCEPT", order)).toBe("Принять")
+    expect(actionLabel("ACCEPT", order)).toBe("Назвать цену")
+    expect(actionLabel("ACCEPT", { state: "REQUESTED", myRole: "BUYER" })).toBe("Принять")
+    expect(actionLabel("DECLINE", order)).toBe("Отклонить")
     expect(actionLabel("CANCEL", order)).toBe("Отозвать")
     expect(actionLabel("CANCEL", { state: "ACCEPTED" })).toBe("Отменить")
     expect(actionLabel("MARK_READY", order)).toBe("Готово")
     expect(actionLabel("COMPLETE", order)).toBe("Получил")
+  })
+
+  it("lets the buyer agree to the price of the master or refuse it (ADR 0063)", () => {
+    const proposed: Order = { ...order, myRole: "BUYER", priceMinor: 350000, proposedAt: "2026-12-08T11:00:00Z" }
+    expect(actionLabel("ACCEPT", proposed)).toBe("Согласен")
+    expect(actionLabel("DECLINE", proposed)).toBe("Отказаться")
+    expect(stepFormOf("ACCEPT", proposed)).toBe("none")
+    expect(waitingText(proposed)).toBe("Мастер назвал цену. Ждёт вашего согласия.")
+    expect(waitingText({ ...proposed, myRole: "CREATOR", actions: ["CANCEL"] })).toBe("Ждёт согласия покупателя.")
+    const agreed: Order = { ...proposed, state: "ACCEPTED", acceptedAt: "2026-12-08T12:00:00Z" }
+    expect(historyOf(agreed).map((event) => event.label)).toEqual(["Запрос покупателя", "Мастер назвал цену", "Покупатель согласился, заказ в работе"])
+  })
+
+  it("knows the price the buyer has seen: that of a ready product, not the lowest one of a service", () => {
+    const listing = { id: order.id, title: "Кружка", type: "READY_PRODUCT" as const, priceMinor: 250000 }
+    expect(showcasePriceOf({ listing })).toBe(250000)
+    expect(showcasePriceOf({ listing: { ...listing, type: "SERVICE" } })).toBeUndefined()
+    expect(showcasePriceOf({})).toBeUndefined()
   })
 
   it("asks a price only of a master who accepts a request, and a reason to cancel an accepted order", () => {

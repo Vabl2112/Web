@@ -35,16 +35,17 @@ export const LIST_TABS: Record<OrderListState, string> = { ACTIVE: "Активн
 export const ORDER_HINTS: readonly string[] = [
   "Об оплате и доставке покупатель и мастер договариваются напрямую: платформа деньги не принимает.",
   "Фиксируйте договорённость в заказе: цену, срок и что именно делается.",
-  "Если что-то пошло не так, пожалуйтесь на переписку: администраторы разберутся.",
+  "Если что-то пошло не так, пожалуйтесь на переписку: администраторы посмотрят заказ и могут приостановить витрину или аккаунт. Вернуть деньги мы не можем.",
 ]
 
-/** The words on the button of a step. The author of a waiting order withdraws it; an accepted order is cancelled. */
-export function actionLabel(action: OrderAction, order: Pick<Order, "state">): string {
+/** The words on the button of a step. The author of a waiting order withdraws it; an accepted order is cancelled. The master answers a request with a price, and the buyer agrees to it or not (ADR 0063). */
+export function actionLabel(action: OrderAction, order: Pick<Order, "state" | "proposedAt"> & Partial<Pick<Order, "myRole">>): string {
   switch (action) {
     case "ACCEPT":
-      return "Принять"
+      if (order.myRole === "CREATOR") return "Назвать цену"
+      return order.proposedAt ? "Согласен" : "Принять"
     case "DECLINE":
-      return "Отклонить"
+      return order.proposedAt ? "Отказаться" : "Отклонить"
     case "MARK_READY":
       return "Готово"
     case "COMPLETE":
@@ -65,6 +66,11 @@ export function stepFormOf(action: OrderAction, order: Pick<Order, "state" | "in
   if (action === "DECLINE") return "reason"
   if (action === "CANCEL") return order.state === "REQUESTED" ? "none" : "required-reason"
   return "confirm"
+}
+
+/** The price of the showcase the buyer has seen, for a ready product: at this price the order goes to work without asking the buyer again (ADR 0063). */
+export function showcasePriceOf(order: Pick<Order, "listing">): number | undefined {
+  return order.listing?.type === "READY_PRODUCT" ? order.listing.priceMinor : undefined
 }
 
 /** What is wrong with a date of the form: the API takes today (in UTC, as it counts) and later. */
@@ -161,7 +167,8 @@ export function historyOf(order: Order): OrderEvent[] {
   // An order of the board starts accepted: the master named the terms and the buyer chose them, one event.
   const first = order.tenderId ? "Покупатель выбрал отклик мастера" : order.initiator === "BUYER" ? "Запрос покупателя" : "Предложение мастера"
   const events: OrderEvent[] = [{ label: first, at: order.createdAt }]
-  if (order.acceptedAt && !order.tenderId) events.push({ label: "Принят в работу", at: order.acceptedAt })
+  if (order.proposedAt) events.push({ label: "Мастер назвал цену", at: order.proposedAt })
+  if (order.acceptedAt && !order.tenderId) events.push({ label: order.proposedAt ? "Покупатель согласился, заказ в работе" : "Принят в работу", at: order.acceptedAt })
   if (order.readyAt) events.push({ label: "Мастер отметил «Готово»", at: order.readyAt })
   if (order.closedAt) {
     const who = closedBy(order)
@@ -174,10 +181,11 @@ export function historyOf(order: Order): OrderEvent[] {
 export const waitsForMe = (order: Pick<Order, "actions">) => order.actions.includes("ACCEPT") || order.actions.includes("COMPLETE")
 
 /** One line about what the order waits for now, from the caller's side; `null` for a closed order. */
-export function waitingText(order: Pick<Order, "state" | "actions" | "myRole" | "autoCloseAt">): string | null {
+export function waitingText(order: Pick<Order, "state" | "actions" | "myRole" | "autoCloseAt" | "proposedAt">): string | null {
   const deadline = order.autoCloseAt ? ` до ${formatOrderMoment(order.autoCloseAt)}` : ""
   switch (order.state) {
     case "REQUESTED":
+      if (order.proposedAt) return order.myRole === "BUYER" ? `Мастер назвал цену. Ждёт вашего согласия${deadline}.` : `Ждёт согласия покупателя${deadline}.`
       return order.actions.includes("ACCEPT") ? `Ждёт вашего ответа${deadline}.` : `Ждёт ответа другой стороны${deadline}.`
     case "ACCEPTED":
       return order.myRole === "CREATOR" ? "Отметьте «Готово», когда работа будет сделана." : "Мастер работает над заказом."
