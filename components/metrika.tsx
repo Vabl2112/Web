@@ -88,13 +88,15 @@ function start(id: number) {
 
 /**
  * Calls [send] once the new page has its title: at once if the title already differs from [before] (or there was no page before),
- * otherwise when the title changes or after [TITLE_WAIT_MS], since two pages may share a title. The returned function sends at once
+ * otherwise when the title changes or after [TITLE_WAIT_MS], since two pages may share a title. Between two pages the old title is taken
+ * away before the new one is put, so an empty title is no title yet. The returned function sends at once
  * what still waits, so a page left early is still counted.
  */
 function afterTitle(before: string | undefined, send: () => void): () => void {
   let waiting = true
+  const isNew = () => document.title !== "" && document.title !== before
   const observer = new MutationObserver(() => {
-    if (document.title !== before) fire()
+    if (isNew()) fire()
   })
   const timer = window.setTimeout(() => fire(), TITLE_WAIT_MS)
   function fire() {
@@ -104,7 +106,7 @@ function afterTitle(before: string | undefined, send: () => void): () => void {
     window.clearTimeout(timer)
     send()
   }
-  if (before === undefined || document.title !== before) fire()
+  if (before === undefined || isNew()) fire()
   else observer.observe(document.head, { subtree: true, childList: true, characterData: true })
   return fire
 }
