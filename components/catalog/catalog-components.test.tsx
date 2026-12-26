@@ -57,6 +57,14 @@ describe("CreatorCard", () => {
     expect(html).not.toContain("<img")
   })
 
+  it("says that the master works in the whole country and until when no orders are taken (ADR 0065)", () => {
+    const html = renderToStaticMarkup(<CreatorCard creator={{ ...creator, nationwide: true, ordersPausedUntil: "2027-01-15" }} />)
+
+    expect(html).toContain("Керамика · по всей стране")
+    expect(html).toContain("Не принимает заказы до 15 января")
+    expect(renderToStaticMarkup(<CreatorCard creator={{ ...creator, nationwide: false }} />)).not.toMatch(/по всей стране|Не принимает/)
+  })
+
   it("adds the city, the tags and the avatar when there are some", () => {
     const html = renderToStaticMarkup(<CreatorCard creator={{ ...creator, city: KAZAN, tags: ["кружки", "ручная работа"], avatar: IMAGE }} />)
 
@@ -217,6 +225,13 @@ describe("CreatorProfileHeader", () => {
     expect(html).toContain("Посуда на гончарном круге.")
     expect(html).toContain("Казань")
     expect(html).toContain("кружки")
+  })
+
+  it("says that the master works in the whole country and until when no orders are taken (ADR 0065)", () => {
+    const html = renderToStaticMarkup(<CreatorProfileHeader creator={{ ...profile, nationwide: true, ordersPausedUntil: "2027-01-15" }} />)
+
+    expect(html).toContain("Работает по всей стране")
+    expect(html).toContain("Не принимает заказы до 15 января")
   })
 
   it("shows the stars, the mark, the experience and the works from the API (AC-47, AC-48)", () => {

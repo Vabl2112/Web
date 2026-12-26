@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EGG API
-  version: 0.7.0
+  version: 0.8.0
   description: |
     REST API of the EGG platform, a marketplace of creative people. This file is the source of truth for the backend and the web client.
 
@@ -726,7 +726,7 @@ paths:
       summary: List published showcases
       description: |
         Only showcases in status `PUBLISHED` without suspension reasons. Newest first (`publishedAt` descending, then id) unless `sort` says otherwise.
-        Without `cityId` every city and showcases without a city are returned; with `cityId` only that city.
+        Without `cityId` every city and showcases without a city are returned; with `cityId` that city and the showcases that work in the whole country (ADR 0065).
         `q` searches name, description and tags with Russian morphology and tolerates typos.
       x-egg-auth: public
       security: []
@@ -1195,7 +1195,7 @@ paths:
       summary: List listings of all three types
       description: |
         Services, ready products and made-to-order items in one list, newest first by default. Only approved `ACTIVE` listings of published showcases.
-        With `cityId` and `includeDelivery=true` (the default) listings with delivery are added to the listings of that city.
+        With `cityId` and `includeDelivery=true` (the default) listings with delivery are added to the listings of that city, and so are listings without a city of a showcase that works in the whole country (ADR 0065).
         The filters of the page of services and goods (ADR 0022): the subcategory, the price, the stock, the verified mark of the maker and the order.
         The page also says how many listings match the filters (`total`).
       x-egg-auth: public
@@ -1782,7 +1782,7 @@ paths:
       operationId: updateMyCreatorProfile
       summary: Replace the text fields of my showcase
       description: |
-        Replaces `displayName`, `bio`, `categoryId`, `tags` and `cityId`; an omitted field is cleared. `avatarMediaId` is the exception: omitted keeps the current avatar, a new media id replaces it (on a published showcase the new avatar waits for approval while the old one stays public). Remove the avatar with `deleteMyAvatar`.
+        Replaces `displayName`, `bio`, `categoryId`, `tags`, `cityId` and `nationwide`; an omitted field is cleared. A submitted or published showcase that has a city or `nationwide` cannot be left without both (`409 SHOWCASE_MINIMUM_VIOLATION`). `avatarMediaId` is the exception: omitted keeps the current avatar, a new media id replaces it (on a published showcase the new avatar waits for approval while the old one stays public). Remove the avatar with `deleteMyAvatar`.
         On a published showcase text changes are visible at once and set `changedSinceReview`; clearing `displayName` or `categoryId` answers `409 SHOWCASE_MINIMUM_VIOLATION`.
         A media id that is unknown or belongs to somebody else answers `404`.
       x-egg-auth: creator
@@ -1837,12 +1837,64 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /v1/me/creator-profile/order-pause:
+    put:
+      tags: [catalog]
+      operationId: pauseMyOrders
+      summary: Take no orders until a day
+      description: |
+        The showcase stays in the catalog with the note until when it takes no orders (ADR 0065). Buyers may still write; the orders in work, the offers of the master and the board go on. On the day itself the pause is over. The day is after today (in UTC) and at most 366 days ahead, otherwise `400`. A second call moves the day.
+      x-egg-auth: creator
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OrderPauseInput'
+      responses:
+        '200':
+          description: The showcase with its pause.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyCreatorProfile'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [catalog]
+      operationId: resumeMyOrders
+      summary: Take orders again
+      description: Ends the pause at once; without a pause nothing changes.
+      x-egg-auth: creator
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      responses:
+        '200':
+          description: The showcase without a pause.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MyCreatorProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /v1/me/creator-profile/publication-checklist:
     get:
       tags: [catalog]
       operationId: getPublicationChecklist
       summary: Check what is missing for publication
-      description: The minimum is a display name, a category, at least one approved-or-pending listing and at least three portfolio works.
+      description: The minimum is a display name, a category, a city or `nationwide`, at least one approved-or-pending listing and at least three portfolio works.
       x-egg-auth: creator
       responses:
         '200':
@@ -3932,7 +3984,7 @@ paths:
       operationId: requestOrder
       summary: Ask the master of a showcase for an order
       description: |
-        The buyer asks the master of a public showcase to take an order (ADR 0029). The text also goes to the conversation of the pair as a message, and the conversation is created when there is none. The master names the price and the date when accepting; no money passes through the platform. An unknown or hidden showcase or listing is `404`; one's own showcase is `422 OWN_TARGET`; a request of the caller to the same showcase that still waits for an answer is `409 ORDER_PENDING`; an owner who has deleted the account is `409 COUNTERPART_DELETED`. At most 20 new orders a day per person, and the limits of messages apply (`429`).
+        The buyer asks the master of a public showcase to take an order (ADR 0029). The text also goes to the conversation of the pair as a message, and the conversation is created when there is none. The master names the price and the date when accepting; no money passes through the platform. An unknown or hidden showcase or listing is `404`; one's own showcase is `422 OWN_TARGET`; a request of the caller to the same showcase that still waits for an answer is `409 ORDER_PENDING`; a master who takes no orders now is `409 ORDERS_PAUSED` (`CreatorProfile.ordersPausedUntil`, ADR 0065); an owner who has deleted the account is `409 COUNTERPART_DELETED`. At most 20 new orders a day per person, and the limits of messages apply (`429`).
       x-egg-auth: verified
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -3958,7 +4010,7 @@ paths:
         '404':
           $ref: '#/components/responses/NotFound'
         '409':
-          description: A request of the caller to this showcase waits for an answer already, or the owner has deleted the account.
+          description: A request of the caller to this showcase waits for an answer already, the master takes no orders now, or the owner has deleted the account.
           content:
             application/problem+json:
               schema:
@@ -6352,6 +6404,13 @@ components:
           description: The first approved works of the showcase in the order its creator chose, at most four, so a card shows what the master makes (ADR 0036); empty while there are none.
           items:
             $ref: '#/components/schemas/WorkPreview'
+        nationwide:
+          type: boolean
+          description: The creator works in the whole country, instead of a city (ADR 0065). Always in a response; a showcase published before the question has neither.
+        ordersPausedUntil:
+          type: string
+          format: date
+          description: The first day on which the showcase takes orders again (ADR 0065); omitted while it takes them. Until then `requestOrder` is `409 ORDERS_PAUSED`.
     WorkPreview:
       type: object
       description: A work shown small on the card of a showcase (ADR 0036); the whole portfolio is `listCreatorPortfolioItems`.
@@ -6428,6 +6487,13 @@ components:
           type: integer
           minimum: 1950
           description: The year the creator started; the web shows the years of experience.
+        nationwide:
+          type: boolean
+          description: The creator works in the whole country, instead of a city (ADR 0065). Always in a response; a showcase published before the question has neither.
+        ordersPausedUntil:
+          type: string
+          format: date
+          description: The first day on which the showcase takes orders again (ADR 0065); omitted while it takes them. Until then `requestOrder` is `409 ORDERS_PAUSED`.
         publishedAt:
           type: string
           format: date-time
@@ -7035,7 +7101,9 @@ components:
       enum: [ACTIVE, HIDDEN]
     MissingRequirement:
       type: string
-      enum: [DISPLAY_NAME, CATEGORY, LISTING_MIN_1, PORTFOLIO_MIN_3]
+      description: |
+        What a showcase lacks for a submission. `PLACE` is a city or `nationwide` (ADR 0065); it is asked for at the submission only, so a showcase that was published without it stays published.
+      enum: [DISPLAY_NAME, CATEGORY, PLACE, LISTING_MIN_1, PORTFOLIO_MIN_3]
     ReviewedImage:
       type: object
       required: [image, reviewStatus]
@@ -7071,6 +7139,9 @@ components:
         cityId:
           type: string
           format: uuid
+        nationwide:
+          type: boolean
+          description: The creator works in the whole country (ADR 0065). Instead of `cityId`; both together are `400`. Omitted means `false`.
         avatarMediaId:
           type: string
           format: uuid
@@ -7085,6 +7156,14 @@ components:
         categoryId: 0192f1c6-1111-7000-8000-000000000001
         tags: [mugs, handmade]
         experienceSinceYear: 2016
+    OrderPauseInput:
+      type: object
+      required: [until]
+      properties:
+        until:
+          type: string
+          format: date
+          description: The first day on which the showcase takes orders again.
     MyCreatorProfile:
       type: object
       description: The showcase as its creator sees it. Optional values are omitted when absent.
@@ -7131,6 +7210,13 @@ components:
         rejectionReason:
           type: string
           description: Present while `status` is `REJECTED`.
+        nationwide:
+          type: boolean
+          description: The creator works in the whole country, instead of a city (ADR 0065). Always in a response; a showcase published before the question has neither.
+        ordersPausedUntil:
+          type: string
+          format: date
+          description: The first day on which the showcase takes orders again (ADR 0065); omitted while it takes them. Until then `requestOrder` is `409 ORDERS_PAUSED`.
         changedSinceReview:
           type: boolean
           description: A published showcase whose text was edited after the last review (it is in the "changed" queue of moderation).

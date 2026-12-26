@@ -167,14 +167,14 @@ test.describe("moderation", () => {
     const creator = await prepareCreator("text", { publish: true })
     const mine = await creator.api.ok<{ displayName: string; category: { id: string } }>(creator.api.get("/me/creator-profile"))
     await creator.api.ok(
-      creator.api.put("/me/creator-profile", { displayName: mine.displayName, bio: "Посуда и плитка.", categoryId: mine.category.id, tags: [] }),
+      creator.api.put("/me/creator-profile", { displayName: mine.displayName, bio: "Посуда и плитка.", categoryId: mine.category.id, tags: [], cityId: creator.cityId }),
     )
 
     await signIn(page, ADMIN, `/admin/moderation/${creator.creatorId}?state=CHANGED`)
     await expect(page.getByText("Текст изменён после проверки")).toBeVisible()
     // The creator edits the text once more while the card is open: nothing is approved unseen, and the card shows the new text (ADR 0050).
     await creator.api.ok(
-      creator.api.put("/me/creator-profile", { displayName: mine.displayName, bio: "Пишите мне в другом месте.", categoryId: mine.category.id, tags: [] }),
+      creator.api.put("/me/creator-profile", { displayName: mine.displayName, bio: "Пишите мне в другом месте.", categoryId: mine.category.id, tags: [], cityId: creator.cityId }),
     )
     await page.getByRole("button", { name: "Текст в порядке" }).click()
     await expect(page.getByText("Пока карточка была открыта, мастер изменил витрину.")).toBeVisible()
@@ -367,7 +367,7 @@ test("an administrator puts a category in order and hides it; what has it says s
   const name = `Скрытая ${creator.person.name}`
   const category = await admin.ok<{ id: string }>(admin.post("/admin/categories", { name }), 201)
   for (const child of ["Первая", "Вторая"]) await admin.ok(admin.post("/admin/categories", { name: child, parentId: category.id }), 201)
-  await creator.api.ok(creator.api.put("/me/creator-profile", { displayName: creator.displayName, categoryId: category.id, tags: [] }))
+  await creator.api.ok(creator.api.put("/me/creator-profile", { displayName: creator.displayName, categoryId: category.id, tags: [], cityId: creator.cityId }))
 
   await signIn(page, ADMIN, "/admin/categories")
   await page.locator("summary", { hasText: name }).click()

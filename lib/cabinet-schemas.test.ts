@@ -10,6 +10,11 @@ describe("profileSchema and profileRequest", () => {
 
     expect(profileSchema.safeParse(values).success).toBe(true)
     expect(profileRequest(values)).toEqual({ bio: "О себе", tags: [] })
+    // One place or none: a city that was tried before «по всей стране» is not sent with it (ADR 0065).
+    const city = { id: CATEGORY, name: "Казань" }
+    expect(profileRequest(values, { where: "CITY", city })).toEqual({ bio: "О себе", tags: [], cityId: CATEGORY })
+    expect(profileRequest(values, { where: "NATIONWIDE", city })).toEqual({ bio: "О себе", tags: [], nationwide: true })
+    expect(profileRequest(values, { where: "", city: null })).toEqual({ bio: "О себе", tags: [] })
   })
 
   it("sends the trimmed name, the category and the tags as a list", () => {

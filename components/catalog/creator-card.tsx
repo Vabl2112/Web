@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import Link from "@/components/link"
 import { Briefcase, Clock } from "lucide-react"
+import { PauseNote } from "@/components/catalog/pause-note"
 import { RatingCompact } from "@/components/catalog/rating-stars"
 import { VerifiedBadge } from "@/components/catalog/verified-badge"
 import { EggImage } from "@/components/egg-image"
@@ -8,7 +9,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { initialsOf } from "@/lib/auth/initials"
-import type { CreatorSummary } from "@/lib/catalog"
+import { type CreatorSummary, placeOf } from "@/lib/catalog"
 import { experienceText, worksCountText } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -80,9 +81,10 @@ export function CreatorCard({ creator, action }: CreatorCardProps) {
                 </h3>
                 {creator.verified ? <VerifiedBadge /> : null}
               </div>
-              <p className="text-sm text-muted-foreground">{[creator.category.name, creator.city?.name].filter(Boolean).join(" · ")}</p>
+              <p className="text-sm text-muted-foreground">{[creator.category.name, placeOf(creator)].filter(Boolean).join(" · ")}</p>
             </div>
           </div>
+          {creator.ordersPausedUntil ? <PauseNote until={creator.ordersPausedUntil} /> : null}
           {facts ? (
             <ul className={seenFacts ? "flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground" : "sr-only"}>
               {creator.rating !== undefined ? (

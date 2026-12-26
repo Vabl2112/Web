@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canSubmit, countedForMinimum, listingPhotosText, minorOfRubles, rublesOfMinor, showcaseStepsOf, tagsOfText, textOfTags, wasPublished, withOwnCategory } from "./cabinet"
+import { canSubmit, countedForMinimum, listingPhotosText, minorOfRubles, placeProblem, rublesOfMinor, showcasePlaceOf, showcaseStepsOf, tagsOfText, textOfTags, wasPublished, withOwnCategory } from "./cabinet"
 
 describe("minorOfRubles", () => {
   it("turns rubles into kopecks", () => {
@@ -71,15 +71,15 @@ describe("showcaseStepsOf", () => {
   const titles = (steps: { title: string; done: boolean }[]) => steps.map((step) => [step.title, step.done])
 
   it("names exactly what an empty showcase lacks, in the order of the steps, and the submission comes last", () => {
-    const steps = showcaseStepsOf(["DISPLAY_NAME", "CATEGORY", "LISTING_MIN_1", "PORTFOLIO_MIN_3"], { works: 0, listings: 0 })
+    const steps = showcaseStepsOf(["DISPLAY_NAME", "CATEGORY", "PLACE", "LISTING_MIN_1", "PORTFOLIO_MIN_3"], { works: 0, listings: 0 })
 
     expect(titles(steps)).toEqual([
-      ["Название и категория", false],
+      ["Название, категория и город", false],
       ["Три работы в портфолио", false],
       ["Услуга или товар", false],
       ["Отправка на проверку", false],
     ])
-    expect(steps[0]?.notes).toEqual(["Укажите название витрины", "Выберите категорию"])
+    expect(steps[0]?.notes).toEqual(["Укажите название витрины", "Выберите категорию", "Укажите свой город или отметьте, что работаете по всей стране"])
     expect(steps[1]?.notes).toEqual(["Добавьте не менее трёх работ в портфолио", "Добавлено 0 из 3"])
     expect(steps[2]?.notes).toEqual(["Добавьте хотя бы одну позицию"])
     expect(steps[3]?.notes).toEqual(["Станет доступна, когда будут готовы шаги выше."])
@@ -87,10 +87,10 @@ describe("showcaseStepsOf", () => {
   })
 
   it("marks the steps done from the checklist and shows what was done", () => {
-    const steps = showcaseStepsOf(["PORTFOLIO_MIN_3"], { displayName: "Студия Анны", categoryName: "Керамика", works: 2, listings: 1 })
+    const steps = showcaseStepsOf(["PORTFOLIO_MIN_3"], { displayName: "Студия Анны", categoryName: "Керамика", place: "Казань", works: 2, listings: 1 })
 
     expect(steps.map((step) => step.done)).toEqual([true, false, true, false])
-    expect(steps[0]).toMatchObject({ notes: ["Студия Анны · Керамика"], action: "Изменить профиль" })
+    expect(steps[0]).toMatchObject({ notes: ["Студия Анны · Керамика · Казань"], action: "Изменить профиль" })
     expect(steps[1]?.notes).toEqual(["Добавьте не менее трёх работ в портфолио", "Добавлено 2 из 3"])
     expect(steps[2]?.notes).toEqual(["Добавлено: 1"])
   })
@@ -101,6 +101,23 @@ describe("showcaseStepsOf", () => {
     expect(steps.slice(0, 3).every((step) => step.done)).toBe(true)
     expect(steps[1]?.notes).toEqual(["Добавлено: 4"])
     expect(steps[3]?.notes[0]).toBe("Всё готово: витрину можно отправить на проверку.")
+  })
+})
+
+describe("the place of a showcase (ADR 0065)", () => {
+  const city = { id: "0192f1c6-2222-7000-8000-000000000002", name: "Казань" }
+
+  it("is a city, the whole country or not chosen yet", () => {
+    expect(showcasePlaceOf({ city, nationwide: false })).toEqual({ where: "CITY", city })
+    expect(showcasePlaceOf({ nationwide: true })).toEqual({ where: "NATIONWIDE", city: null })
+    expect(showcasePlaceOf({})).toEqual({ where: "", city: null })
+  })
+
+  it("asks for the city only of the person who has chosen a city", () => {
+    expect(placeProblem({ where: "CITY", city: null })).toBe("Найдите свой город и выберите его из списка.")
+    expect(placeProblem({ where: "CITY", city })).toBeNull()
+    expect(placeProblem({ where: "NATIONWIDE", city: null })).toBeNull()
+    expect(placeProblem({ where: "", city: null })).toBeNull()
   })
 })
 

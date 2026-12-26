@@ -56,10 +56,26 @@ export const REVIEW_STATUS_LABELS: Record<ReviewStatus, string> = {
   REJECTED: "Отклонено",
 }
 
+/** Where a showcase works, as the form of the profile holds it (ADR 0065): a city, the whole country or nothing chosen yet. */
+export interface ShowcasePlace {
+  where: "" | "CITY" | "NATIONWIDE"
+  city: Schemas["City"] | null
+}
+
+export function showcasePlaceOf(profile: Pick<MyCreatorProfile, "city" | "nationwide">): ShowcasePlace {
+  return { where: profile.nationwide ? "NATIONWIDE" : profile.city ? "CITY" : "", city: profile.city ?? null }
+}
+
+/** «В своём городе» without a city says nothing to a buyer. A form where nothing is chosen may be saved: the checklist asks for it. */
+export function placeProblem({ where, city }: ShowcasePlace): string | null {
+  return where === "CITY" && city === null ? "Найдите свой город и выберите его из списка." : null
+}
+
 /** What is still missing for a showcase to be sent to review, each with the page of the cabinet where it is done. */
 export const MISSING_REQUIREMENTS: Record<MissingRequirement, { text: string; href: string }> = {
   DISPLAY_NAME: { text: "Укажите название витрины", href: "/cabinet/profile" },
   CATEGORY: { text: "Выберите категорию", href: "/cabinet/profile" },
+  PLACE: { text: "Укажите свой город или отметьте, что работаете по всей стране", href: "/cabinet/profile" },
   LISTING_MIN_1: { text: "Добавьте хотя бы одну позицию", href: "/cabinet/listings" },
   PORTFOLIO_MIN_3: { text: "Добавьте не менее трёх работ в портфолио", href: "/cabinet/portfolio" },
 }
@@ -109,21 +125,22 @@ export interface ShowcaseStep {
  */
 export function showcaseStepsOf(
   missing: readonly MissingRequirement[],
-  progress: { displayName?: string; categoryName?: string; works: number; listings: number },
+  progress: { displayName?: string; categoryName?: string; place?: string; works: number; listings: number },
 ): ShowcaseStep[] {
   const lacks = (requirement: MissingRequirement) => missing.includes(requirement)
-  const profileDone = !lacks("DISPLAY_NAME") && !lacks("CATEGORY")
+  const ofProfile = (["DISPLAY_NAME", "CATEGORY", "PLACE"] as const).filter(lacks)
+  const profileDone = ofProfile.length === 0
   const worksDone = !lacks("PORTFOLIO_MIN_3")
   const listingsDone = !lacks("LISTING_MIN_1")
   const textOf = (requirement: MissingRequirement) => MISSING_REQUIREMENTS[requirement].text
   return [
     {
       key: "PROFILE",
-      title: "Название и категория",
+      title: "Название, категория и город",
       done: profileDone,
       notes: profileDone
-        ? [[progress.displayName, progress.categoryName].filter(Boolean).join(" · ")].filter((note) => note !== "")
-        : (["DISPLAY_NAME", "CATEGORY"] as const).filter(lacks).map(textOf),
+        ? [[progress.displayName, progress.categoryName, progress.place].filter(Boolean).join(" · ")].filter((note) => note !== "")
+        : ofProfile.map(textOf),
       href: "/cabinet/profile",
       action: profileDone ? "Изменить профиль" : "Заполнить профиль",
     },

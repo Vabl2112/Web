@@ -7,9 +7,11 @@ import { FormAlert } from "@/components/auth/form-alert"
 import { WriteToTeam } from "@/components/beta-feedback"
 import { ShowcaseStatusBadge, ReviewBadge } from "@/components/cabinet/badges"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
+import { OrderPause } from "@/components/cabinet/order-pause"
 import { EggImage } from "@/components/egg-image"
 import { useChat } from "@/components/messaging/chat-provider"
 import { Tile } from "@/components/number-blocks"
+import { ShareButton } from "@/components/share-button"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { unwrap } from "@/lib/api/answers"
@@ -19,6 +21,7 @@ import { useGet } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
 import { MISSING_REQUIREMENTS, type MyCreatorProfile, canSubmit, countedForMinimum, showcaseStepsOf, suspensionText } from "@/lib/cabinet"
 import { refreshCabinet, useChecklist, useMyListings, useMyPortfolio, useMyProfile } from "@/lib/cabinet-hooks"
+import { placeOf } from "@/lib/catalog"
 import { useFeatures } from "@/lib/features"
 import { useInboxSummary } from "@/lib/messaging-hooks"
 import { useOrderCounters } from "@/lib/orders-hooks"
@@ -165,6 +168,7 @@ function ShowcaseSteps({ profile }: { profile: MyCreatorProfile }) {
   const steps = showcaseStepsOf(checklist.missing, {
     displayName: profile.displayName,
     categoryName: profile.category?.name,
+    place: placeOf(profile),
     works: countedForMinimum(portfolio?.items),
     listings: countedForMinimum(listings?.items),
   })
@@ -234,6 +238,28 @@ function ShowcaseSteps({ profile }: { profile: MyCreatorProfile }) {
   )
 }
 
+/** A showcase published before the question of the place is asked to answer it (ADR 0065); it stays published all the same. */
+function PlaceRequest() {
+  return (
+    <section
+      aria-labelledby="cabinet-place"
+      className="flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/5 p-4 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <div className="flex min-w-0 flex-col gap-1">
+        <h3 id="cabinet-place" className="font-semibold">
+          Где вы работаете?
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          Покупатели выбирают мастеров по городу, а у вашей витрины он не указан. Назовите город или отметьте, что работаете по всей стране.
+        </p>
+      </div>
+      <Button asChild size="sm" className="w-fit shrink-0">
+        <Link href="/cabinet/profile">Указать</Link>
+      </Button>
+    </section>
+  )
+}
+
 function Overview({ profile }: { profile: MyCreatorProfile }) {
   // Nobody sees a hidden showcase, its master neither: there is no page to open.
   const hidden = profile.suspensionReasons.length > 0
@@ -243,9 +269,12 @@ function Overview({ profile }: { profile: MyCreatorProfile }) {
         <h2 className="text-2xl font-semibold">{profile.displayName ?? "Витрина без названия"}</h2>
         {hidden ? <Badge variant="destructive">Скрыта</Badge> : <ShowcaseStatusBadge status={profile.status} />}
         {profile.status === "PUBLISHED" && !hidden ? (
-          <Link href={`/creators/${profile.id}`} className="touch-area text-sm underline underline-offset-4">
-            Открыть витрину
-          </Link>
+          <>
+            <Link href={`/creators/${profile.id}`} className="touch-area text-sm underline underline-offset-4">
+              Открыть витрину
+            </Link>
+            <ShareButton path={`/creators/${profile.id}`} title={profile.displayName ?? "Витрина на EGG"} label="Поделиться витриной" size="sm" />
+          </>
         ) : null}
       </div>
       {profile.suspensionReasons.map((reason) => (
@@ -263,9 +292,11 @@ function Overview({ profile }: { profile: MyCreatorProfile }) {
       {profile.status === "PUBLISHED" && profile.changedSinceReview ? (
         <FormAlert tone="info" message="Вы изменили текст опубликованной витрины: правки уже видны посетителям, а команда проверит их позже." />
       ) : null}
+      {profile.status === "PUBLISHED" && !placeOf(profile) ? <PlaceRequest /> : null}
       {profile.status === "PUBLISHED" ? (
         <>
           <WaitingForMe />
+          <OrderPause profile={profile} />
           <QuickActions />
           <Summary />
         </>

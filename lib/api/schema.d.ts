@@ -415,7 +415,7 @@ export interface paths {
         /**
          * List published showcases
          * @description Only showcases in status `PUBLISHED` without suspension reasons. Newest first (`publishedAt` descending, then id) unless `sort` says otherwise.
-         *     Without `cityId` every city and showcases without a city are returned; with `cityId` only that city.
+         *     Without `cityId` every city and showcases without a city are returned; with `cityId` that city and the showcases that work in the whole country (ADR 0065).
          *     `q` searches name, description and tags with Russian morphology and tolerates typos.
          */
         get: operations["listCreators"];
@@ -669,7 +669,7 @@ export interface paths {
         /**
          * List listings of all three types
          * @description Services, ready products and made-to-order items in one list, newest first by default. Only approved `ACTIVE` listings of published showcases.
-         *     With `cityId` and `includeDelivery=true` (the default) listings with delivery are added to the listings of that city.
+         *     With `cityId` and `includeDelivery=true` (the default) listings with delivery are added to the listings of that city, and so are listings without a city of a showcase that works in the whole country (ADR 0065).
          *     The filters of the page of services and goods (ADR 0022): the subcategory, the price, the stock, the verified mark of the maker and the order.
          *     The page also says how many listings match the filters (`total`).
          */
@@ -904,7 +904,7 @@ export interface paths {
         get: operations["getMyCreatorProfile"];
         /**
          * Replace the text fields of my showcase
-         * @description Replaces `displayName`, `bio`, `categoryId`, `tags` and `cityId`; an omitted field is cleared. `avatarMediaId` is the exception: omitted keeps the current avatar, a new media id replaces it (on a published showcase the new avatar waits for approval while the old one stays public). Remove the avatar with `deleteMyAvatar`.
+         * @description Replaces `displayName`, `bio`, `categoryId`, `tags`, `cityId` and `nationwide`; an omitted field is cleared. A submitted or published showcase that has a city or `nationwide` cannot be left without both (`409 SHOWCASE_MINIMUM_VIOLATION`). `avatarMediaId` is the exception: omitted keeps the current avatar, a new media id replaces it (on a published showcase the new avatar waits for approval while the old one stays public). Remove the avatar with `deleteMyAvatar`.
          *     On a published showcase text changes are visible at once and set `changedSinceReview`; clearing `displayName` or `categoryId` answers `409 SHOWCASE_MINIMUM_VIOLATION`.
          *     A media id that is unknown or belongs to somebody else answers `404`.
          */
@@ -941,6 +941,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/creator-profile/order-pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Take no orders until a day
+         * @description The showcase stays in the catalog with the note until when it takes no orders (ADR 0065). Buyers may still write; the orders in work, the offers of the master and the board go on. On the day itself the pause is over. The day is after today (in UTC) and at most 366 days ahead, otherwise `400`. A second call moves the day.
+         */
+        put: operations["pauseMyOrders"];
+        post?: never;
+        /**
+         * Take orders again
+         * @description Ends the pause at once; without a pause nothing changes.
+         */
+        delete: operations["resumeMyOrders"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/me/creator-profile/publication-checklist": {
         parameters: {
             query?: never;
@@ -950,7 +974,7 @@ export interface paths {
         };
         /**
          * Check what is missing for publication
-         * @description The minimum is a display name, a category, at least one approved-or-pending listing and at least three portfolio works.
+         * @description The minimum is a display name, a category, a city or `nationwide`, at least one approved-or-pending listing and at least three portfolio works.
          */
         get: operations["getPublicationChecklist"];
         put?: never;
@@ -2108,7 +2132,7 @@ export interface paths {
         put?: never;
         /**
          * Ask the master of a showcase for an order
-         * @description The buyer asks the master of a public showcase to take an order (ADR 0029). The text also goes to the conversation of the pair as a message, and the conversation is created when there is none. The master names the price and the date when accepting; no money passes through the platform. An unknown or hidden showcase or listing is `404`; one's own showcase is `422 OWN_TARGET`; a request of the caller to the same showcase that still waits for an answer is `409 ORDER_PENDING`; an owner who has deleted the account is `409 COUNTERPART_DELETED`. At most 20 new orders a day per person, and the limits of messages apply (`429`).
+         * @description The buyer asks the master of a public showcase to take an order (ADR 0029). The text also goes to the conversation of the pair as a message, and the conversation is created when there is none. The master names the price and the date when accepting; no money passes through the platform. An unknown or hidden showcase or listing is `404`; one's own showcase is `422 OWN_TARGET`; a request of the caller to the same showcase that still waits for an answer is `409 ORDER_PENDING`; a master who takes no orders now is `409 ORDERS_PAUSED` (`CreatorProfile.ordersPausedUntil`, ADR 0065); an owner who has deleted the account is `409 COUNTERPART_DELETED`. At most 20 new orders a day per person, and the limits of messages apply (`429`).
          */
         post: operations["requestOrder"];
         delete?: never;
@@ -3292,6 +3316,13 @@ export interface components {
             experienceSinceYear?: number;
             /** @description The first approved works of the showcase in the order its creator chose, at most four, so a card shows what the master makes (ADR 0036); empty while there are none. */
             previews: components["schemas"]["WorkPreview"][];
+            /** @description The creator works in the whole country, instead of a city (ADR 0065). Always in a response; a showcase published before the question has neither. */
+            nationwide?: boolean;
+            /**
+             * Format: date
+             * @description The first day on which the showcase takes orders again (ADR 0065); omitted while it takes them. Until then `requestOrder` is `409 ORDERS_PAUSED`.
+             */
+            ordersPausedUntil?: string;
         };
         /** @description A work shown small on the card of a showcase (ADR 0036); the whole portfolio is `listCreatorPortfolioItems`. */
         WorkPreview: {
@@ -3354,6 +3385,13 @@ export interface components {
             subscribersCount: number;
             /** @description The year the creator started; the web shows the years of experience. */
             experienceSinceYear?: number;
+            /** @description The creator works in the whole country, instead of a city (ADR 0065). Always in a response; a showcase published before the question has neither. */
+            nationwide?: boolean;
+            /**
+             * Format: date
+             * @description The first day on which the showcase takes orders again (ADR 0065); omitted while it takes them. Until then `requestOrder` is `409 ORDERS_PAUSED`.
+             */
+            ordersPausedUntil?: string;
             /** Format: date-time */
             publishedAt: string;
         };
@@ -3811,8 +3849,11 @@ export interface components {
          * @enum {string}
          */
         ListingStatus: "ACTIVE" | "HIDDEN";
-        /** @enum {string} */
-        MissingRequirement: "DISPLAY_NAME" | "CATEGORY" | "LISTING_MIN_1" | "PORTFOLIO_MIN_3";
+        /**
+         * @description What a showcase lacks for a submission. `PLACE` is a city or `nationwide` (ADR 0065); it is asked for at the submission only, so a showcase that was published without it stays published.
+         * @enum {string}
+         */
+        MissingRequirement: "DISPLAY_NAME" | "CATEGORY" | "PLACE" | "LISTING_MIN_1" | "PORTFOLIO_MIN_3";
         ReviewedImage: {
             image: components["schemas"]["ImageRef"];
             reviewStatus: components["schemas"]["ReviewStatus"];
@@ -3840,6 +3881,8 @@ export interface components {
             tags?: string[];
             /** Format: uuid */
             cityId?: string;
+            /** @description The creator works in the whole country (ADR 0065). Instead of `cityId`; both together are `400`. Omitted means `false`. */
+            nationwide?: boolean;
             /**
              * Format: uuid
              * @description Media id from `uploadMedia`; omitted keeps the current avatar.
@@ -3847,6 +3890,13 @@ export interface components {
             avatarMediaId?: string;
             /** @description The year the creator started, up to the current year; omitted clears it (a year in the future answers `400`). */
             experienceSinceYear?: number;
+        };
+        OrderPauseInput: {
+            /**
+             * Format: date
+             * @description The first day on which the showcase takes orders again.
+             */
+            until: string;
         };
         /**
          * @description The showcase as its creator sees it. Optional values are omitted when absent.
@@ -3888,6 +3938,13 @@ export interface components {
             pendingAvatar?: components["schemas"]["ReviewedImage"];
             /** @description Present while `status` is `REJECTED`. */
             rejectionReason?: string;
+            /** @description The creator works in the whole country, instead of a city (ADR 0065). Always in a response; a showcase published before the question has neither. */
+            nationwide?: boolean;
+            /**
+             * Format: date
+             * @description The first day on which the showcase takes orders again (ADR 0065); omitted while it takes them. Until then `requestOrder` is `409 ORDERS_PAUSED`.
+             */
+            ordersPausedUntil?: string;
             /** @description A published showcase whose text was edited after the last review (it is in the "changed" queue of moderation). */
             changedSinceReview: boolean;
             /** Format: date-time */
@@ -7506,6 +7563,63 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    pauseMyOrders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderPauseInput"];
+            };
+        };
+        responses: {
+            /** @description The showcase with its pause. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyCreatorProfile"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    resumeMyOrders: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The showcase without a pause. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyCreatorProfile"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
     getPublicationChecklist: {
         parameters: {
             query?: never;
@@ -9868,7 +9982,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description A request of the caller to this showcase waits for an answer already, or the owner has deleted the account. */
+            /** @description A request of the caller to this showcase waits for an answer already, the master takes no orders now, or the owner has deleted the account. */
             409: {
                 headers: {
                     [name: string]: unknown;

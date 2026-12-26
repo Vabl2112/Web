@@ -1,12 +1,13 @@
 import type { ReactNode } from "react"
 import { Briefcase, Clock, MapPin } from "lucide-react"
 import { ClampedText } from "@/components/clamped-text"
+import { PauseNote } from "@/components/catalog/pause-note"
 import { RatingLine } from "@/components/catalog/rating-stars"
 import { VerifiedBadge } from "@/components/catalog/verified-badge"
 import { CityLink } from "@/components/city-link"
 import { EggImage } from "@/components/egg-image"
 import { initialsOf } from "@/lib/auth/initials"
-import { catalogHref, type CreatorProfile } from "@/lib/catalog"
+import { catalogHref, type CreatorProfile, placeOf } from "@/lib/catalog"
 import { experienceText, worksCountText } from "@/lib/format"
 
 interface CreatorProfileHeaderProps {
@@ -23,7 +24,7 @@ interface CreatorProfileHeaderProps {
  * A value that is absent (bio, city, avatar, tags) leaves no empty heading or hole behind it (AC-05).
  *
  * On a phone the picture is small and stands beside the name with the city, the text is three lines, the tags are one line to swipe, and
- * the buttons take one row, so the works start on the first screen (ADR 0061). From `sm` the picture is large and the text is its column; from `lg` the place and
+ * the buttons take one row (the two that are only icons stand in the corner, beside the name), so the works start on the first screen (ADR 0061). From `sm` the picture is large and the text is its column; from `lg` the place and
  * the tags are a third column.
  */
 export function CreatorProfileHeader({
@@ -31,6 +32,7 @@ export function CreatorProfileHeader({
   categoryHref = catalogHref("/creators", { category: { id: creator.category.id } }),
   children,
 }: CreatorProfileHeaderProps) {
+  const place = placeOf(creator)
   return (
     <header className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 pb-4 sm:items-start sm:gap-y-4 sm:pb-6 sm:gap-x-6 lg:grid-cols-[auto_minmax(0,1fr)_fit-content(20rem)] lg:gap-x-8">
       {creator.avatar ? (
@@ -58,7 +60,7 @@ export function CreatorProfileHeader({
           <CityLink href={categoryHref} className="touch-area inline-block underline-offset-4 hover:underline">
             {creator.category.name}
           </CityLink>
-          {creator.city ? <span className="sm:hidden"> · {creator.city.name}</span> : null}
+          {place ? <span className="sm:hidden"> · {place}</span> : null}
         </p>
       </div>
       <div className="col-span-2 flex min-w-0 flex-col gap-3 sm:col-span-1 sm:col-start-2 sm:gap-4">
@@ -79,14 +81,15 @@ export function CreatorProfileHeader({
           </ul>
         ) : null}
         {creator.bio ? <ClampedText text={creator.bio} className="max-w-lg whitespace-pre-line wrap-anywhere text-muted-foreground" /> : null}
+        {creator.ordersPausedUntil ? <PauseNote until={creator.ordersPausedUntil} /> : null}
         {children}
       </div>
-      {creator.city || creator.tags.length > 0 ? (
+      {place || creator.tags.length > 0 ? (
         <div className="col-span-2 flex min-w-0 flex-col items-start gap-4 sm:col-span-1 sm:col-start-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:items-end">
-          {creator.city ? (
+          {place ? (
             <p className="flex items-center gap-1.5 font-medium max-sm:hidden">
               <MapPin aria-hidden className="size-5" />
-              {creator.city.name}
+              {creator.city ? creator.city.name : "Работает по всей стране"}
             </p>
           ) : null}
           {creator.tags.length > 0 ? (

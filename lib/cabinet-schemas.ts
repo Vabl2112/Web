@@ -1,5 +1,5 @@
 import { type Entered, z } from "@/lib/zod"
-import { type CreatorProfileInput, type ListingInput, type MyListing, type MyPortfolioItem, type PortfolioItemInput, minorOfRubles, rublesOfMinor, tagsOfText, textOfTags, type MyCreatorProfile } from "@/lib/cabinet"
+import { type CreatorProfileInput, type ListingInput, type MyListing, type MyPortfolioItem, type PortfolioItemInput, type ShowcasePlace, minorOfRubles, rublesOfMinor, tagsOfText, textOfTags, type MyCreatorProfile } from "@/lib/cabinet"
 
 const MAX_TAGS = 10
 const MAX_TAG_LENGTH = 30
@@ -56,11 +56,12 @@ export function profileValuesOf(profile: MyCreatorProfile): ProfileValues {
 }
 
 /** The body of the save: empty name and category are left out (the API wants at least one character), the text fields go as they are. */
-export function profileRequest(values: ProfileValues, cityId?: string): CreatorProfileInput {
+export function profileRequest(values: ProfileValues, place?: ShowcasePlace): CreatorProfileInput {
   const request: CreatorProfileInput = { bio: values.bio, tags: tagsOfText(values.tags) }
   if (values.displayName.trim() !== "") request.displayName = values.displayName.trim()
   if (values.categoryId !== "") request.categoryId = values.categoryId
-  if (cityId) request.cityId = cityId
+  if (place?.where === "CITY" && place.city) request.cityId = place.city.id
+  if (place?.where === "NATIONWIDE") request.nationwide = true
   // The form is sent whole and an omitted year is cleared, so an empty field simply leaves it out.
   if (values.experienceSinceYear && values.experienceSinceYear.trim() !== "") request.experienceSinceYear = Number(values.experienceSinceYear)
   return request

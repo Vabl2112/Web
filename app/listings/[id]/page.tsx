@@ -1,7 +1,7 @@
 import { cache } from "react"
 import Link from "@/components/link"
 import type { Metadata } from "next"
-import { Clock, MapPin, Package, Truck, type LucideIcon } from "lucide-react"
+import { Clock, MapPin, Package, Truck, Wallet, type LucideIcon } from "lucide-react"
 import { Breadcrumbs } from "@/components/catalog/breadcrumbs"
 import { ListingActions, ListingBar } from "@/components/catalog/listing-actions"
 import { RecentlyViewed } from "@/components/catalog/recently-viewed"
@@ -70,12 +70,16 @@ function typeFact(listing: Listing): Fact | null {
   return null
 }
 
-/** The facts under the price, each with its icon: the one of the type, the city, the delivery. Nothing is shown for what the API did not send. */
-function factsOf(listing: Listing): Fact[] {
+/**
+ * The facts under the price, each with its icon: the one of the type, the place, the delivery and how one pays, which a guest is told
+ * before the registration (ADR 0065). Nothing is shown for what the API did not send.
+ */
+function factsOf(listing: Listing, nationwide: boolean): Fact[] {
   const facts: (Fact | null)[] = [
     typeFact(listing),
-    listing.city ? { icon: MapPin, text: listing.city.name } : null,
+    listing.city ? { icon: MapPin, text: listing.city.name } : nationwide ? { icon: MapPin, text: "Мастер работает по всей стране" } : null,
     listing.deliveryAvailable ? { icon: Truck, text: "Возможна доставка" } : null,
+    { icon: Wallet, text: "Оплата напрямую мастеру: EGG деньги не принимает" },
   ]
   return facts.filter((fact): fact is Fact => fact !== null)
 }
@@ -96,7 +100,7 @@ export default async function ListingPage({ params }: Props) {
     serverApi.GET("/v1/listings/{id}/similar", { params: { path: { id: listing.id } } }),
   ])
   const moreOfMaker = (ofMaker?.items ?? []).filter((other) => other.id !== listing.id).slice(0, MORE_OF_MAKER)
-  const facts = factsOf(listing)
+  const facts = factsOf(listing, creator?.nationwide === true)
   const origin = await siteOrigin()
   const way = wayTo(listing, categories.items)
   // The features of the list of the administrator first (ADR 0023), then the free notes of the creator: one block "Характеристики".
@@ -137,17 +141,15 @@ export default async function ListingPage({ params }: Props) {
                 <span className="text-sm text-muted-foreground">Открыть витрину</span>
               </span>
             </Link>
-            <ListingActions creatorId={listing.creator.id} listing={ordered} calculator={Boolean(creator?.calculator)} />
-            {facts.length > 0 ? (
-              <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
-                {facts.map((fact) => (
-                  <li key={fact.text} className="flex items-center gap-2">
-                    <fact.icon aria-hidden className="size-4 shrink-0" />
-                    {fact.text}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
+            <ListingActions creatorId={listing.creator.id} listing={ordered} pausedUntil={creator?.ordersPausedUntil} calculator={Boolean(creator?.calculator)} />
+            <ul className="flex flex-col gap-2 text-sm text-muted-foreground">
+              {facts.map((fact) => (
+                <li key={fact.text} className="flex items-center gap-2">
+                  <fact.icon aria-hidden className="size-4 shrink-0" />
+                  {fact.text}
+                </li>
+              ))}
+            </ul>
             {listing.description ? (
               <section className="flex flex-col gap-2">
                 <h2 className="text-lg font-semibold text-foreground">Описание</h2>
@@ -183,7 +185,7 @@ export default async function ListingPage({ params }: Props) {
         ) : null}
         {/* The listings this browser opened before (ADR 0032, level 2); this one joins them. */}
         <RecentlyViewed current={listing.id} />
-        <ListingBar creatorId={listing.creator.id} listing={ordered} price={formatListingPrice(listing)} />
+        <ListingBar creatorId={listing.creator.id} listing={ordered} pausedUntil={creator?.ordersPausedUntil} price={formatListingPrice(listing)} />
       </main>
     </SiteFrame>
   )

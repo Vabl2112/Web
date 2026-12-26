@@ -7,8 +7,8 @@ import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { CategoriesPending } from "@/components/cabinet/categories-pending"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
-import { CityField } from "@/components/cabinet/city-field"
 import { SelectField, TextAreaField } from "@/components/cabinet/fields"
+import { PlaceField } from "@/components/cabinet/place-field"
 import { UploadButton } from "@/components/cabinet/upload-button"
 import { EggImage } from "@/components/egg-image"
 import { DraftNotice } from "@/components/draft-notice"
@@ -17,8 +17,7 @@ import { useKeeping, useKeptDraft } from "@/hooks/use-draft"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
-import { type MyCreatorProfile, withOwnCategory } from "@/lib/cabinet"
-import type { City } from "@/lib/catalog"
+import { type MyCreatorProfile, type ShowcasePlace, placeProblem, showcasePlaceOf, withOwnCategory } from "@/lib/cabinet"
 import { type ProfileValues, profileRequest, profileSchema, profileValuesOf } from "@/lib/cabinet-schemas"
 import { refreshCabinet, useCategories, useMyProfile } from "@/lib/cabinet-hooks"
 import { applyFieldErrors } from "@/lib/form-errors"
@@ -72,9 +71,10 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
   const [failure, setFailure] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   // What is stored: a form that says the same has nothing to keep. A new avatar changes the profile, but not this text.
-  const [stored, setStored] = useState(() => ({ values: profileValuesOf(profile), city: profile.city ?? null }))
+  const [stored, setStored] = useState(() => ({ values: profileValuesOf(profile), place: showcasePlaceOf(profile) }))
   const draft = useKeptDraft("profile", stored)
-  const [city, setCity] = useState<City | null>(draft.initial.city)
+  const [place, setPlace] = useState<ShowcasePlace>(draft.initial.place)
+  const [placeError, setPlaceError] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -84,13 +84,14 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
     formState: { errors, isSubmitting },
   } = useForm<ProfileValues>({ resolver: zodResolver(profileSchema), defaultValues: draft.initial.values })
   const typed = useWatch({ control }) as ProfileValues
-  const current = useMemo(() => ({ values: typed, city }), [typed, city])
+  const current = useMemo(() => ({ values: typed, place }), [typed, place])
   useKeeping(draft.key, current, stored)
 
   const startAnew = () => {
     draft.drop()
     reset(stored.values)
-    setCity(stored.city)
+    setPlace(stored.place)
+    setPlaceError(null)
   }
 
   const store = async (body: ReturnType<typeof profileRequest> & { avatarMediaId?: string }) => {
@@ -107,10 +108,13 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
   const save = handleSubmit(async (values) => {
     setNote(null)
     setFailure(null)
+    const problem = placeProblem(place)
+    setPlaceError(problem)
+    if (problem) return
     try {
-      await store(profileRequest(values, city?.id))
+      await store(profileRequest(values, place))
       draft.drop()
-      setStored({ values, city })
+      setStored({ values, place })
       setNote("Сохранено.")
     } catch (error) {
       fail(error)
@@ -128,7 +132,7 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
       // The API takes the avatar only with the whole text. It goes with the text that is stored: what is typed in the form is not finished
       // until the person saves it, and it stays there.
       const stored = await unwrap(api.GET("/v1/me/creator-profile"))
-      await store({ ...profileRequest(profileValuesOf(stored), stored.city?.id), avatarMediaId: media.id })
+      await store({ ...profileRequest(profileValuesOf(stored), showcasePlaceOf(stored)), avatarMediaId: media.id })
       setNote("Новый аватар отправлен на проверку.")
     } catch (error) {
       fail(error)
@@ -165,7 +169,14 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
         />
         <TextAreaField label="О себе" rows={6} error={errors.bio?.message} {...register("bio")} />
         <TextField label="Теги" hint="Через запятую, не больше 10: например, «кружки, ручная работа»." error={errors.tags?.message} {...register("tags")} />
-        <CityField value={city} onChange={setCity} />
+        <PlaceField
+          value={place}
+          onChange={(next) => {
+            setPlace(next)
+            setPlaceError(null)
+          }}
+          error={placeError ?? undefined}
+        />
         <TextField
           label="Год начала работы"
           hint="Необязательно. По нему на витрине покажут опыт, например «Опыт 8 лет»."

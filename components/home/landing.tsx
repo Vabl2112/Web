@@ -364,6 +364,36 @@ function GalleryPreview({ works }: { works: GalleryItem[] }) {
   )
 }
 
+/** How an order goes, told before the registration (ADR 0065): the money is the matter of the two, the site takes none. */
+const ORDER_STEPS = [
+  { title: "Выберите мастера", text: "На витринах видны работы, цены и отзывы." },
+  { title: "Договоритесь", text: "Напишите мастеру: он назовёт цену и срок, а решаете вы." },
+  { title: "Заплатите мастеру напрямую", text: "EGG деньги не принимает. Как и когда платить, вы решаете с мастером." },
+]
+
+function HowItGoes() {
+  return (
+    <section className="border-b border-border py-12 sm:py-20">
+      <div className="mx-auto max-w-7xl px-4">
+        <h2 className="text-3xl font-bold sm:text-center sm:text-4xl">Как проходит заказ</h2>
+        <ol className="mt-8 grid gap-6 sm:mt-12 sm:grid-cols-3 sm:gap-8">
+          {ORDER_STEPS.map((step, at) => (
+            <li key={step.title} className="flex gap-4 sm:flex-col sm:items-center sm:text-center">
+              <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-amber-500/10 font-semibold text-amber-700 dark:text-amber-400">
+                {at + 1}
+              </span>
+              <div>
+                <h3 className="text-lg font-semibold">{step.title}</h3>
+                <p className="mt-1 text-sm text-pretty text-muted-foreground sm:mt-2">{step.text}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  )
+}
+
 function Invitation() {
   return (
     <section className="py-16 sm:py-24">
@@ -442,6 +472,7 @@ export function LandingSections({
       ) : null}
       {shown("MASTERS") && creators.length > 0 ? <BestMasters creators={creators} works={works} /> : null}
       {shown("GALLERY") && preview.length > 0 ? <GalleryPreview works={preview} /> : null}
+      <HowItGoes />
       {shown("INVITATION") ? <Invitation /> : null}
     </>
   )
