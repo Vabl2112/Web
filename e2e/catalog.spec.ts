@@ -303,7 +303,7 @@ test.describe("the public catalog", () => {
       const creator = await prepareCreator(prefix)
       const query = word ?? creator.person.name.split(" ").pop()!
       const categories = await creator.api.ok<{ items: { id: string }[] }>(creator.api.get("/categories"))
-      await creator.api.ok(creator.api.put("/me/creator-profile", { displayName: name(query), categoryId: categories.items[0]!.id }))
+      await creator.api.ok(creator.api.put("/me/creator-profile", { displayName: name(query), categoryId: categories.items[0]!.id, cityId: creator.cityId }))
       await publishCreator(creator)
       return query
     }

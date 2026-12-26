@@ -15,14 +15,13 @@ test.describe("the cabinet of a creator", () => {
     await page.getByLabel("Категория").selectOption({ index: 1 })
     await page.getByRole("button", { name: "Создать витрину" }).click()
 
-    // The overview leads on: the first step is done, the others name exactly what is missing and the submission waits (AC-14).
+    // The overview leads on: the steps name exactly what is missing, the place first, and the submission waits (AC-14).
     const steps = page.getByRole("region", { name: "Как открыть витрину" })
-    await expect(steps.getByRole("listitem").nth(0)).toContainText("Название и категория (сделано)")
-    await expect(steps).toContainText(`Студия ${person.name}`)
+    await expect(steps.getByRole("listitem").nth(0)).toContainText("Укажите свой город или отметьте, что работаете по всей стране")
     await expect(steps).toContainText("Добавьте не менее трёх работ в портфолио")
     await expect(steps).toContainText("Добавьте хотя бы одну позицию")
     await expect(steps).not.toContainText("Укажите название витрины")
-    await expect(steps).toContainText("Сделано 1 из 3")
+    await expect(steps).toContainText("Сделано 0 из 3")
     await expect(page.getByRole("button", { name: "Отправить на проверку" })).toBeDisabled()
     // Until the showcase is out the menu has only what a new master fills.
     const sections = page.getByRole("navigation", { name: "Разделы кабинета" })
@@ -31,10 +30,15 @@ test.describe("the cabinet of a creator", () => {
     await expect(sections.getByRole("link", { name: "Посты" })).toHaveCount(0)
     await expect(sections.getByRole("link", { name: "Статистика" })).toHaveCount(0)
 
-    await steps.getByRole("link", { name: "Изменить профиль" }).click()
+    await steps.getByRole("link", { name: "Заполнить профиль" }).click()
     await expect(page).toHaveURL(/\/cabinet\/profile$/)
     await page.getByLabel("О себе").fill("Делаю вещи руками.")
     await page.getByLabel("Теги").fill("кружки, ручная работа")
+    // One of the two (ADR 0065); «В своём городе» without a city is not saved.
+    await page.getByRole("radio", { name: "В своём городе" }).click()
+    await page.getByRole("button", { name: "Сохранить" }).click()
+    await expect(page.getByText("Найдите свой город и выберите его из списка.")).toBeVisible()
+    await page.getByRole("radio", { name: "Работаю по всей стране" }).click()
     await page.getByRole("button", { name: "Сохранить" }).click()
     await expect(page.getByText("Сохранено.")).toBeVisible()
 
@@ -74,6 +78,8 @@ test.describe("the cabinet of a creator", () => {
 
     await page.goto("/cabinet")
     await expect(steps).toContainText("Сделано 3 из 3")
+    await expect(steps.getByRole("listitem").nth(0)).toContainText("Название, категория и город (сделано)")
+    await expect(steps).toContainText(/Студия .* · по всей стране/)
     await expect(page.getByText("Всё готово: витрину можно отправить на проверку.")).toBeVisible()
     await page.getByRole("button", { name: "Отправить на проверку" }).click()
     await expect(page.getByText("Витрина на проверке")).toBeVisible()

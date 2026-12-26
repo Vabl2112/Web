@@ -15,7 +15,9 @@ test.describe("suggestions", () => {
   })
 
   test("a listing shows more of its maker and similar listings of others, a showcase shows similar masters (AC-61)", async ({ page }) => {
-    const maker = await prepareCreator("similar")
+    // Similar are the best rated of the category first, so it is one where the other tests leave no reviews.
+    const category = 3
+    const maker = await prepareCreator("similar", { category })
     const categories = await maker.api.ok<{ items: { id: string }[] }>(maker.api.get("/categories"))
     const secondTitle = `Тарелка ${maker.person.name}`
     const second = await maker.api.ok<Item>(
@@ -23,7 +25,7 @@ test.describe("suggestions", () => {
         type: "READY_PRODUCT",
         title: secondTitle,
         description: "Гончарная тарелка.",
-        categoryId: categories.items[0]!.id,
+        categoryId: categories.items[category]!.id,
         priceFromMinor: 180000,
         deliveryAvailable: false,
         inStock: true,
@@ -33,7 +35,7 @@ test.describe("suggestions", () => {
     await maker.api.ok(maker.api.post(`/me/listings/${second.id}/photos`, { mediaId: await maker.api.upload(solidPng("plate", [111, 47, 143])) }), 201)
     await publishCreator(maker)
     // Of the same category, and the newest showcase without a rating: among the first of the similar ones.
-    const other = await prepareCreator("similar", { publish: true })
+    const other = await prepareCreator("similar", { publish: true, category })
     const listings = await maker.api.ok<{ items: Item[] }>(maker.api.get(`/creators/${maker.creatorId}/listings`))
     const first = listings.items.find((listing) => listing.title === maker.listingTitle)
     expect(first).toBeDefined()

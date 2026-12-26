@@ -4,7 +4,11 @@ import { Api, prepareCreator, publishCreator, signIn } from "./support/world"
 // AC-02 in the part of the web client: a city is chosen in the cabinet and the lists filter by it.
 test("a creator chooses a city, and the catalog can be filtered by it (AC-02)", async ({ page, request }) => {
   const creator = await prepareCreator("city")
+  // As a new showcase is: without a place (ADR 0065).
+  const mine = await creator.api.ok<{ category: { id: string } }>(creator.api.get("/me/creator-profile"))
+  await creator.api.ok(creator.api.put("/me/creator-profile", { displayName: creator.displayName, categoryId: mine.category.id }))
   await signIn(page, creator.person, "/cabinet/profile")
+  await page.getByRole("radio", { name: "В своём городе" }).click()
   await page.getByLabel("Город", { exact: true }).fill("Казан")
   await page.getByRole("button", { name: /^Казань/ }).click()
   await expect(page.getByText(/Казань, Татарстан/)).toBeVisible()

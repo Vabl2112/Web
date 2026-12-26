@@ -121,6 +121,8 @@ export async function adminApi(): Promise<Api> {
 export interface Creator {
   person: Person
   creatorId: string
+  /** The city of the showcase; a showcase that has been submitted is saved with one (ADR 0065). */
+  cityId: string
   displayName: string
   listingTitle: string
   api: Api
@@ -131,6 +133,8 @@ export interface CreatorOptions {
   submit?: boolean
   /** Approve it as the administrator (implies `submit`). */
   publish?: boolean
+  /** Which of the categories, the first by default. A test about the best of a category takes one that the others do not fill. */
+  category?: number
 }
 
 interface Category {
@@ -138,19 +142,27 @@ interface Category {
   name: string
 }
 
-/** A creator with the minimum of a showcase (a name, a category, a listing with a photo, three works), filled through the API. */
+/** A small town that no test filters by: a showcase needs a place for its review (ADR 0065), and it must not get into the lists of a city. */
+async function quietCity(api: Api): Promise<string> {
+  const { items } = await api.ok<{ items: { id: string }[] }>(api.get(`/cities?q=${encodeURIComponent("Тында")}&limit=1`))
+  expect(items[0]).toBeDefined()
+  return items[0]!.id
+}
+
+/** A creator with the minimum of a showcase (a name, a category, a city, a listing with a photo, three works), filled through the API. */
 export async function prepareCreator(prefix: string, options: CreatorOptions = {}): Promise<Creator> {
   const person = newPerson(prefix)
   await registerConfirmed(person)
   const api = await Api.login(person.email, person.password)
   const categories = await api.ok<{ items: Category[] }>(api.get("/categories"))
-  const category = categories.items[0]
+  const category = categories.items[options.category ?? 0]
   expect(category).toBeDefined()
   const displayName = `Мастерская ${person.name}`
   const listingTitle = `Кружка ${person.name}`
   await api.ok(api.post("/me/creator-profile", {}), 201)
+  const cityId = await quietCity(api)
   const profile = await api.ok<{ id: string }>(
-    api.put("/me/creator-profile", { displayName, bio: "Посуда на гончарном круге.", categoryId: category!.id, tags: ["кружки", "ручная работа"] }),
+    api.put("/me/creator-profile", { displayName, bio: "Посуда на гончарном круге.", categoryId: category!.id, tags: ["кружки", "ручная работа"], cityId }),
   )
   const listing = await api.ok<{ id: string }>(
     api.post("/me/listings", { type: "READY_PRODUCT", title: listingTitle, description: "Гончарная кружка.", categoryId: category!.id, priceFromMinor: 250000, deliveryAvailable: false, inStock: true }),
@@ -160,7 +172,7 @@ export async function prepareCreator(prefix: string, options: CreatorOptions = {
   for (const [index, color] of ([[143, 47, 79], [79, 143, 47], [143, 111, 47]] as [number, number, number][]).entries()) {
     await api.ok(api.post("/me/portfolio-items", { mediaId: await api.upload(solidPng(`work${index}`, color)), categoryId: category!.id }), 201)
   }
-  const creator: Creator = { person, creatorId: profile.id, displayName, listingTitle, api }
+  const creator: Creator = { person, creatorId: profile.id, cityId, displayName, listingTitle, api }
   if (options.publish) await publishCreator(creator)
   else if (options.submit) await api.ok(api.post("/me/creator-profile/submit"), 200)
   return creator

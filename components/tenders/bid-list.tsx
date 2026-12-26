@@ -16,7 +16,7 @@ import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { initialsOf } from "@/lib/auth/initials"
-import type { CreatorSummary } from "@/lib/catalog"
+import { type CreatorSummary, placeOf } from "@/lib/catalog"
 import { refreshInbox } from "@/lib/messaging-hooks"
 import { formatOrderMoment } from "@/lib/orders"
 import { refreshOrders } from "@/lib/orders-hooks"
@@ -46,7 +46,7 @@ function Master({ creator }: { creator: CreatorSummary }) {
           </div>
           <p className="text-sm text-muted-foreground">
             {creator.category.name}
-            {creator.city ? ` · ${creator.city.name}` : ""}
+            {placeOf(creator) ? ` · ${placeOf(creator)}` : ""}
           </p>
           <RatingCompact rating={creator.rating} className="text-sm" />
         </div>

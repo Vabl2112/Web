@@ -15,6 +15,7 @@ import { CreatorsRail } from "@/components/feed/feed-rails"
 import { WriteButton } from "@/components/messaging/write-button"
 import { SiteFrame } from "@/components/site-frame"
 import { ViewBeacon } from "@/components/views/view-tracker"
+import { ShareButton } from "@/components/share-button"
 import { Button } from "@/components/ui/button"
 import { unwrap } from "@/lib/api/answers"
 import { loadOrNotFound, serverApi } from "@/lib/api/server"
@@ -31,7 +32,7 @@ const loadCreator = cache((id: string) => loadOrNotFound(serverApi.GET("/v1/crea
 
 /** What the master makes and where: «Анна Керамика: керамика и стекло, Казань». The words about oneself go under it, or a plain phrase. */
 function aboutOf(creator: CreatorProfile): string {
-  const place = [creator.category.name, creator.city?.name].filter(Boolean).join(", ")
+  const place = [creator.category.name, creator.city?.name ?? (creator.nationwide ? "работает по всей стране" : undefined)].filter(Boolean).join(", ")
   return snippetOf(`${place}. ${creator.bio || `${creator.displayName}: работы, цены и отзывы на витрине. Пишите мастеру напрямую.`}`)
 }
 
@@ -82,8 +83,9 @@ export default async function CreatorPage({ params }: Props) {
         <JsonLd data={breadcrumbLd(origin, way)} />
         <section className="border-b border-border">
           <CreatorProfileHeader creator={creator} categoryHref={allOfCategory}>
-            <div className="flex items-center gap-2 sm:flex-wrap sm:gap-4">
-              <WriteButton creatorId={id} prominent className="max-sm:h-11 max-sm:flex-1 max-sm:px-3 max-sm:py-2 max-sm:text-sm" />
+            {/* One row on a phone: «Поделиться» stands in the corner there, under the flag of a complaint. */}
+            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+              <WriteButton creatorId={id} prominent className="max-sm:h-11 max-sm:min-w-20 max-sm:flex-1 max-sm:px-2 max-sm:py-2 max-sm:text-sm" />
               <SubscribeButton creatorId={id} initialCount={creator.subscribersCount} />
               {creator.calculator ? (
                 // The calculator is a tab further down: the button opens it, so a buyer does not have to look for it.
@@ -94,6 +96,7 @@ export default async function CreatorPage({ params }: Props) {
                   </a>
                 </Button>
               ) : null}
+              <ShareButton path={`/creators/${id}`} title={creator.displayName} label="Поделиться" iconOnPhone className="max-sm:absolute max-sm:top-11 max-sm:right-0 max-sm:size-11 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-muted-foreground max-sm:shadow-none" />
             </div>
             <ComplaintButton targetKind="CREATOR" targetId={id} iconOnly="phone" className="max-sm:absolute max-sm:top-0 max-sm:right-0" />
           </CreatorProfileHeader>

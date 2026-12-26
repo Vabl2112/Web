@@ -291,6 +291,11 @@ export function filterCount(query: CatalogQuery): number {
   return (["category", "subcategory", "type", "cityId", "sort"] as const).filter((key) => query[key] !== undefined).length
 }
 
+/** Where a master works, in a few words (ADR 0065): the city, «по всей стране», or nothing for a showcase that has told neither. */
+export function placeOf(creator: { city?: Pick<City, "name">; nationwide?: boolean }): string | undefined {
+  return creator.city?.name ?? (creator.nationwide ? "по всей стране" : undefined)
+}
+
 /** The category of the address among the [categories] to choose from, and its subcategory; nothing when it is not among them. */
 export function chosenCategory(categories: Category[], query: CatalogQuery) {
   const category = categories.find((candidate) => candidate.id === query.category?.id)
