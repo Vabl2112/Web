@@ -73,7 +73,15 @@ function wordsOf(order: Order, action: OrderAction, form: AskingForm): { title: 
 const BLANK = { price: "", dueDate: "", reason: "" }
 type StepFields = typeof BLANK
 
-function StepDialog({ order, action, form, onClose }: { order: Order; action: OrderAction; form: AskingForm; onClose(): void }) {
+interface StepDialogProps {
+  order: Order
+  action: OrderAction
+  form: AskingForm
+  onReceived?: () => void
+  onClose(): void
+}
+
+function StepDialog({ order, action, form, onReceived, onClose }: StepDialogProps) {
   // A ready product starts with the price the buyer has seen.
   const [fields, setFields, draft] = useDraft(`step:${order.id}:${action}`, form === "price" ? { ...BLANK, price: rublesOfMinor(showcasePriceOf(order)) } : BLANK)
   const [errors, setErrors] = useState<Partial<StepFields>>({})
@@ -109,6 +117,8 @@ function StepDialog({ order, action, form, onClose }: { order: Order; action: Or
     try {
       await callStep(order.id, action, ready.body)
       draft.clear()
+      // Before the lists are read again: a finished order leaves its list, and this window goes with it.
+      if (action === "COMPLETE") onReceived?.()
       await Promise.all([refreshOrders(), refreshInbox()])
       onClose()
     } catch (error) {
@@ -166,11 +176,18 @@ function StepDialog({ order, action, form, onClose }: { order: Order; action: Or
   )
 }
 
+interface OrderStepsProps {
+  order: Order
+  size?: "sm" | "default"
+  /** The buyer has pressed «Получил» in a list: the way to the page of the order, where the rating is asked for (ADR 0064). */
+  onReceived?: () => void
+}
+
 /**
  * The buttons of the steps that are the caller's now (`Order.actions`). A step that needs a price or a reason asks in a dialog, and so do
  * «Готово» and «Получил», which cannot be taken back (ADR 0061).
  */
-export function OrderSteps({ order, size = "sm" }: { order: Order; size?: "sm" | "default" }) {
+export function OrderSteps({ order, size = "sm", onReceived }: OrderStepsProps) {
   const [asking, setAsking] = useState<OrderAction | null>(null)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -218,7 +235,7 @@ export function OrderSteps({ order, size = "sm" }: { order: Order; size?: "sm" |
                 <DialogTitle>{wordsOf(order, asking, form).title}</DialogTitle>
                 <DialogDescription>{wordsOf(order, asking, form).description}</DialogDescription>
               </DialogHeader>
-              <StepDialog order={order} action={asking} form={form} onClose={() => setAsking(null)} />
+              <StepDialog onReceived={onReceived} order={order} action={asking} form={form} onClose={() => setAsking(null)} />
             </>
           ) : null}
         </DialogContent>

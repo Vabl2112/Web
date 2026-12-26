@@ -3,9 +3,10 @@
 import Link from "@/components/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { useChat } from "@/components/messaging/chat-provider"
+import { AfterOrder } from "@/components/orders/after-order"
 import { BuyerRating } from "@/components/orders/buyer-rating"
 import { OrderHints } from "@/components/orders/order-hints"
-import { OrderStateBadge, orderTermsOf } from "@/components/orders/order-summary"
+import { OrderStateBadge, OverdueBadge, orderTermsOf } from "@/components/orders/order-summary"
 import { OrderSteps } from "@/components/orders/order-steps"
 import { Button } from "@/components/ui/button"
 import { errorTextOf } from "@/lib/api/errors"
@@ -37,6 +38,7 @@ export function OrderCard({ id }: { id: string }) {
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-2xl font-semibold">{orderTitleOf(order)}</h2>
         <OrderStateBadge state={order.state} />
+        <OverdueBadge order={order} />
       </div>
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">
         <dt className="text-muted-foreground">{order.myRole === "BUYER" ? "Мастер" : "Покупатель"}</dt>
@@ -80,6 +82,7 @@ export function OrderCard({ id }: { id: string }) {
       {waiting ? <p className="font-medium">{waiting}</p> : null}
       <BuyerRating order={order} />
       <OrderSteps order={order} size="default" />
+      <AfterOrder order={order} />
       {order.tenderId && tenders && order.myRole === "BUYER" && order.state === "CANCELLED" ? (
         <Button asChild className="w-fit">
           <Link href={`${TENDERS_PATH}/${order.tenderId}`}>Вернуться к заявке</Link>

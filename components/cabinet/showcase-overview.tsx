@@ -4,18 +4,20 @@ import { useState } from "react"
 import Link from "@/components/link"
 import { Check, ChevronRight, ImagePlus, PackagePlus, SquarePen } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
+import { WriteToTeam } from "@/components/beta-feedback"
 import { ShowcaseStatusBadge, ReviewBadge } from "@/components/cabinet/badges"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
 import { EggImage } from "@/components/egg-image"
 import { useChat } from "@/components/messaging/chat-provider"
 import { Tile } from "@/components/number-blocks"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf, messageOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
-import { MISSING_REQUIREMENTS, type MyCreatorProfile, SUSPENSION_LABELS, canSubmit, countedForMinimum, showcaseStepsOf } from "@/lib/cabinet"
+import { MISSING_REQUIREMENTS, type MyCreatorProfile, canSubmit, countedForMinimum, showcaseStepsOf, suspensionText } from "@/lib/cabinet"
 import { refreshCabinet, useChecklist, useMyListings, useMyPortfolio, useMyProfile } from "@/lib/cabinet-hooks"
 import { useFeatures } from "@/lib/features"
 import { useInboxSummary } from "@/lib/messaging-hooks"
@@ -233,20 +235,25 @@ function ShowcaseSteps({ profile }: { profile: MyCreatorProfile }) {
 }
 
 function Overview({ profile }: { profile: MyCreatorProfile }) {
+  // Nobody sees a hidden showcase, its master neither: there is no page to open.
+  const hidden = profile.suspensionReasons.length > 0
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-2xl font-semibold">{profile.displayName ?? "Витрина без названия"}</h2>
-        <ShowcaseStatusBadge status={profile.status} />
-        {profile.status === "PUBLISHED" ? (
+        {hidden ? <Badge variant="destructive">Скрыта</Badge> : <ShowcaseStatusBadge status={profile.status} />}
+        {profile.status === "PUBLISHED" && !hidden ? (
           <Link href={`/creators/${profile.id}`} className="touch-area text-sm underline underline-offset-4">
             Открыть витрину
           </Link>
         ) : null}
       </div>
       {profile.suspensionReasons.map((reason) => (
-        <FormAlert key={reason} message={SUSPENSION_LABELS[reason]} />
+        <FormAlert key={reason} message={suspensionText(reason, profile.suspensionNote)} />
       ))}
+      {hidden ? (
+        <WriteToTeam className="touch-area w-fit cursor-pointer text-sm underline underline-offset-4">Написать команде сайта</WriteToTeam>
+      ) : null}
       {profile.status === "REJECTED" ? (
         <FormAlert message={`Витрина отклонена${profile.rejectionReason ? `: ${profile.rejectionReason}` : "."} Исправьте и отправьте её на проверку снова.`} />
       ) : null}

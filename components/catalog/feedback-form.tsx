@@ -39,6 +39,8 @@ export function useMyFeedback(creatorId: string) {
 
 interface FeedbackFormProps {
   creatorId: string
+  /** The words above the stars. */
+  title?: string
   /** Called after feedback was left or deleted, so the list and the stars on the page are read again. */
   onChanged(): void
 }
@@ -47,7 +49,7 @@ interface FeedbackFormProps {
  * Where a person leaves their feedback (AC-47). A guest is sent to sign in; a person who may not leave it yet is told how to get there
  * (with orders on, an order the master accepted, ADR 0029; otherwise an answer of the master in a conversation); the owner sees nothing; everybody else has the stars and the text, or their feedback with a button to delete it.
  */
-export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
+export function FeedbackForm({ creatorId, title = "Оставить отзыв", onChanged }: FeedbackFormProps) {
   const { account, isLoading } = useSession()
   const features = useKnownFeatures()
   const pathname = usePathname()
@@ -126,7 +128,7 @@ export function FeedbackForm({ creatorId, onChanged }: FeedbackFormProps) {
         void send()
       }}
     >
-      <h3 className="font-semibold">Оставить отзыв</h3>
+      <h3 className="font-semibold">{title}</h3>
       {failure ? <FormAlert message={failure} /> : null}
       <fieldset className="flex flex-col gap-1">
         <legend className="text-sm font-medium">Ваша оценка</legend>

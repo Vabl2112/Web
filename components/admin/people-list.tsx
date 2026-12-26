@@ -178,7 +178,7 @@ export function PeopleList() {
       <ReasonDialog
         open={asked !== null}
         title="Приостановить аккаунт"
-        description={`${asked?.name ?? ""} (${asked?.email ?? ""}) не сможет войти, витрина будет скрыта. Причина сохранится в журнале.`}
+        description={`${asked?.name ?? ""} (${asked?.email ?? ""}) не сможет войти, витрина будет скрыта. Причину человек получит письмом.`}
         confirmLabel="Приостановить"
         onConfirm={suspend}
         onClose={() => setAsked(null)}

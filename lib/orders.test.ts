@@ -5,6 +5,8 @@ import {
   buyerRatingText,
   dateOrNothing,
   formatOrderDate,
+  isOverdue,
+  mayOrderAgain,
   historyOf,
   orderTextProblem,
   orderSubjectOf,
@@ -78,6 +80,21 @@ describe("orders", () => {
     expect(orderDateProblem("", "2026-12-25")).toBeNull()
     expect(orderDateProblem("2026-12-25", "2026-12-25")).toBeNull()
     expect(orderDateProblem("2026-12-24", "2026-12-25")).toContain("Эта дата уже прошла.")
+  })
+
+  it("says that the date has passed only for an order in work, from the day after it (ADR 0064)", () => {
+    expect(isOverdue({ state: "ACCEPTED", dueDate: "2026-12-25" }, "2026-12-26")).toBe(true)
+    expect(isOverdue({ state: "ACCEPTED", dueDate: "2026-12-26" }, "2026-12-26")).toBe(false)
+    expect(isOverdue({ state: "ACCEPTED" }, "2026-12-26")).toBe(false)
+    expect(isOverdue({ state: "READY", dueDate: "2026-12-25" }, "2026-12-26")).toBe(false)
+  })
+
+  it("offers the rating and another order to the buyer who has received one, while the showcase is there (ADR 0064)", () => {
+    const received = { state: "COMPLETED", myRole: "BUYER", counterpart: { deleted: false, creatorId: "c" } } as const
+    expect(mayOrderAgain(received)).toBe(true)
+    expect(mayOrderAgain({ ...received, state: "READY" })).toBe(false)
+    expect(mayOrderAgain({ ...received, myRole: "CREATOR" })).toBe(false)
+    expect(mayOrderAgain({ ...received, counterpart: { deleted: false } })).toBe(false)
   })
 
   it("reads the tabs from the address", () => {

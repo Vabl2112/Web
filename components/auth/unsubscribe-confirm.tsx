@@ -14,6 +14,7 @@ type Category = components["schemas"]["EmailCategory"]
 export const CATEGORY_LABELS: Record<Category, string> = {
   NEW_MESSAGE: "письма о новых сообщениях",
   ORDER_UPDATE: "письма о заказах и заявках",
+  NEW_TENDERS: "сводку новых заявок",
 }
 
 type Phase = { kind: "idle" } | { kind: "working" } | { kind: "done"; category: Category } | { kind: "failed"; message: string }
@@ -52,8 +53,8 @@ export function UnsubscribeConfirm({ token }: { token?: string }) {
     <div className="flex flex-col gap-4">
       {phase.kind === "failed" ? <FormAlert message={phase.message} /> : null}
       <p className="text-sm text-muted-foreground">
-        Нажмите кнопку, чтобы перестать получать {CATEGORY_LABELS.NEW_MESSAGE}. Письма о безопасности аккаунта (подтверждение почты, новый
-        пароль) отключить нельзя, они будут приходить по-прежнему.
+        Нажмите кнопку, чтобы больше не получать такие письма. Остальные придут по-прежнему: их можно отключить в настройках аккаунта. Письма
+        о безопасности (подтверждение почты, новый пароль) отключить нельзя.
       </p>
       <Button onClick={unsubscribe} disabled={phase.kind === "working"}>
         {phase.kind === "working" ? "Отписываем…" : "Отписаться"}

@@ -33,20 +33,26 @@ function orderErrorText(error: unknown): string {
   return errorTextOf(error)
 }
 
-type Target = { kind: "request"; creatorId: string; listingId?: string } | { kind: "offer"; conversationId: string }
+type Target = { kind: "request"; creatorId: string; listingId?: string; again?: string } | { kind: "offer"; conversationId: string }
 
 const BLANK = { text: "", price: "", date: "" }
 type OrderFields = typeof BLANK
 
 const placeOf = (target: Target) =>
-  target.kind === "offer" ? `offer:${target.conversationId}` : `order:${target.creatorId}:${target.listingId ?? ""}`
+  target.kind === "offer"
+    ? `offer:${target.conversationId}`
+    : `${target.again === undefined ? "order" : "again"}:${target.creatorId}:${target.listingId ?? ""}`
 
 /** The form of a new order: the buyer's wishes and a wished date, or the master's terms with the price and the date. */
 function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): void }) {
-  const [form, setForm, draft] = useDraft(placeOf(target), BLANK)
+  // «Заказать снова» begins with the words of the order that is done.
+  const again = target.kind === "request" ? target.again : undefined
+  const [form, setForm, draft] = useDraft(placeOf(target), again === undefined ? BLANK : { ...BLANK, text: again })
   const [errors, setErrors] = useState<Partial<OrderFields>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  // The listing of an earlier order may have left the showcase since: the order can be made without it.
+  const [listingGone, setListingGone] = useState(false)
   const offer = target.kind === "offer"
 
   const change = (key: keyof OrderFields) => (event: { target: { value: string } }) => {
@@ -76,7 +82,7 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
       } else {
         const body = {
           creatorId: target.creatorId,
-          ...(target.listingId ? { listingId: target.listingId } : {}),
+          ...(target.listingId && !listingGone ? { listingId: target.listingId } : {}),
           text: text.trim(),
           ...(day ? { wantedBy: day } : {}),
         }
@@ -86,7 +92,9 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
       await Promise.all([refreshOrders(), refreshInbox()])
       onDone(order)
     } catch (error) {
-      setFailure(orderErrorText(error))
+      const gone = again !== undefined && target.kind === "request" && target.listingId !== undefined && !listingGone && error instanceof ApiError && error.status === 404
+      if (gone) setListingGone(true)
+      setFailure(gone ? "Этой позиции больше нет на витрине. Отправьте ещё раз, и запрос уйдёт без неё." : orderErrorText(error))
     } finally {
       setBusy(false)
     }
@@ -141,6 +149,8 @@ interface OrderButtonProps {
   creatorId: string
   /** The listing the person is looking at: it goes with the order, its title and type are kept in it. */
   listing?: OrderedListing
+  /** The text of an earlier order, to begin with («Заказать снова»). */
+  again?: string
   label?: ReactNode
   className?: string
   variant?: ComponentProps<typeof Button>["variant"]
@@ -150,7 +160,7 @@ interface OrderButtonProps {
  * "Заказать" on a listing or a showcase (ADR 0029). A guest is sent to the login page and comes back with the form open; a signed-in
  * person writes the wishes in a dialog, and the conversation with the master opens with the request in it. Nothing while orders are off.
  */
-export function OrderButton({ creatorId, listing, label = "Заказать", className, variant }: OrderButtonProps) {
+export function OrderButton({ creatorId, listing, again, label = "Заказать", className, variant }: OrderButtonProps) {
   const { orders } = useFeatures()
   const { account, isLoading } = useSession()
   const chat = useChat()
@@ -206,7 +216,7 @@ export function OrderButton({ creatorId, listing, label = "Заказать", cl
           {!account.emailVerified ? <ConfirmAddress purpose="Чтобы отправить запрос мастеру" returnTo={back} /> : null}
           {open && account.emailVerified ? (
             <OrderForm
-              target={{ kind: "request", creatorId, ...(listing ? { listingId: listing.id } : {}) }}
+              target={{ kind: "request", creatorId, ...(listing ? { listingId: listing.id } : {}), ...(again === undefined ? {} : { again }) }}
               onDone={(order) => {
                 close()
                 chat.open(order.conversationId)

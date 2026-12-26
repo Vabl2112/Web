@@ -1,12 +1,13 @@
 "use client"
 
+import { useRouter } from "next/navigation"
 import Link from "@/components/link"
 import { BuyerRating } from "@/components/orders/buyer-rating"
 import { OrderSteps } from "@/components/orders/order-steps"
 import { Badge } from "@/components/ui/badge"
 import { formatPrice } from "@/lib/format"
 import { counterpartName } from "@/lib/messaging"
-import { type Order, type OrderState, STATE_LABELS, formatOrderDate, formatOrderMoment, orderSubjectOf, waitingText } from "@/lib/orders"
+import { type Order, type OrderState, STATE_LABELS, formatOrderDate, formatOrderMoment, isOverdue, orderSubjectOf, waitingText } from "@/lib/orders"
 
 const VARIANTS = {
   REQUESTED: "outline",
@@ -20,6 +21,11 @@ const VARIANTS = {
 
 export function OrderStateBadge({ state }: { state: OrderState }) {
   return <Badge variant={VARIANTS[state]}>{STATE_LABELS[state]}</Badge>
+}
+
+/** «Срок прошёл» next to the state of an order in work whose date is behind (ADR 0064). */
+export function OverdueBadge({ order }: { order: Order }) {
+  return isOverdue(order) ? <Badge variant="destructive">Срок прошёл</Badge> : null
 }
 
 /** The date of an order: what was agreed, or what the buyer wished; nothing without one. */
@@ -45,6 +51,7 @@ interface OrderSummaryProps {
  * steps.
  */
 export function OrderSummary({ order, href }: OrderSummaryProps) {
+  const router = useRouter()
   const { title, text } = orderSubjectOf(order)
   const waiting = waitingText(order)
   const terms = orderTermsOf(order)
@@ -52,6 +59,7 @@ export function OrderSummary({ order, href }: OrderSummaryProps) {
     <article className="flex flex-col gap-2 rounded-lg border border-border p-4">
       <div className="flex flex-wrap items-center gap-2">
         <OrderStateBadge state={order.state} />
+        <OverdueBadge order={order} />
         <h3 className="min-w-0 font-semibold">
           {href ? (
             // The place for a touch would be cut off by `truncate`, so the text inside is what gets shortened.
@@ -73,7 +81,7 @@ export function OrderSummary({ order, href }: OrderSummaryProps) {
       </p>
       {waiting ? <p className="text-sm">{waiting}</p> : null}
       <BuyerRating order={order} />
-      <OrderSteps order={order} />
+      <OrderSteps order={order} onReceived={() => router.push(`/cabinet/orders/${order.id}`)} />
     </article>
   )
 }
