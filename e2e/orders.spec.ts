@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test"
-import { Api, newPerson, ordersAreOn, prepareCreator, registerConfirmed, signIn } from "./support/world"
+import { solidPng } from "./support/image"
+import { Api, newPerson, ordersAreOn, prepareCreator, publishCreator, registerConfirmed, signIn } from "./support/world"
 
 // ADR 0029 in the part of the web client: a buyer orders a listing, the master names the price, the buyer agrees (ADR 0063), the master
 // marks it ready, the buyer confirms. Two browsers, as two people.
@@ -74,8 +75,53 @@ test("a buyer orders a listing, the master names a price, the buyer agrees, the 
   await expect(buyerPage.getByText("Получен").first()).toBeVisible()
   await expect(buyerPage.getByRole("region", { name: "История заказа" })).toContainText("Покупатель согласился, заказ в работе")
   await expect(buyerPage.getByText(/Оценк[аи] покупател/)).toHaveCount(0)
+
+  // Right there the buyer rates the master and orders again with the same words (ADR 0064).
+  const after = buyerPage.getByRole("region", { name: "После заказа" })
+  await expect(after.getByRole("heading", { name: "Оцените мастера" })).toBeVisible()
+  await after.getByRole("button", { name: "Оценка 5 из 5" }).click()
+  await after.getByRole("button", { name: "Отправить отзыв" }).click()
+  await expect(after).toContainText("Ваша оценка мастера")
+  await after.getByRole("button", { name: "Заказать снова" }).click()
+  await expect(form.getByLabel("Что нужно сделать")).toHaveValue("Две кружки в синей глазури.")
+  await form.getByRole("button", { name: "Отправить запрос" }).click()
+  await expect(chat.getByRole("region", { name: "Заказы" })).toContainText("Ждёт ответа другой стороны")
+
   await buyerPage.goto("/cabinet/orders?state=CLOSED")
   await expect(buyerPage.getByRole("article").filter({ hasText: creator.displayName })).toContainText("Получен")
+})
+
+// From the list the step leads to the page of the order: the finished order leaves the list, and the rating is asked for on its page.
+test("«Получил» in the list opens the order; an order of a removed listing is made again without it (ADR 0064)", async ({ browser }) => {
+  test.skip(!(await ordersAreOn()), "orders are off in this backend")
+  const creator = await prepareCreator("again")
+  const buyer = newPerson("again-buyer")
+  await registerConfirmed(buyer)
+  const buyerApi = await Api.login(buyer.email, buyer.password)
+  // A second listing, so that the showcase keeps its minimum without it.
+  const { items } = await creator.api.ok<{ items: { category: { id: string } }[] }>(creator.api.get("/me/listings"))
+  const vase = { type: "MADE_TO_ORDER", leadTimeDays: 7, title: "Ваза", description: "По эскизу.", categoryId: items[0]!.category.id, deliveryAvailable: false }
+  const { id: listingId } = await creator.api.ok<{ id: string }>(creator.api.post("/me/listings", vase), 201)
+  await creator.api.ok(creator.api.post(`/me/listings/${listingId}/photos`, { mediaId: await creator.api.upload(solidPng("vase", [120, 90, 60])) }), 201)
+  await publishCreator(creator)
+  const order = await buyerApi.ok<{ id: string }>(buyerApi.post("/orders", { creatorId: creator.creatorId, listingId, text: "Ваза на заказ." }), 201)
+  await creator.api.ok(creator.api.post(`/orders/${order.id}/accept`, { priceMinor: 990000 }), 200)
+  await buyerApi.ok(buyerApi.post(`/orders/${order.id}/accept`), 200)
+  await creator.api.ok(creator.api.post(`/orders/${order.id}/ready`), 200)
+  expect((await creator.api.delete(`/me/listings/${listingId}`)).ok()).toBe(true)
+
+  const page = await (await browser.newContext()).newPage()
+  await signIn(page, buyer, "/cabinet/orders")
+  await page.getByRole("article").filter({ hasText: creator.displayName }).getByRole("button", { name: "Получил" }).click()
+  await page.getByRole("dialog", { name: "Всё получили?" }).getByRole("button", { name: "Получил" }).click()
+  await expect(page).toHaveURL(new RegExp(`/cabinet/orders/${order.id}$`))
+  await page.getByRole("button", { name: "Заказать снова" }).click()
+  const form = page.getByRole("dialog", { name: "Заказать у мастера" })
+  await form.getByRole("button", { name: "Отправить запрос" }).click()
+  await expect(form.getByText("Этой позиции больше нет на витрине.", { exact: false })).toBeVisible()
+  await form.getByRole("button", { name: "Отправить запрос" }).click()
+  await expect(page.getByRole("dialog", { name: "Сообщения" }).getByRole("region", { name: "Заказы" })).toContainText("Ждёт ответа другой стороны")
+  await buyerApi.dispose()
 })
 
 // A card that is behind the server: the buyer agreed while the master looked at the waiting price. The withdrawal fails, and the card

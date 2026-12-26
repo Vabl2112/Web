@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EGG API
-  version: 0.6.0
+  version: 0.7.0
   description: |
     REST API of the EGG platform, a marketplace of creative people. This file is the source of truth for the backend and the web client.
 
@@ -2817,7 +2817,7 @@ paths:
       tags: [moderation]
       operationId: suspendCreator
       summary: Suspend a showcase
-      description: Adds the reason `ADMIN` in any status; the public endpoints answer `404` while any suspension reason remains. Written to the audit log.
+      description: Adds the reason `ADMIN` in any status; the public endpoints answer `404` while any suspension reason remains. The master gets a mail with the reason and reads it as `MyCreatorProfile.suspensionNote`. Written to the audit log.
       x-egg-auth: admin
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -2848,7 +2848,7 @@ paths:
       tags: [moderation]
       operationId: unsuspendCreator
       summary: Lift the administrator's suspension of a showcase
-      description: Removes the reason `ADMIN`; the showcase is public again only when no other reason (`ACCOUNT_SUSPENDED`) remains and its status is `PUBLISHED`.
+      description: Removes the reason `ADMIN` and tells the master by mail; the showcase is public again only when no other reason (`ACCOUNT_SUSPENDED`) remains and its status is `PUBLISHED`.
       x-egg-auth: admin
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -3458,7 +3458,7 @@ paths:
       operationId: suspendUser
       summary: Suspend an account
       description: |
-        Signing in answers `403 ACCOUNT_SUSPENDED` and every session of the user answers `401` from the next request. The showcase of the user gets the suspension reason `ACCOUNT_SUSPENDED`. Written to the audit log. An administrator cannot be suspended, the caller included (`422 CANNOT_SUSPEND_ADMIN`).
+        Signing in answers `403 ACCOUNT_SUSPENDED` and every session of the user answers `401` from the next request. The showcase of the user gets the suspension reason `ACCOUNT_SUSPENDED`, and the person gets a mail with the reason. Written to the audit log. An administrator cannot be suspended, the caller included (`422 CANNOT_SUSPEND_ADMIN`).
       x-egg-auth: admin
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -3499,7 +3499,7 @@ paths:
       tags: [admin]
       operationId: unsuspendUser
       summary: Lift the suspension of an account
-      description: The account can sign in again; the reason `ACCOUNT_SUSPENDED` is removed from its showcase.
+      description: The account can sign in again, and the person gets a mail about it; the reason `ACCOUNT_SUSPENDED` is removed from its showcase.
       x-egg-auth: admin
       parameters:
         - $ref: '#/components/parameters/EggClient'
@@ -5607,7 +5607,7 @@ components:
     EmailCategory:
       type: string
       description: Category of an e-mail the user can switch off.
-      enum: [NEW_MESSAGE, ORDER_UPDATE]
+      enum: [NEW_MESSAGE, ORDER_UPDATE, NEW_TENDERS]
     NotificationSettings:
       type: object
       required: [newMessage]
@@ -5618,9 +5618,13 @@ components:
         orderUpdates:
           type: boolean
           description: E-mail about the steps of one's orders (ADR 0029). Always in a response; omitted in a request keeps the present value.
+        newTenders:
+          type: boolean
+          description: E-mail once a day with the new requests of the board that fit the category and the city of the showcase (ADR 0064). Always in a response; omitted in a request keeps the present value.
       example:
         newMessage: true
         orderUpdates: true
+        newTenders: true
     UnsubscribeForm:
       type: object
       required: [List-Unsubscribe]
@@ -7101,6 +7105,10 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SuspensionReason'
+        suspensionNote:
+          type: string
+          maxLength: 1000
+          description: What the administrator wrote when hiding the showcase (`suspendCreator`). Present while `suspensionReasons` has `ADMIN`, except for a showcase hidden before the reason was shown to its master.
         displayName:
           type: string
           maxLength: 80
@@ -8153,7 +8161,7 @@ components:
           type: string
           minLength: 1
           maxLength: 1000
-          description: Shown to the creator for a rejection; kept in the audit log for every decision.
+          description: The person it concerns reads it in the mail and, for a showcase, in the cabinet; kept in the audit log for every decision.
       example:
         reason: The photos do not show your own work.
     ContentKind:

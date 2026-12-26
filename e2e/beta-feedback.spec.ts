@@ -35,6 +35,20 @@ test.describe("the feedback about the beta", () => {
     expect(mail.text).toContain("tester@example.org")
   })
 
+  test("the link of a mail opens a letter to the team, and a guest has to say where to answer (ADR 0064)", async ({ page }) => {
+    await page.goto("/#support")
+    const dialog = page.getByRole("dialog", { name: "Написать команде" })
+    await dialog.getByLabel("Сообщение").fill("За что скрыта моя витрина?")
+    await dialog.getByRole("button", { name: "Отправить" }).click()
+    await expect(dialog.getByText("Укажите почту, на которую ответить.")).toBeVisible()
+    await dialog.getByLabel("Почта для ответа").fill("tester@example.org")
+    await dialog.getByRole("button", { name: "Отправить" }).click()
+    await expect(dialog.getByText("Спасибо! Мы прочитаем каждое сообщение.")).toBeVisible()
+    await page.reload()
+    await expect(page.getByRole("button", { name: "Отзыв о бете" }).filter({ visible: true }).first()).toBeVisible()
+    await expect(dialog).toHaveCount(0)
+  })
+
   test("on a phone it stands in the menu and in the footer, not over the page", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
     await page.goto("/creators")

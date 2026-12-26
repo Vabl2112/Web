@@ -23,7 +23,7 @@ import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
 import { creatorKey, refreshAdmin } from "@/lib/admin-hooks"
-import { type ReviewStatus, SUSPENSION_LABELS } from "@/lib/cabinet"
+import { type ReviewStatus, suspensionText } from "@/lib/cabinet"
 import type { Calculator } from "@/lib/calculator"
 import { LISTING_TYPE_LABELS } from "@/lib/catalog"
 import { formatListingPrice } from "@/lib/format"
@@ -449,8 +449,8 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
 
   const dialogText = {
     reject: { title: "Отклонить витрину", description: "Причину увидит мастер. После правок он сможет отправить витрину снова.", label: "Отклонить" },
-    suspend: { title: "Приостановить витрину", description: "Витрина исчезнет из каталога. Причина сохранится в журнале.", label: "Приостановить" },
-    "suspend-user": { title: "Приостановить аккаунт", description: "Владелец не сможет войти, витрина будет скрыта. Причина сохранится в журнале.", label: "Приостановить" },
+    suspend: { title: "Приостановить витрину", description: "Витрина исчезнет из каталога. Причину увидит мастер: в письме и в кабинете.", label: "Приостановить" },
+    "suspend-user": { title: "Приостановить аккаунт", description: "Владелец не сможет войти, витрина будет скрыта. Причину он получит письмом.", label: "Приостановить" },
     "reject-content": { title: "Отклонить материал", description: "Причину увидит мастер.", label: "Отклонить" },
   }
 
@@ -471,7 +471,7 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
           Владелец: {owner.name}, {owner.email} ({ACCOUNT_STATUS_LABELS[owner.status]})
         </p>
         {profile.suspensionReasons.map((reason) => (
-          <FormAlert key={reason} tone="info" message={SUSPENSION_LABELS[reason]} />
+          <FormAlert key={reason} tone="info" message={suspensionText(reason, profile.suspensionNote)} />
         ))}
         {profile.rejectionReason ? <FormAlert tone="info" message={`Причина отказа: ${profile.rejectionReason}`} /> : null}
         {failure ? <FormAlert message={failure} /> : null}

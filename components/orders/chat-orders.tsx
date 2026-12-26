@@ -1,12 +1,13 @@
 "use client"
 
 import { useId, useState } from "react"
+import { useRouter } from "next/navigation"
 import Link from "@/components/link"
 import { ChevronDown, Plus } from "lucide-react"
 import { BuyerRating } from "@/components/orders/buyer-rating"
 import { ChatOrderDialog } from "@/components/orders/order-form"
 import { OrderSteps } from "@/components/orders/order-steps"
-import { OrderStateBadge, orderDateOf } from "@/components/orders/order-summary"
+import { OrderStateBadge, OverdueBadge, orderDateOf } from "@/components/orders/order-summary"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useIsWide } from "@/hooks/use-mobile"
@@ -27,6 +28,7 @@ const SHOWN = 2
 function ChatOrder({ order, startsOpen, onNavigate }: { order: Order; startsOpen: boolean; onNavigate(): void }) {
   const [open, setOpen] = useState(startsOpen)
   const panel = useId()
+  const router = useRouter()
   const waiting = waitingText(order)
   const date = orderDateOf(order)
   return (
@@ -46,9 +48,16 @@ function ChatOrder({ order, startsOpen, onNavigate }: { order: Order; startsOpen
       {open ? (
         <div id={panel} className="flex flex-col gap-2 px-3 pb-3 text-sm">
           {date ? <p className="text-muted-foreground first-letter:uppercase">{date}</p> : null}
+          <OverdueBadge order={order} />
           {waiting ? <p>{waiting}</p> : null}
           <BuyerRating order={order} />
-          <OrderSteps order={order} />
+          <OrderSteps
+            order={order}
+            onReceived={() => {
+              onNavigate()
+              router.push(`/cabinet/orders/${order.id}`)
+            }}
+          />
           <Link href={`/cabinet/orders/${order.id}`} onClick={onNavigate} className="w-fit underline underline-offset-4">
             Открыть заказ
           </Link>

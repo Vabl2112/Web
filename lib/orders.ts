@@ -78,6 +78,16 @@ export function orderDateProblem(date: string, today = new Date().toISOString().
   return date !== "" && date < today ? "Эта дата уже прошла. Выберите сегодняшнюю или более позднюю." : null
 }
 
+/** The agreed date has passed and the master has not said that the order is ready: both sides see it (ADR 0064). */
+export function isOverdue(order: Pick<Order, "state" | "dueDate">, today = new Date().toISOString().slice(0, 10)): boolean {
+  return order.state === "ACCEPTED" && order.dueDate !== undefined && order.dueDate < today
+}
+
+/** The buyer has the order in hand and the showcase is still there: the time to rate the master and to order again (ADR 0064). */
+export function mayOrderAgain(order: Pick<Order, "state" | "myRole" | "counterpart">): boolean {
+  return order.state === "COMPLETED" && order.myRole === "BUYER" && order.counterpart.creatorId !== undefined
+}
+
 /** The role of the list from the address of the page: a master lands on what was ordered from them, a buyer on what they ordered. */
 export function parseOrderRole(value: string | undefined, isCreator: boolean): OrderRole {
   if (value === "BUYER" || value === "CREATOR") return value

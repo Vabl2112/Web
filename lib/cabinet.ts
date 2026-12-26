@@ -69,6 +69,11 @@ export const SUSPENSION_LABELS: Record<SuspensionReason, string> = {
   ACCOUNT_SUSPENDED: "Аккаунт приостановлен, поэтому витрина скрыта.",
 }
 
+/** Why the showcase is hidden, with the words of the administrator when there are any (ADR 0064). */
+export function suspensionText(reason: SuspensionReason, note?: string): string {
+  return reason === "ADMIN" && note ? `Витрина скрыта администрацией сервиса. Причина: ${note}` : SUSPENSION_LABELS[reason]
+}
+
 /** The minimum of a submission (OD-21), counted as the backend counts it for a showcase that is not out: everything but what was refused. */
 export const PORTFOLIO_MINIMUM = 3
 

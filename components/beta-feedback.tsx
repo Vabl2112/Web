@@ -16,8 +16,28 @@ import { useFeatures } from "@/lib/features"
 
 export const MAX_FEEDBACK_LENGTH = 2000
 
-/** Asks for the form from another place of the page: the menu and the footer of a phone. */
+/** Asks for the form from another place of the page: the menu and the footer of a phone, the notice of a hidden showcase. */
 const ASKED = "egg-beta-feedback"
+
+/** The links of our mails end with it: the form opens as a letter to the team (ADR 0064). */
+export const SUPPORT_HASH = "#support"
+
+type Reason = "beta" | "support"
+
+const WORDS: Record<Reason, { title: string; description: string; placeholder: string }> = {
+  beta: {
+    title: "Отзыв о бете",
+    description: "Сайт в бета-версии. Расскажите, что сломалось или что сделать лучше — письмо уйдёт команде.",
+    placeholder: "Что не работает, что неудобно, чего не хватает?",
+  },
+  support: {
+    title: "Написать команде",
+    description: "Вопрос о решении администрации или просьба: письмо уйдёт команде сайта, ответ придёт на почту.",
+    placeholder: "Что случилось и о какой витрине или каком аккаунте речь?",
+  },
+}
+
+const ask = (reason: Reason) => window.dispatchEvent(new CustomEvent<Reason>(ASKED, { detail: reason }))
 
 /** What is sent: the text trimmed, the contact only when given, and the path of the page without the query (it may hold a token). */
 export function feedbackBody(text: string, contact: string, page: string) {
@@ -25,7 +45,7 @@ export function feedbackBody(text: string, contact: string, page: string) {
   return { text: text.trim(), page, ...(trimmedContact ? { contact: trimmedContact } : {}) }
 }
 
-function FeedbackForm({ asGuest, onDone }: { asGuest: boolean; onDone(): void }) {
+function FeedbackForm({ asGuest, reason, onDone }: { asGuest: boolean; reason: Reason; onDone(): void }) {
   const [text, setText] = useState("")
   const [contact, setContact] = useState("")
   const [busy, setBusy] = useState(false)
@@ -46,7 +66,8 @@ function FeedbackForm({ asGuest, onDone }: { asGuest: boolean; onDone(): void })
   }
 
   const send = async () => {
-    if (!text.trim()) return setFailure("Напишите, что случилось или что улучшить.")
+    if (!text.trim()) return setFailure(reason === "support" ? "Напишите, что случилось." : "Напишите, что случилось или что улучшить.")
+    if (reason === "support" && asGuest && !contact.trim()) return setFailure("Укажите почту, на которую ответить.")
     if (text.length > MAX_FEEDBACK_LENGTH) return setFailure(`Не длиннее ${MAX_FEEDBACK_LENGTH} символов.`)
     setBusy(true)
     setFailure(null)
@@ -75,12 +96,12 @@ function FeedbackForm({ asGuest, onDone }: { asGuest: boolean; onDone(): void })
         value={text}
         rows={5}
         limit={MAX_FEEDBACK_LENGTH}
-        placeholder="Что не работает, что неудобно, чего не хватает?"
+        placeholder={WORDS[reason].placeholder}
         onChange={(event) => setText(event.target.value)}
       />
       {asGuest ? (
         <>
-          <Label htmlFor="beta-feedback-contact">Почта для ответа (необязательно)</Label>
+          <Label htmlFor="beta-feedback-contact">{reason === "support" ? "Почта для ответа" : "Почта для ответа (необязательно)"}</Label>
           <Input
             id="beta-feedback-contact"
             type="email"
@@ -115,13 +136,19 @@ export function BetaFeedbackLine({ onClick, ...props }: Omit<ComponentProps<"but
       type="button"
       onClick={(event) => {
         onClick?.(event)
-        window.dispatchEvent(new Event(ASKED))
+        ask("beta")
       }}
       {...props}
     >
       Отзыв о бете
     </button>
   )
+}
+
+/** A way to write to the team from a page that has told the person something they may want to argue with. Nothing while the letters are off. */
+export function WriteToTeam(props: Omit<ComponentProps<"button">, "type" | "onClick">) {
+  const { siteFeedback } = useFeatures()
+  return siteFeedback ? <button type="button" onClick={() => ask("support")} {...props} /> : null
 }
 
 /**
@@ -133,10 +160,27 @@ export function BetaFeedback() {
   const { siteFeedback } = useFeatures()
   const { isGuest } = useSession()
   const [open, setOpen] = useState(false)
+  // Kept while the window closes, so its words do not change on the way out.
+  const [reason, setReason] = useState<Reason>("beta")
+  const show = (next: Reason) => {
+    setReason(next)
+    setOpen(true)
+  }
   useEffect(() => {
-    const ask = () => setOpen(true)
-    window.addEventListener(ASKED, ask)
-    return () => window.removeEventListener(ASKED, ask)
+    const asked = (event: Event) => show((event as CustomEvent<Reason>).detail)
+    const byAddress = () => {
+      if (window.location.hash !== SUPPORT_HASH) return
+      // Without the mark a reload or a way back does not open the window again.
+      window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search)
+      show("support")
+    }
+    byAddress()
+    window.addEventListener(ASKED, asked)
+    window.addEventListener("hashchange", byAddress)
+    return () => {
+      window.removeEventListener(ASKED, asked)
+      window.removeEventListener("hashchange", byAddress)
+    }
   }, [])
   if (!siteFeedback) return null
   return (
@@ -147,7 +191,7 @@ export function BetaFeedback() {
         size="sm"
         // It floats over the page, so it is solid in the dark theme too, where an outlined button lets the page through.
         className="fixed bottom-4 left-4 z-40 hidden gap-2 rounded-full shadow-md min-[1600px]:inline-flex dark:bg-popover dark:hover:bg-accent"
-        onClick={() => setOpen(true)}
+        onClick={() => show("beta")}
       >
         <MessageSquareText className="size-4" aria-hidden />
         Отзыв о бете
@@ -155,10 +199,10 @@ export function BetaFeedback() {
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Отзыв о бете</DialogTitle>
-            <DialogDescription>Сайт в бета-версии. Расскажите, что сломалось или что сделать лучше — письмо уйдёт команде.</DialogDescription>
+            <DialogTitle>{WORDS[reason].title}</DialogTitle>
+            <DialogDescription>{WORDS[reason].description}</DialogDescription>
           </DialogHeader>
-          {open ? <FeedbackForm asGuest={isGuest} onDone={() => setOpen(false)} /> : null}
+          {open ? <FeedbackForm asGuest={isGuest} reason={reason} onDone={() => setOpen(false)} /> : null}
         </DialogContent>
       </Dialog>
     </>

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { waitForMail } from "./support/mail"
-import { Api, PASSWORD, messagingIsOn, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
+import { Api, PASSWORD, boardIsOn, messagingIsOn, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 const NEW_PASSWORD = "a brand new passphrase"
 
@@ -25,6 +25,26 @@ test.describe("the settings of the letters", () => {
     await expect(toggle).toBeChecked()
     await expect.poll(async () => ((await (await api.get("/me/notification-settings")).json()) as { newMessage: boolean }).newMessage).toBe(true)
     await api.dispose()
+  })
+
+  test("only a master has the daily list of new requests, and can switch it off (ADR 0064)", async ({ page, browser }) => {
+    test.skip(!(await boardIsOn()), "the board is off in this backend")
+    const buyer = newPerson("no-digest")
+    await registerConfirmed(buyer)
+    await signIn(page, buyer, "/cabinet/account")
+    await expect(page.getByRole("switch", { name: "Письма о заказах и заявках" })).toBeChecked()
+    await expect(page.getByRole("switch", { name: "Сводка новых заявок" })).toHaveCount(0)
+
+    const creator = await prepareCreator("digest", { publish: true })
+    const cabinet = await (await browser.newContext()).newPage()
+    await signIn(cabinet, creator.person, "/cabinet/account")
+    const toggle = cabinet.getByRole("switch", { name: "Сводка новых заявок" })
+    await expect(toggle).toBeChecked()
+    await toggle.click()
+    await expect(toggle).not.toBeChecked()
+    await cabinet.reload()
+    await expect(toggle).not.toBeChecked()
+    await expect(cabinet.getByRole("switch", { name: "Письма о заказах и заявках" })).toBeChecked()
   })
 })
 

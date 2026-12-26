@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { waitForMail } from "./support/mail"
 import { adminApi, ADMIN, Api, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // AC-15, AC-16, AC-17 and AC-40 (б) in the part of the web client.
@@ -88,7 +89,7 @@ test.describe("moderation", () => {
     await expect(page.getByRole("region", { name: "Калькулятор" })).toContainText("Сколько стоит кружка")
   })
 
-  test("a suspended showcase disappears from the public pages and comes back when the suspension is lifted (AC-17)", async ({ page }) => {
+  test("a suspended showcase disappears from the public pages and comes back when the suspension is lifted (AC-17)", async ({ page, browser }) => {
     const creator = await prepareCreator("suspend", { publish: true })
     const anonymous = await Api.anonymous()
     expect((await anonymous.get(`/creators/${creator.creatorId}`)).status()).toBe(200)
@@ -107,6 +108,16 @@ test.describe("moderation", () => {
     // The card is read again after each decision; the line about the suspension says when that is done.
     const suspended = page.getByText("Витрина скрыта администрацией сервиса.")
     await expect(suspended).toBeVisible()
+    await expect(suspended).toContainText("Причина: Нарушение правил.")
+    // The master reads the reason in a mail and in the cabinet, and has whom to write to (ADR 0064).
+    expect((await waitForMail(creator.person.email, /Ваша витрина на EGG скрыта/)).text).toContain("/cabinet")
+    const cabinet = await (await browser.newContext()).newPage()
+    await signIn(cabinet, creator.person, "/cabinet")
+    await expect(cabinet.getByText("Причина: Нарушение правил.", { exact: false })).toBeVisible()
+    await expect(cabinet.getByRole("link", { name: "Открыть витрину" })).toHaveCount(0)
+    await cabinet.getByRole("button", { name: "Написать команде сайта" }).click()
+    await expect(cabinet.getByRole("dialog", { name: "Написать команде" }).getByLabel("Сообщение")).toBeVisible()
+    await cabinet.context().close()
     await more.click()
     const lift = page.getByRole("menuitem", { name: "Снять приостановку витрины" })
     await expect(lift).toBeVisible()

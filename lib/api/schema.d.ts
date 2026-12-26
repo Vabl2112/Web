@@ -1465,7 +1465,7 @@ export interface paths {
         put?: never;
         /**
          * Suspend a showcase
-         * @description Adds the reason `ADMIN` in any status; the public endpoints answer `404` while any suspension reason remains. Written to the audit log.
+         * @description Adds the reason `ADMIN` in any status; the public endpoints answer `404` while any suspension reason remains. The master gets a mail with the reason and reads it as `MyCreatorProfile.suspensionNote`. Written to the audit log.
          */
         post: operations["suspendCreator"];
         delete?: never;
@@ -1485,7 +1485,7 @@ export interface paths {
         put?: never;
         /**
          * Lift the administrator's suspension of a showcase
-         * @description Removes the reason `ADMIN`; the showcase is public again only when no other reason (`ACCOUNT_SUSPENDED`) remains and its status is `PUBLISHED`.
+         * @description Removes the reason `ADMIN` and tells the master by mail; the showcase is public again only when no other reason (`ACCOUNT_SUSPENDED`) remains and its status is `PUBLISHED`.
          */
         post: operations["unsuspendCreator"];
         delete?: never;
@@ -1850,7 +1850,7 @@ export interface paths {
         put?: never;
         /**
          * Suspend an account
-         * @description Signing in answers `403 ACCOUNT_SUSPENDED` and every session of the user answers `401` from the next request. The showcase of the user gets the suspension reason `ACCOUNT_SUSPENDED`. Written to the audit log. An administrator cannot be suspended, the caller included (`422 CANNOT_SUSPEND_ADMIN`).
+         * @description Signing in answers `403 ACCOUNT_SUSPENDED` and every session of the user answers `401` from the next request. The showcase of the user gets the suspension reason `ACCOUNT_SUSPENDED`, and the person gets a mail with the reason. Written to the audit log. An administrator cannot be suspended, the caller included (`422 CANNOT_SUSPEND_ADMIN`).
          */
         post: operations["suspendUser"];
         delete?: never;
@@ -1870,7 +1870,7 @@ export interface paths {
         put?: never;
         /**
          * Lift the suspension of an account
-         * @description The account can sign in again; the reason `ACCOUNT_SUSPENDED` is removed from its showcase.
+         * @description The account can sign in again, and the person gets a mail about it; the reason `ACCOUNT_SUSPENDED` is removed from its showcase.
          */
         post: operations["unsuspendUser"];
         delete?: never;
@@ -2829,11 +2829,12 @@ export interface components {
          * @description Category of an e-mail the user can switch off.
          * @enum {string}
          */
-        EmailCategory: "NEW_MESSAGE" | "ORDER_UPDATE";
+        EmailCategory: "NEW_MESSAGE" | "ORDER_UPDATE" | "NEW_TENDERS";
         /**
          * @example {
          *       "newMessage": true,
-         *       "orderUpdates": true
+         *       "orderUpdates": true,
+         *       "newTenders": true
          *     }
          */
         NotificationSettings: {
@@ -2841,6 +2842,8 @@ export interface components {
             newMessage: boolean;
             /** @description E-mail about the steps of one's orders (ADR 0029). Always in a response; omitted in a request keeps the present value. */
             orderUpdates?: boolean;
+            /** @description E-mail once a day with the new requests of the board that fit the category and the city of the showcase (ADR 0064). Always in a response; omitted in a request keeps the present value. */
+            newTenders?: boolean;
         };
         UnsubscribeForm: {
             /** @enum {string} */
@@ -3874,6 +3877,8 @@ export interface components {
             experienceSinceYear?: number;
             status: components["schemas"]["ShowcaseStatus"];
             suspensionReasons: components["schemas"]["SuspensionReason"][];
+            /** @description What the administrator wrote when hiding the showcase (`suspendCreator`). Present while `suspensionReasons` has `ADMIN`, except for a showcase hidden before the reason was shown to its master. */
+            suspensionNote?: string;
             displayName?: string;
             bio?: string;
             category?: components["schemas"]["CategoryRef"];
@@ -4615,7 +4620,7 @@ export interface components {
          *     }
          */
         ReasonRequest: {
-            /** @description Shown to the creator for a rejection; kept in the audit log for every decision. */
+            /** @description The person it concerns reads it in the mail and, for a showcase, in the cabinet; kept in the audit log for every decision. */
             reason: string;
         };
         /** @enum {string} */
