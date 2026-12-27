@@ -14,6 +14,7 @@ import { ChosenPhotos, type PhotoPicker, usePhotoPicker } from "@/components/pho
 import { TendersGate } from "@/components/tenders/tenders-gate"
 import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
+import { WithCode } from "@/components/early-part"
 import { useDraft } from "@/hooks/use-draft"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
@@ -153,7 +154,11 @@ export function NewTender() {
         {account && !account.emailVerified ? (
           <ConfirmAddress purpose="Чтобы разместить заявку" returnTo={`${TENDERS_PATH}/new`} />
         ) : null}
-        {account?.emailVerified ? <NewTenderForm /> : null}
+        {account?.emailVerified ? (
+          <WithCode>
+            <NewTenderForm />
+          </WithCode>
+        ) : null}
       </section>
     </TendersGate>
   )

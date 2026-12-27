@@ -1,22 +1,28 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { contentSecurityPolicy } from "./scripts/csp.mjs"
 
-/** The cookie that says "a session exists": it has no secret, the token is another cookie that only the API sees (AC-40 (а)). */
+/** The cookie that says "a session exists": it has no secret, the token is another cookie that nothing here reads (AC-40 (а)). */
 export const SESSION_MARKER_COOKIE = "egg_session"
 
 /** Hands the nonce of the answer to the layout, for the scripts that we write into the page ourselves. */
 export const NONCE_HEADER = "x-nonce"
 
+/** Hands the layout the address of a page of the cabinet that is opened as a document, so that its data is read with it (ADR 0067). */
+export const CABINET_HEADER = "x-egg-cabinet"
+
+const CABINET = /^\/cabinet(\/|$)/
 const NEEDS_SESSION = /^\/(cabinet|messages|admin|feed)(\/|$)/
 
 /**
- * Two things happen before a page is drawn.
+ * Three things happen before a page is drawn.
  *
  * A guest goes from the pages that need a session to the login page, and back to where they were going. This only looks for the marker
  * cookie: it does not read the token and does not know the roles, so the API alone decides who may do what (a page that the API
  * refuses with `403` shows "no access").
  *
  * Every page gets a policy with a nonce of its own (ADR 0055). Next finds it in the headers of the request and puts it on its scripts.
+ *
+ * The layout learns that a page of the cabinet is opened, and which: a layout does not know its address by itself.
  */
 export function proxy(request: NextRequest) {
   const guest = !request.cookies.get(SESSION_MARKER_COOKIE)?.value
@@ -30,6 +36,11 @@ export function proxy(request: NextRequest) {
   })
   const headers = new Headers(request.headers)
   headers.set(NONCE_HEADER, nonce)
+  headers.delete(CABINET_HEADER)
+  // A move between pages asks for the page only: the browser has the data of the person then, or reads it itself.
+  if (CABINET.test(request.nextUrl.pathname) && request.headers.get("sec-fetch-dest") === "document") {
+    headers.set(CABINET_HEADER, `${request.nextUrl.pathname}${request.nextUrl.search}`)
+  }
   headers.set("Content-Security-Policy", policy)
   const response = NextResponse.next({ request: { headers } })
   response.headers.set("Content-Security-Policy", policy)

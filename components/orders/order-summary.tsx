@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { formatPrice } from "@/lib/format"
 import { counterpartName } from "@/lib/messaging"
 import { type Order, type OrderState, STATE_LABELS, formatOrderDate, formatOrderMoment, isOverdue, orderSubjectOf, waitingText } from "@/lib/orders"
+import { useTimeZone } from "@/lib/use-time-zone"
 
 const VARIANTS = {
   REQUESTED: "outline",
@@ -53,7 +54,8 @@ interface OrderSummaryProps {
 export function OrderSummary({ order, href }: OrderSummaryProps) {
   const router = useRouter()
   const { title, text } = orderSubjectOf(order)
-  const waiting = waitingText(order)
+  const timeZone = useTimeZone()
+  const waiting = waitingText(order, timeZone)
   const terms = orderTermsOf(order)
   return (
     <article className="flex flex-col gap-2 rounded-lg border border-border p-4">
@@ -77,7 +79,7 @@ export function OrderSummary({ order, href }: OrderSummaryProps) {
       </p>
       <p className="line-clamp-3 text-sm break-words whitespace-pre-wrap">{text}</p>
       <p className="text-sm text-muted-foreground">
-        Создан <time dateTime={order.createdAt}>{formatOrderMoment(order.createdAt)}</time>
+        Создан <time dateTime={order.createdAt}>{formatOrderMoment(order.createdAt, timeZone)}</time>
       </p>
       {waiting ? <p className="text-sm">{waiting}</p> : null}
       <BuyerRating order={order} />

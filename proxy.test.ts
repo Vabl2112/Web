@@ -1,7 +1,7 @@
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server"
 import { NextRequest } from "next/server"
 import { describe, expect, it } from "vitest"
-import { NONCE_HEADER, config, proxy } from "./proxy"
+import { CABINET_HEADER, NONCE_HEADER, config, proxy } from "./proxy"
 
 const request = (path: string, cookie?: string) => new NextRequest(`http://localhost${path}`, cookie ? { headers: { cookie } } : undefined)
 
@@ -46,6 +46,20 @@ describe("proxy", () => {
     const response = proxy(new NextRequest("http://localhost/", { headers: { [NONCE_HEADER]: "guessed" } }))
 
     expect(response.headers.get(`x-middleware-request-${NONCE_HEADER}`)).not.toBe("guessed")
+  })
+
+  it("tells the layout which page of the cabinet is opened as a document, and nothing else (ADR 0067)", () => {
+    const told = (path: string, headers: Record<string, string>) =>
+      proxy(new NextRequest(`http://localhost${path}`, { headers: { cookie: "egg_session=1", ...headers } })).headers.get(`x-middleware-request-${CABINET_HEADER}`)
+    const opened = { "sec-fetch-dest": "document" }
+
+    expect(told("/cabinet/orders?state=CLOSED", opened)).toBe("/cabinet/orders?state=CLOSED")
+    expect(told("/cabinet", opened)).toBe("/cabinet")
+    // A move between pages asks for the page only.
+    expect(told("/cabinet/orders", { "sec-fetch-dest": "empty" })).toBeNull()
+    for (const path of ["/", "/creators", "/cabinetry", "/admin/people"]) expect(told(path, opened), path).toBeNull()
+    // The visitor cannot say it instead of us.
+    expect(told("/creators", { ...opened, [CABINET_HEADER]: "/cabinet/orders" })).toBeNull()
   })
 
   it("runs for the documents, and for the pages with a session also when only their data is asked for", () => {

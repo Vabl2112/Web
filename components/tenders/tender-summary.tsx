@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge"
 import { formatAverage } from "@/lib/format"
 import { formatOrderMoment } from "@/lib/orders"
 import { type Tender, type TenderState, TENDERS_PATH, TENDER_STATE_LABELS, bidCountText, outcomeText, tenderTermsOf, titleOf } from "@/lib/tenders"
+import { useTimeZone } from "@/lib/use-time-zone"
 
 const VARIANTS = {
   OPEN: "outline",
@@ -25,6 +26,7 @@ export function buyerText({ buyer }: Pick<Tender, "buyer">): string {
 
 /** A request in a list: what is asked for, the terms, the first photo, how many have answered and how it stands for the person. */
 export function TenderSummary({ tender }: { tender: Tender }) {
+  const timeZone = useTimeZone()
   const outcome = outcomeText(tender)
   const [photo] = tender.photos
   return (
@@ -43,7 +45,7 @@ export function TenderSummary({ tender }: { tender: Tender }) {
         {outcome ? <p className="text-sm font-medium break-words">{outcome}</p> : null}
         <p className="text-sm text-muted-foreground">
           {tender.mine ? null : `${buyerText(tender)} · `}
-          {bidCountText(tender.bidCount)} · <time dateTime={tender.reopenedAt ?? tender.createdAt}>{formatOrderMoment(tender.reopenedAt ?? tender.createdAt)}</time>
+          {bidCountText(tender.bidCount)} · <time dateTime={tender.reopenedAt ?? tender.createdAt}>{formatOrderMoment(tender.reopenedAt ?? tender.createdAt, timeZone)}</time>
         </p>
       </div>
       {photo ? <EggImage image={photo} alt="" sizes="112px" className="size-20 shrink-0 rounded-lg object-cover sm:size-28" /> : null}

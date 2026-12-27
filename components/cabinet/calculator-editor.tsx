@@ -11,6 +11,7 @@ import { SelectField } from "@/components/cabinet/fields"
 import { CalculatorView } from "@/components/catalog/calculator-card"
 import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
+import { WithCode } from "@/components/early-part"
 import { useKeeping, useKeptDraft } from "@/hooks/use-draft"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
@@ -396,7 +397,11 @@ function CalculatorEditorLoader({ category }: { category: MyCreatorProfile["cate
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   if (error) return <FormAlert message={errorTextOf(error)} />
   if (!calculator && !none) return null
-  return <EditorBody stored={calculator} category={category} />
+  return (
+    <WithCode>
+      <EditorBody stored={calculator} category={category} />
+    </WithCode>
+  )
 }
 
 export function CalculatorEditor() {

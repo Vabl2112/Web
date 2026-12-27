@@ -11,11 +11,9 @@ import { forgetReturnTo } from "@/lib/auth/return-to"
 import { tellOtherTabs } from "@/lib/auth/tabs"
 import { forgetDrafts } from "@/lib/drafts"
 import { forgetGrownLists } from "@/lib/grown-lists"
+import { SESSION } from "@/lib/reads"
 
 export type Account = components["schemas"]["Account"]
-
-/** The key of the read of the session; the layout says under it that nobody is signed in (`KnownAtStart`). */
-export const SESSION_KEY = "session"
 
 /**
  * What was read for everybody and says nothing about a person: the features of the backend, the categories, the cities found by a text.
@@ -32,13 +30,17 @@ export function isPublicKey(key: unknown): boolean {
  *
  * The lists that are read page after page (`useSWRInfinite`) are kept once more as a whole, under keys of SWR's own that a `mutate` with a
  * filter passes over: they are named one by one.
+ *
+ * With [readAgain] the next person is here already. For two seconds after a read SWR does not repeat it, also when its answer is forgotten:
+ * a page opened in that time would wait for the data of the next person for ever. The session itself is known from the login.
  */
-export async function forgetEverything() {
+export async function forgetEverything({ readAgain = false } = {}) {
   forgetGrownLists()
+  const how = { revalidate: (_: unknown, key: unknown) => readAgain && key !== SESSION.key }
   const lists = [...SWRConfig.defaultValue.cache.keys()].filter((key) => key.startsWith("$inf$"))
   await Promise.all([
-    mutateAll((key) => !isPublicKey(key), undefined, { revalidate: false }),
-    ...lists.map((key) => mutateAll(key, undefined, { revalidate: false })),
+    mutateAll((key) => !isPublicKey(key), undefined, how),
+    ...lists.map((key) => mutateAll(key, undefined, how)),
   ])
 }
 
@@ -69,7 +71,7 @@ async function leaveTo(path: string) {
 /** The signed-in account, or `null` for a guest: `401` from `GET /v1/me` is not an error, it is the answer "nobody". */
 export async function loadSession(): Promise<Account | null> {
   try {
-    return await unwrap(api.GET("/v1/me"))
+    return await unwrap(SESSION.load(api))
   } catch (error) {
     if (error instanceof ApiError && error.status === 401) return null
     throw error
@@ -84,13 +86,11 @@ const SESSION_HOLDS_MS = 60_000
 
 /** The state of the session for the header and the pages: who is signed in (if anybody) and what they may open. */
 export function useSession() {
-  const { data, error, isLoading: reading, mutate } = useRead<Account | null>(SESSION_KEY, loadSession, {
+  const { data, error, isLoading, mutate } = useRead<Account | null>(SESSION.key, loadSession, {
     shouldRetryOnError: false,
     revalidateOnFocus: true,
     dedupingInterval: SESSION_HOLDS_MS,
   })
-  // SWR calls the first read of the browser loading even when the server has already said that nobody is signed in.
-  const isLoading = reading && data === undefined
   const account = data ?? null
   /** Ends the session and opens the front page. Throws when the API did not end it: the person is still signed in then and must be told. */
   const signOut = useCallback(async () => {
@@ -122,7 +122,7 @@ export function useSession() {
     changed: (changed: Account) => mutate(changed, { revalidate: false }),
     /** Right after a successful login: the account is known from its answer, no second call is needed. */
     signedIn: async (signed: Account) => {
-      await forgetEverything()
+      await forgetEverything({ readAgain: true })
       isAnotherPerson(signed.id)
       await mutate(signed, { revalidate: false })
       tellOtherTabs("signed-in")

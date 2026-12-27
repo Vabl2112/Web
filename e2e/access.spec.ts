@@ -34,6 +34,11 @@ test("a cabinet that cannot be read says so and opens on the second try", async 
   await signIn(page, creator.person, "/cabinet")
 
   const refuse = async (path: string) => page.route(path, (route) => route.fulfill({ status: 503, json: {} }))
+  // The page server reads the data of a document (ADR 0067). Here it gets no answer either: the page is asked for as something else.
+  await page.route(/\/cabinet\/(account|profile)$/, async (route) => {
+    const response = await route.fetch({ headers: { ...route.request().headers(), "sec-fetch-dest": "empty" } })
+    await route.fulfill({ response })
+  })
   await refuse("**/api/v1/me")
   await page.goto("/cabinet/account")
   await expect(page.getByText("Не получилось открыть ваш аккаунт.")).toBeVisible()

@@ -10,6 +10,8 @@ export type SearchQueryCount = components["schemas"]["SearchQueryCount"]
 /** The periods a master may choose, in weeks (the API gives at most 12). */
 export const WEEK_CHOICES = [4, 8, 12] as const
 export const DEFAULT_WEEKS = 8
+/** The period of the summary on the first page of the cabinet; the statistics page shows any other. */
+export const SUMMARY_WEEKS = 4
 
 const DAY_MS = 86_400_000
 const WEEK_DAYS = 7

@@ -5,7 +5,7 @@ import { mutate, useSWRConfig } from "swr"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf, toApiError } from "@/lib/api/errors"
-import { type Page, useGet } from "@/lib/api/hooks"
+import { type Page, useGet, useKnown } from "@/lib/api/hooks"
 import {
   type Conversation,
   IDLE_LIMIT_MS,
@@ -19,8 +19,8 @@ import {
   mergeMessages,
 } from "@/lib/messaging"
 import { Poller } from "@/lib/poller"
+import { INBOX } from "@/lib/reads"
 
-export const INBOX_KEY = "inbox-summary"
 export const CONVERSATIONS_KEY = "conversations"
 
 const MAX_ROUNDS = 20
@@ -29,7 +29,7 @@ const LIST_PAGE = 60
 
 /** The counters for the badge, read every 30 s while the tab is visible (AC-23). `enabled` is off for a guest and while messaging is off. */
 export function useInboxSummary(enabled: boolean) {
-  return useGet(enabled ? INBOX_KEY : null, () => api.GET("/v1/me/inbox/summary"), { ...QUIET, refreshInterval: INBOX_INTERVAL_MS })
+  return useKnown(enabled ? INBOX : null, { ...QUIET, refreshInterval: INBOX_INTERVAL_MS })
 }
 
 /** The conversations of the signed-in person, both as a buyer and as a creator; the lists filter them by `myRole`. */
@@ -72,7 +72,7 @@ export function useOlderConversations(first: { nextCursor?: string | null } | un
 
 /** After a message was read or sent: reads the badge and the list again. */
 export function refreshInbox() {
-  return mutate((key) => key === INBOX_KEY || key === CONVERSATIONS_KEY)
+  return mutate((key) => key === INBOX.key || key === CONVERSATIONS_KEY)
 }
 
 /**

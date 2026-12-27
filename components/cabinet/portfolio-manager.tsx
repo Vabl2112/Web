@@ -11,6 +11,7 @@ import { UploadButton } from "@/components/cabinet/upload-button"
 import { EditWorkButton, WORK_FIELD_ERRORS, WorkFields } from "@/components/cabinet/work-form"
 import { EggImage } from "@/components/egg-image"
 import { Button } from "@/components/ui/button"
+import { EarlyPart } from "@/components/early-part"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
@@ -203,7 +204,9 @@ function PortfolioBody({ categoryId }: { categoryId?: string }) {
           <WorkTile key={item.id} item={item} index={index} count={items.length} busy={busy} onMove={move} onRemove={() => remove(item)} />
         ))}
       </ul>
-      <AddWorks categoryId={categoryId} />
+      <EarlyPart>
+        <AddWorks categoryId={categoryId} />
+      </EarlyPart>
     </section>
   )
 }

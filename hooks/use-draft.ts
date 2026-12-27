@@ -1,6 +1,7 @@
 "use client"
 
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useState } from "react"
+import { useCodeReady } from "@/components/auth/early-form"
 import { useSession } from "@/lib/auth/session"
 import { draftKey, dropDraft, keepDraft, readDraft } from "@/lib/drafts"
 
@@ -13,10 +14,15 @@ export interface KeptDraft<T> {
   drop(): void
 }
 
-/** For a form that keeps its own state (react-hook-form): what it begins with. `useKeeping` keeps what is typed after that. */
+/**
+ * For a form that keeps its own state (react-hook-form): what it begins with. `useKeeping` keeps what is typed after that. The server
+ * knows no drafts, and neither may the first drawing of its page in the browser: a form that is in the first HTML stands in `EarlyPart`
+ * or `WithCode`, which begin it anew when the drafts can be read.
+ */
 export function useKeptDraft<T>(place: string, blank: T): KeptDraft<T> & { key: string | null } {
   const { account } = useSession()
-  const key = account ? draftKey(account.id, place) : null
+  const ready = useCodeReady()
+  const key = ready && account ? draftKey(account.id, place) : null
   const [{ initial, restored }, setBegun] = useState(() => {
     const kept = key ? readDraft(key, blank) : null
     return { initial: kept ?? blank, restored: kept !== null }

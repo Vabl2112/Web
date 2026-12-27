@@ -280,6 +280,11 @@ test("a master complains about a request, and an administrator takes it down wit
   await dialog.getByLabel("Причина").fill("Это реклама, а не заявка.")
   await dialog.getByRole("button", { name: "Снять" }).click()
   await expect(admin.getByText("Администратор снял заявку. Причина: Это реклама, а не заявка.")).toBeVisible()
+  // The complaint is closed as well: left open, the ones of every run would fill the first page of the queue.
+  await admin.goto("/admin/complaints")
+  await complaint.getByRole("button", { name: "Меры приняты" }).click()
+  await admin.getByRole("button", { name: "Закрыть жалобу" }).click()
+  await expect(complaint).toHaveCount(0)
 
   await page.reload()
   await expect(page.getByText("Заявка не найдена или уже закрыта.")).toBeVisible()

@@ -132,15 +132,30 @@ export function reasonBody(reason: string): { reason?: string } {
 }
 
 const dayFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
-const momentFormat = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })
+/** One for each time zone asked for; `undefined` is the one of the browser. */
+const momentFormats = new Map<string | undefined, Intl.DateTimeFormat>()
+
+function momentFormatOf(timeZone: string | undefined): Intl.DateTimeFormat {
+  const known = momentFormats.get(timeZone)
+  if (known) return known
+  const made = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone })
+  momentFormats.set(timeZone, made)
+  return made
+}
 
 /** A calendar date of the contract (`2026-12-20`) in words, read as a date and not as a moment, so no time zone moves it. */
 export function formatOrderDate(date: string): string {
   return dayFormat.format(new Date(`${date}T00:00:00Z`))
 }
 
-export function formatOrderMoment(iso: string): string {
-  return momentFormat.format(new Date(iso))
+/**
+ * The day and the hour of a moment. Its words are put together here: the server and the browsers have different versions of the same
+ * dictionary, one says «25 декабря в 14:30» and another «25 декабря, 14:30», and a page has to say the same in both.
+ */
+export function formatOrderMoment(iso: string, timeZone?: string): string {
+  const parts = momentFormatOf(timeZone).formatToParts(new Date(iso))
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((found) => found.type === type)?.value ?? ""
+  return `${part("day")} ${part("month")} в ${part("hour")}:${part("minute")}`
 }
 
 function closedBy(order: Pick<Order, "closedBy" | "myRole">): string {
@@ -191,8 +206,8 @@ export function historyOf(order: Order): OrderEvent[] {
 export const waitsForMe = (order: Pick<Order, "actions">) => order.actions.includes("ACCEPT") || order.actions.includes("COMPLETE")
 
 /** One line about what the order waits for now, from the caller's side; `null` for a closed order. */
-export function waitingText(order: Pick<Order, "state" | "actions" | "myRole" | "autoCloseAt" | "proposedAt">): string | null {
-  const deadline = order.autoCloseAt ? ` до ${formatOrderMoment(order.autoCloseAt)}` : ""
+export function waitingText(order: Pick<Order, "state" | "actions" | "myRole" | "autoCloseAt" | "proposedAt">, timeZone?: string): string | null {
+  const deadline = order.autoCloseAt ? ` до ${formatOrderMoment(order.autoCloseAt, timeZone)}` : ""
   switch (order.state) {
     case "REQUESTED":
       if (order.proposedAt) return order.myRole === "BUYER" ? `Мастер назвал цену. Ждёт вашего согласия${deadline}.` : `Ждёт согласия покупателя${deadline}.`

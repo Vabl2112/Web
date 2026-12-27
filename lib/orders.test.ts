@@ -5,6 +5,7 @@ import {
   buyerRatingText,
   dateOrNothing,
   formatOrderDate,
+  formatOrderMoment,
   isOverdue,
   mayOrderAgain,
   historyOf,
@@ -36,6 +37,15 @@ const order: Order = {
   createdAt: "2026-12-08T10:00:00Z",
   actions: ["ACCEPT", "DECLINE"],
 }
+
+describe("formatOrderMoment", () => {
+  it("tells the day and the hour in the time zone asked for, in the same words on every computer (ADR 0067)", () => {
+    expect(formatOrderMoment("2026-12-25T21:05:00Z", "Europe/Moscow")).toBe("26 декабря в 00:05")
+    expect(formatOrderMoment("2026-12-25T21:05:00Z", "Asia/Vladivostok")).toBe("26 декабря в 07:05")
+    const closing = { state: "REQUESTED", actions: ["ACCEPT"], myRole: "CREATOR", autoCloseAt: "2026-12-25T21:05:00Z" } as const
+    expect(waitingText({ ...closing, actions: [...closing.actions] }, "Europe/Moscow")).toBe("Ждёт вашего ответа до 26 декабря в 00:05.")
+  })
+})
 
 describe("orders", () => {
   it("names the steps: the author withdraws a waiting order and cancels an accepted one", () => {

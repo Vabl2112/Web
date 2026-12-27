@@ -7,12 +7,12 @@ import { Button } from "@/components/ui/button"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
-import { useGet } from "@/lib/api/hooks"
+import { useGet, useKnown } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
-import { PROFILE_KEY } from "@/lib/cabinet-hooks"
 import { FEED_KEY_PREFIX } from "@/lib/feed"
 import { forgetGrownLists } from "@/lib/grown-lists"
 import { subscribersText } from "@/lib/posts"
+import { MY_PROFILE } from "@/lib/reads"
 import { cn } from "@/lib/utils"
 
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
@@ -41,7 +41,7 @@ interface SubscribeButtonProps {
 export function SubscribeButton({ creatorId, initialCount, compact = false, initialSubscribed }: SubscribeButtonProps) {
   const { account, isLoading, isCreator } = useSession()
   const pathname = usePathname()
-  const own = useGet(isCreator ? PROFILE_KEY : null, () => api.GET("/v1/me/creator-profile"), QUIET).data?.id === creatorId
+  const own = useKnown(isCreator ? MY_PROFILE : null, QUIET).data?.id === creatorId
   const known = initialSubscribed === undefined ? undefined : { subscribed: initialSubscribed, subscribersCount: initialCount }
   const state = useGet(
     account && !own ? subscriptionKey(creatorId) : null,

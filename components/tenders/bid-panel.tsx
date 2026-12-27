@@ -5,6 +5,7 @@ import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { TextAreaField } from "@/components/cabinet/fields"
 import { DraftNotice } from "@/components/draft-notice"
+import { EarlyPart } from "@/components/early-part"
 import { Button } from "@/components/ui/button"
 import { useDraft } from "@/hooks/use-draft"
 import { expectOk } from "@/lib/api/answers"
@@ -101,7 +102,9 @@ export function BidPanel({ tender }: { tender: Tender }) {
       <h3 className="font-semibold">{mine ? "Ваш отклик" : "Откликнуться на заявку"}</h3>
       {failure ? <FormAlert message={failure} /> : null}
       {open && (editing || !mine) ? (
-        <BidFields tender={tender} onDone={() => setEditing(false)} onCancel={mine ? () => setEditing(false) : undefined} />
+        <EarlyPart>
+          <BidFields tender={tender} onDone={() => setEditing(false)} onCancel={mine ? () => setEditing(false) : undefined} />
+        </EarlyPart>
       ) : null}
       {mine && !(open && editing) ? (
         <>

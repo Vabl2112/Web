@@ -1,14 +1,14 @@
 "use client"
 
 import { useState } from "react"
+import { useCodeReady } from "@/components/auth/early-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { BarChart } from "@/components/bar-chart"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
 import { Table, Tile } from "@/components/number-blocks"
-import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { pluralRu } from "@/lib/format"
-import { useGet } from "@/lib/api/hooks"
+import { useMyStatistics } from "@/lib/cabinet-hooks"
 import {
   DEFAULT_WEEKS,
   WEEK_CHOICES,
@@ -22,8 +22,6 @@ import {
 } from "@/lib/statistics"
 import { SOURCE_LABELS } from "@/lib/views"
 
-const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
-
 const SERIES = [
   { key: "views", label: "Просмотры", color: "bg-chart-1" },
   { key: "writes", label: "«Написать»", color: "bg-chart-2" },
@@ -35,8 +33,7 @@ function notes(...parts: (string | null | false)[]): string {
 }
 
 function Numbers({ weeks }: { weeks: number }) {
-  // The key starts with `my-` as every read of the cabinet does (see `lib/cabinet-hooks.ts`).
-  const { data, error } = useGet(`my-statistics-${weeks}`, () => api.GET("/v1/me/statistics", { params: { query: { weeks } } }), QUIET)
+  const { data, error } = useMyStatistics(weeks)
   if (error) return <FormAlert message={errorTextOf(error)} />
   if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   const totals = totalsOf(data.weeks)
@@ -120,6 +117,8 @@ function Numbers({ weeks }: { weeks: number }) {
  */
 export function CreatorStatisticsView() {
   const [weeks, setWeeks] = useState(DEFAULT_WEEKS)
+  // The numbers are there before the code of the page: until it arrives another period could be chosen, but would not be read.
+  const ready = useCodeReady()
   return (
     <CreatorGate>
       {() => (
@@ -135,6 +134,7 @@ export function CreatorStatisticsView() {
               Период
               <select
                 value={weeks}
+                disabled={!ready}
                 onChange={(event) => setWeeks(weeksOf(event.target.value))}
                 className="rounded-md border border-border bg-background px-2 py-1 pointer-coarse:min-h-11"
               >

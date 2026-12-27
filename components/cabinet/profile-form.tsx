@@ -13,6 +13,7 @@ import { UploadButton } from "@/components/cabinet/upload-button"
 import { EggImage } from "@/components/egg-image"
 import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
+import { WithCode } from "@/components/early-part"
 import { useKeeping, useKeptDraft } from "@/hooks/use-draft"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
@@ -194,5 +195,11 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
 
 /** The text of the showcase and its avatar. Saving a published showcase sends the changes to review; the visitors see the old text until then. */
 export function ProfileForm() {
-  return <CreatorGate>{(profile) => <ProfileFormBody profile={profile} />}</CreatorGate>
+  return <CreatorGate>
+      {(profile) => (
+        <WithCode>
+          <ProfileFormBody profile={profile} />
+        </WithCode>
+      )}
+    </CreatorGate>
 }

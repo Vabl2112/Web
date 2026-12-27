@@ -8,11 +8,10 @@ import { SubscribeButton } from "@/components/catalog/subscribe-button"
 import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
-import { type Page, unwrap, useRead } from "@/lib/api/hooks"
+import { type Page, unwrap, useKnown } from "@/lib/api/hooks"
 import type { CreatorSummary } from "@/lib/catalog"
+import { MY_SUBSCRIPTIONS } from "@/lib/reads"
 import { useMore } from "@/lib/use-more"
-
-export const SUBSCRIPTIONS_KEY = "my-subscriptions"
 
 const readPage = (cursor?: string) => unwrap(api.GET("/v1/me/subscriptions", { params: { query: { cursor } } }))
 
@@ -29,7 +28,7 @@ function NoSubscriptions() {
 
 /** The showcases of the first page and the next ones; a showcase one has just left stays in the list, so it can be followed again. */
 function SubscriptionPages({ initial }: { initial: Page<CreatorSummary> }) {
-  const { items, hasMore, loading, failure, loadMore } = useMore(SUBSCRIPTIONS_KEY, initial, readPage)
+  const { items, hasMore, loading, failure, loadMore } = useMore(MY_SUBSCRIPTIONS.key as string, initial, readPage)
   if (items.length === 0) return <NoSubscriptions />
   return (
     <div className="flex flex-col gap-6">
@@ -47,7 +46,7 @@ function SubscriptionPages({ initial }: { initial: Page<CreatorSummary> }) {
 
 /** "Подписки" of the cabinet, for a buyer and a master alike: the showcases the person follows (ADR 0025), the newest published first. */
 export function SubscriptionsList() {
-  const { data, error } = useRead(SUBSCRIPTIONS_KEY, () => readPage())
+  const { data, error } = useKnown(MY_SUBSCRIPTIONS)
   if (error) return <FormAlert message={errorTextOf(error)} />
   if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   // A first page read anew (the person followed somebody elsewhere) starts the list again.

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test"
 import { heavyPng, solidPng } from "./support/image"
-import { Api, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
+import { Api, adminApi, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // AC-13, AC-14, AC-16 and AC-42 in the part of the web client.
 test.describe("the cabinet of a creator", () => {
@@ -68,7 +68,10 @@ test.describe("the cabinet of a creator", () => {
     // Three works at once, with the category of the showcase; each gets its title later (ADR 0041).
     await page.goto("/cabinet/portfolio")
     const colors: [number, number, number][] = [[143, 47, 79], [79, 143, 47], [143, 111, 47]]
-    await page.locator('input[type="file"]').first().setInputFiles(colors.map((color, index) => solidPng(`work${index}`, color)))
+    const works = page.locator('input[type="file"]').first()
+    // It stands there from the first HTML on, switched off until the code of the page arrives (ADR 0067).
+    await expect(works).toBeEnabled()
+    await works.setInputFiles(colors.map((color, index) => solidPng(`work${index}`, color)))
     await expect(page.getByRole("list", { name: "Выбранные изображения" }).getByRole("listitem")).toHaveCount(3)
     await expect(page.getByLabel("Категория", { exact: true })).not.toHaveValue("")
     await expect(page.getByLabel("Название")).toHaveCount(0)
@@ -90,7 +93,10 @@ test.describe("the cabinet of a creator", () => {
     const mine = await creator.ok<{ id: string; status: string }>(creator.get("/me/creator-profile"))
     expect(mine.status).toBe("PENDING_REVIEW")
     expect((await anonymous.get(`/creators/${mine.id}`)).status()).toBe(404)
-    await Promise.all([anonymous.dispose(), creator.dispose()])
+    // Leaves the queue as it was: on a database that is used again it would grow past its first page.
+    const admin = await adminApi()
+    await admin.ok(admin.post(`/admin/creators/${mine.id}/reject`, { reason: "The end of the test." }), 200)
+    await Promise.all([anonymous.dispose(), creator.dispose(), admin.dispose()])
   })
 
   test("an image of 9.9 MB is accepted and one of 10.5 MB is refused as a problem document (AC-42)", async () => {
