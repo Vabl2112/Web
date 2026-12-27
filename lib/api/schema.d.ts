@@ -6207,7 +6207,7 @@ export interface operations {
             /** @description Signed in. */
             200: {
                 headers: {
-                    /** @description Two cookies. `egg_sid=<token>; HttpOnly; Secure; SameSite=Lax; Path=/api` carries the session; `egg_session=1; HttpOnly; Secure; SameSite=Lax; Path=/` is a secret-free marker for the web router. Both live 30 days (sliding, at most 90). */
+                    /** @description Two cookies. `egg_sid=<token>; HttpOnly; Secure; SameSite=Lax; Path=/` carries the session; `egg_session=1; HttpOnly; Secure; SameSite=Lax; Path=/` is a secret-free marker for the web router. Both live 30 days (sliding, at most 90). */
                     "Set-Cookie"?: string;
                     [name: string]: unknown;
                 };

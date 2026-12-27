@@ -5,7 +5,7 @@ info:
   description: |
     REST API of the EGG platform, a marketplace of creative people. This file is the source of truth for the backend and the web client.
 
-    - Authentication: server-side session in the `egg_sid` cookie (`cookieAuth`). `x-egg-auth` on every operation names the minimum access level: `public`, `user`, `verified` (user with a confirmed e-mail), `creator`, `admin`.
+    - Authentication: server-side session in the `egg_sid` cookie (`cookieAuth`). `x-egg-auth` on every operation names the minimum access level: `public`, `user`, `verified` (user with a confirmed e-mail), `creator`, `admin`. The page server of the web client reads the pages of the cabinet with the cookie of the person; such a request carries `X-EGG-Page-Server: 1` and does not extend the session, because its answer does not reach the browser.
     - Every non-GET request carries `X-EGG-Client: web/<N>` (or `android/<version>`); without it the answer is `403 CLIENT_HEADER_REQUIRED`. The only exception is one-click unsubscribe.
     - Every operation except `/v1/meta/**` and one-click unsubscribe may answer `426 CLIENT_UPGRADE_REQUIRED` when the client build is older than `minSupported` (see `getClientVersions`), and `429 RATE_LIMITED` with `Retry-After`.
     - Every operation may answer `503 SERVICE_BUSY` with `Retry-After` when the database does not answer in time.
@@ -265,7 +265,7 @@ paths:
           headers:
             Set-Cookie:
               description: |
-                Two cookies. `egg_sid=<token>; HttpOnly; Secure; SameSite=Lax; Path=/api` carries the session; `egg_session=1; HttpOnly; Secure; SameSite=Lax; Path=/` is a secret-free marker for the web router. Both live 30 days (sliding, at most 90).
+                Two cookies. `egg_sid=<token>; HttpOnly; Secure; SameSite=Lax; Path=/` carries the session; `egg_session=1; HttpOnly; Secure; SameSite=Lax; Path=/` is a secret-free marker for the web router. Both live 30 days (sliding, at most 90).
               schema:
                 type: string
           content:
