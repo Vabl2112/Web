@@ -6,12 +6,12 @@ import useSWRInfinite from "swr/infinite"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import type { ApiError } from "@/lib/api/errors"
-import { useGet } from "@/lib/api/hooks"
+import type { Page } from "@/lib/api/answers"
+import { useGet, useKnown } from "@/lib/api/hooks"
 import { INBOX_INTERVAL_MS } from "@/lib/messaging"
 import { ORDER_PAGE, type Order, type OrderListState, type OrderRole } from "@/lib/orders"
+import { ORDERS, ORDER_COUNTERS, orderListOf, orderOf, pageKeyOf } from "@/lib/reads"
 
-const COUNTERS_KEY = "order-counters"
-const PREFIX = "orders"
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: true, refreshWhenHidden: false } as const
 
 /**
@@ -22,18 +22,18 @@ const lists = new Set<() => Promise<unknown>>()
 
 /** How many orders wait for the person, for the bell: read with the badge of the messages, every half minute (AC-23). */
 export function useOrderCounters(enabled: boolean) {
-  return useGet(enabled ? COUNTERS_KEY : null, () => api.GET("/v1/orders/counters"), { ...QUIET, refreshInterval: INBOX_INTERVAL_MS })
+  return useKnown(enabled ? ORDER_COUNTERS : null, { ...QUIET, refreshInterval: INBOX_INTERVAL_MS })
 }
 
 /** One order; `null` reads nothing. */
 export function useOrder(id: string | null) {
-  return useGet(id ? [PREFIX, "one", id] : null, () => api.GET("/v1/orders/{id}", { params: { path: { id: id ?? "" } } }), QUIET)
+  return useKnown(id ? orderOf(id) : null, QUIET)
 }
 
 /** The orders of a conversation, in any state, newest first, for the strip of the chat window; `null` reads nothing. */
 export function useConversationOrders(conversationId: string | null) {
   return useGet(
-    conversationId ? [PREFIX, "conversation", conversationId] : null,
+    conversationId ? [ORDERS, "conversation", conversationId] : null,
     () => api.GET("/v1/orders", { params: { query: { conversationId: conversationId ?? "", limit: ORDER_PAGE } } }),
     { ...QUIET, refreshInterval: INBOX_INTERVAL_MS },
   )
@@ -41,15 +41,13 @@ export function useConversationOrders(conversationId: string | null) {
 
 /** The orders of the cabinet, page after page by the cursor: the person's role in them and active or closed. */
 export function useOrderList(role: OrderRole, state: OrderListState) {
-  const pages = useSWRInfinite<{ items: Order[]; nextCursor?: string | null }, ApiError>(
-    (index, previous: { nextCursor?: string | null } | null) => {
+  const list = orderListOf(role, state)
+  const pages = useSWRInfinite<Page<Order>, ApiError>(
+    (index, previous: Page<Order> | null) => {
       if (index > 0 && !previous?.nextCursor) return null
-      return [PREFIX, "list", role, state, index === 0 ? "" : previous?.nextCursor]
+      return pageKeyOf(list, index === 0 ? "" : (previous?.nextCursor ?? ""))
     },
-    (key: readonly unknown[]) => {
-      const cursor = key[4] as string
-      return unwrap(api.GET("/v1/orders", { params: { query: { role, state, limit: ORDER_PAGE, ...(cursor ? { cursor } : {}) } } }))
-    },
+    (key: readonly string[]) => unwrap(list.load(api, key[key.length - 1] || undefined)),
     QUIET,
   )
   const { mutate: reread } = pages
@@ -65,7 +63,7 @@ export function useOrderList(role: OrderRole, state: OrderListState) {
   return {
     items,
     error: pages.error,
-    isLoading: pages.isLoading,
+    isLoading: pages.isLoading && pages.data === undefined,
     hasMore: Boolean(last?.nextCursor),
     loadingMore: pages.isValidating && pages.size > (pages.data?.length ?? 0),
     loadMore: () => pages.setSize(pages.size + 1),
@@ -75,7 +73,7 @@ export function useOrderList(role: OrderRole, state: OrderListState) {
 /** How many orders of the person are not finished, in both roles, in words ("20+" past one page); read when it is asked for. */
 export function useOpenOrders(enabled: boolean): string | undefined {
   const { data } = useGet(
-    enabled ? [PREFIX, "open"] : null,
+    enabled ? [ORDERS, "open"] : null,
     async () => {
       const [bought, sold] = await Promise.all(
         (["BUYER", "CREATOR"] as const).map((role) => api.GET("/v1/orders", { params: { query: { role, state: "ACTIVE", limit: ORDER_PAGE } } })),
@@ -92,7 +90,7 @@ export function useOpenOrders(enabled: boolean): string | undefined {
 /** After a step every place that shows orders reads them again: the lists, the strip of the chat, the card and the bell. */
 export function refreshOrders() {
   return Promise.all([
-    mutate((key) => key === COUNTERS_KEY || (Array.isArray(key) && key[0] === PREFIX)),
+    mutate((key) => key === ORDER_COUNTERS.key || (Array.isArray(key) && key[0] === ORDERS)),
     ...[...lists].map((refresh) => refresh()),
   ])
 }

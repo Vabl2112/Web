@@ -114,6 +114,8 @@ export function createApiClient(options: ClientOptions) {
   return client
 }
 
+export type ApiClient = ReturnType<typeof createApiClient>
+
 export const UPGRADE_EVENT = "egg:upgrade-required"
 export const OFFER_LOGIN_EVENT = "egg:offer-login"
 

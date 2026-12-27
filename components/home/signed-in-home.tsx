@@ -4,10 +4,9 @@ import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { FeedScreen } from "@/components/feed/feed"
 import { Skeleton } from "@/components/ui/skeleton"
-import { api } from "@/lib/api/client"
-import { useGet } from "@/lib/api/hooks"
+import { useKnown } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
-import { PROFILE_KEY } from "@/lib/cabinet-hooks"
+import { MY_PROFILE } from "@/lib/reads"
 
 /** Where the front page sends a master: the showcase as the public sees it, or the cabinet while the public cannot see it yet. */
 export function masterHomeOf(profile: { id: string; status: string; suspensionReasons: unknown[] }): string {
@@ -30,7 +29,7 @@ function Waiting() {
 export function SignedInHome() {
   const router = useRouter()
   const { isLoading, isCreator } = useSession()
-  const { data: profile, error } = useGet(isCreator ? PROFILE_KEY : null, () => api.GET("/v1/me/creator-profile"), {
+  const { data: profile, error } = useKnown(isCreator ? MY_PROFILE : null, {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
   })

@@ -2,9 +2,10 @@
 
 import { useEffect } from "react"
 import { mutate } from "swr"
-import { SESSION_KEY, forgetEverything, hasShownPerson, isAnotherPerson, useSession } from "@/lib/auth/session"
+import { forgetEverything, hasShownPerson, isAnotherPerson, useSession } from "@/lib/auth/session"
 import { onSessionNews } from "@/lib/auth/tabs"
 import { forgetDrafts } from "@/lib/drafts"
+import { SESSION } from "@/lib/reads"
 
 /**
  * The tabs of a browser share one session. When somebody signs out in one of them, or another person signs in, a tab with the pages of the
@@ -22,7 +23,7 @@ export function AccountWatch() {
     () =>
       onSessionNews((news) => {
         if (news === "signed-out" && hasShownPerson()) void startAnew()
-        else void mutate(SESSION_KEY)
+        else void mutate(SESSION.key)
       }),
     [],
   )

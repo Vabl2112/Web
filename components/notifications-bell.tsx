@@ -5,14 +5,13 @@ import { Bell } from "lucide-react"
 import { useChat } from "@/components/messaging/chat-provider"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { api } from "@/lib/api/client"
-import { useGet } from "@/lib/api/hooks"
+import { useKnown } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
-import { PROFILE_KEY } from "@/lib/cabinet-hooks"
 import { useFeatures } from "@/lib/features"
 import { useInboxSummary } from "@/lib/messaging-hooks"
 import { waitingNotice } from "@/lib/orders"
 import { useOrderCounters } from "@/lib/orders-hooks"
+import { MY_PROFILE } from "@/lib/reads"
 import { tenderNotice, tendersHref } from "@/lib/tenders"
 import { useTenderCounters } from "@/lib/tenders-hooks"
 
@@ -39,7 +38,7 @@ export function NotificationsBell() {
   const { data: inbox } = useInboxSummary(messaging && account !== null)
   const { data: counters } = useOrderCounters(orders && account !== null)
   const { data: requests } = useTenderCounters(tenders && account !== null)
-  const { data: profile } = useGet(isCreator ? PROFILE_KEY : null, () => api.GET("/v1/me/creator-profile"), {
+  const { data: profile } = useKnown(isCreator ? MY_PROFILE : null, {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
   })

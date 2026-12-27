@@ -22,6 +22,7 @@ import { formatOrderMoment } from "@/lib/orders"
 import { refreshOrders } from "@/lib/orders-hooks"
 import { type Bid, type Tender, bidTermsOf, tenderErrorText } from "@/lib/tenders"
 import { refreshTenders, useTenderBids } from "@/lib/tenders-hooks"
+import { useTimeZone } from "@/lib/use-time-zone"
 
 /** The first works on the card of an answer: enough to see the hand of the master. */
 const MAX_PREVIEWS = 4
@@ -65,6 +66,7 @@ function Master({ creator }: { creator: CreatorSummary }) {
 }
 
 function BidItem({ bid, onChoose }: { bid: Bid; onChoose?(): void }) {
+  const timeZone = useTimeZone()
   return (
     <article className="flex flex-col gap-3 rounded-lg border border-border p-4">
       {bid.creator ? <Master creator={bid.creator} /> : <p className="text-sm text-muted-foreground">Витрина мастера сейчас скрыта, выбрать этот отклик нельзя.</p>}
@@ -75,7 +77,7 @@ function BidItem({ bid, onChoose }: { bid: Bid; onChoose?(): void }) {
       <p className="text-sm break-words whitespace-pre-wrap">{bid.text}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <time dateTime={bid.createdAt} className="text-sm text-muted-foreground">
-          {formatOrderMoment(bid.createdAt)}
+          {formatOrderMoment(bid.createdAt, timeZone)}
         </time>
         {onChoose && bid.creator ? (
           <Button type="button" onClick={onChoose}>

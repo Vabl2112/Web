@@ -9,8 +9,9 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
+import { WithCode } from "@/components/early-part"
 import { errorTextOf } from "@/lib/api/errors"
-import { useSession } from "@/lib/auth/session"
+import { type Account, useSession } from "@/lib/auth/session"
 import { useFeatures } from "@/lib/features"
 import { useOpenOrders } from "@/lib/orders-hooks"
 
@@ -109,9 +110,17 @@ function DeleteAccountButton() {
 /** The page "Настройки" of the cabinet: the name, the address and the password, the letters, and the deletion of the account. Everybody has it, a master or not. */
 export function AccountPanel() {
   const { account, isLoading } = useSession()
-  const dangerId = useId()
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   if (account === null) return null
+  return (
+    <WithCode>
+      <Settings account={account} />
+    </WithCode>
+  )
+}
+
+function Settings({ account }: { account: Account }) {
+  const dangerId = useId()
   return (
     <div className="flex max-w-xl flex-col gap-8">
       <AccountSettings account={account} />

@@ -137,6 +137,10 @@ test("a master answers a feedback and complains about it, an administrator sees 
   await complaint.getByRole("button", { name: "Удалить отзыв" }).click()
   await admin.getByRole("button", { name: "Да, удалить" }).click()
   await expect(complaint).not.toContainText("Заказывайте лучше у меня.")
+  // The complaint is closed as well: left open, the ones of every run would fill the first page of the queue.
+  await complaint.getByRole("button", { name: "Меры приняты" }).click()
+  await admin.getByRole("button", { name: "Закрыть жалобу" }).click()
+  await expect(complaint).toHaveCount(0)
   await guest.reload()
   await expect(guest.getByText("Пока нет отзывов.")).toBeVisible()
   await buyerApi.dispose()

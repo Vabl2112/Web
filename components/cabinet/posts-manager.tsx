@@ -9,6 +9,7 @@ import { EggImage } from "@/components/egg-image"
 import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { EarlyPart } from "@/components/early-part"
 import { useDraft } from "@/hooks/use-draft"
 import { useUnsavedWarning } from "@/lib/unsaved"
 import { expectOk, unwrap } from "@/lib/api/answers"
@@ -287,7 +288,9 @@ function PostsBody() {
       </p>
       {error ? <FormAlert message={errorTextOf(error)} /> : null}
       {failure ? <FormAlert message={failure} /> : null}
-      <NewPost listings={listings} />
+      <EarlyPart>
+        <NewPost listings={listings} />
+      </EarlyPart>
       {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {data && posts.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Постов пока нет.</p> : null}
       <ul className="flex flex-col gap-3">

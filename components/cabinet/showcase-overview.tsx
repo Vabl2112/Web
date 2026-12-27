@@ -17,20 +17,15 @@ import { Button } from "@/components/ui/button"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf, messageOf } from "@/lib/api/errors"
-import { useGet } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
 import { MISSING_REQUIREMENTS, type MyCreatorProfile, canSubmit, countedForMinimum, showcaseStepsOf, suspensionText } from "@/lib/cabinet"
-import { refreshCabinet, useChecklist, useMyListings, useMyPortfolio, useMyProfile } from "@/lib/cabinet-hooks"
+import { refreshCabinet, useChecklist, useMyListings, useMyPortfolio, useMyProfile, useMyStatistics } from "@/lib/cabinet-hooks"
 import { placeOf } from "@/lib/catalog"
 import { useFeatures } from "@/lib/features"
 import { useInboxSummary } from "@/lib/messaging-hooks"
 import { useOrderCounters } from "@/lib/orders-hooks"
-import { comparisonOf, totalsOf } from "@/lib/statistics"
+import { SUMMARY_WEEKS, comparisonOf, totalsOf } from "@/lib/statistics"
 import { cn } from "@/lib/utils"
-
-/** The period of the summary; the statistics page shows any other. */
-const SUMMARY_WEEKS = 4
-const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
 
 /** The things a master does most often, one press from the first page of the cabinet. */
 const QUICK_ACTIONS = [
@@ -108,11 +103,7 @@ function WaitingForMe() {
  */
 function Summary() {
   // The key is the one of the statistics page for the same period, so the two share what was read.
-  const { data: statistics } = useGet(
-    `my-statistics-${SUMMARY_WEEKS}`,
-    () => api.GET("/v1/me/statistics", { params: { query: { weeks: SUMMARY_WEEKS } } }),
-    QUIET,
-  )
+  const { data: statistics } = useMyStatistics(SUMMARY_WEEKS)
   const totals = statistics ? totalsOf(statistics.weeks) : undefined
   return (
     <section aria-labelledby="cabinet-summary" className="flex flex-col gap-3">

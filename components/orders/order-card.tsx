@@ -15,19 +15,21 @@ import { counterpartName } from "@/lib/messaging"
 import { formatOrderMoment, historyOf, orderTitleOf, waitingText } from "@/lib/orders"
 import { useOrder } from "@/lib/orders-hooks"
 import { TENDERS_PATH } from "@/lib/tenders"
+import { useTimeZone } from "@/lib/use-time-zone"
 
 /** The card of an order (ADR 0029): the state, the other side, the terms, the history, the rating of the buyer and the caller's steps. */
 export function OrderCard({ id }: { id: string }) {
   const { orders, messaging, tenders } = useFeatures()
   const chat = useChat()
   const { data: order, error } = useOrder(orders ? id : null)
+  const timeZone = useTimeZone()
   if (!orders) return <p className="text-sm text-muted-foreground">Заказы пока недоступны.</p>
   if (error?.status === 404 || error?.status === 400) return <FormAlert message="Заказ не найден." />
   // A reading that failed on the return to the tab leaves the page as it was: a step may be half filled in.
   if (error && !order) return <FormAlert message={errorTextOf(error)} />
   if (!order) return <p className="text-sm text-muted-foreground">Загружаем…</p>
 
-  const waiting = waitingText(order)
+  const waiting = waitingText(order, timeZone)
   const terms = orderTermsOf(order)
   const other = order.counterpart
   return (
@@ -100,7 +102,7 @@ export function OrderCard({ id }: { id: string }) {
             <li key={`${event.label}-${event.at}`} className="flex flex-col">
               <span>
                 <time dateTime={event.at} className="text-muted-foreground">
-                  {formatOrderMoment(event.at)}
+                  {formatOrderMoment(event.at, timeZone)}
                 </time>{" "}
                 — {event.label}
               </span>

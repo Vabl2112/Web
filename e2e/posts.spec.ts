@@ -13,6 +13,8 @@ test.describe("posts and subscriptions", () => {
     const creator = await prepareCreator("post", { publish: true })
     await signIn(page, creator.person, "/cabinet/posts")
 
+    // It stands there from the first HTML on, switched off until the code of the page arrives (ADR 0067).
+    await expect(page.locator('input[type="file"]')).toBeEnabled()
     await page.locator('input[type="file"]').setInputFiles([solidPng("post1", [143, 47, 79]), solidPng("post2", [47, 111, 143])])
     await page.getByLabel("Текст").first().fill("Новая партия кружек к празднику")
     await page.getByLabel(creator.listingTitle).first().check()

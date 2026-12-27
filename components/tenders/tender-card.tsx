@@ -20,9 +20,10 @@ import { formatPrice } from "@/lib/format"
 import { formatOrderDate, formatOrderMoment } from "@/lib/orders"
 import { type Tender, outcomeText, tenderErrorText, tendersHref, titleOf } from "@/lib/tenders"
 import { refreshTenders, useTender } from "@/lib/tenders-hooks"
+import { useTimeZone } from "@/lib/use-time-zone"
 
 /** The facts of a request as pairs; what the buyer has not named is said in words, so a master does not guess. */
-function factsOf(tender: Tender): [string, string][] {
+function factsOf(tender: Tender, timeZone: string | undefined): [string, string][] {
   return [
     ...(tender.mine ? [] : ([["Покупатель", buyerText(tender)]] as [string, string][])),
     ["Категория", tender.category.name],
@@ -34,9 +35,9 @@ function factsOf(tender: Tender): [string, string][] {
         ] as [string, string][])
       : []),
     ...(tender.wantedBy ? ([["Желательно к", formatOrderDate(tender.wantedBy)]] as [string, string][]) : []),
-    ["Размещена", formatOrderMoment(tender.createdAt)],
-    ...(tender.reopenedAt ? ([["Открыта снова", formatOrderMoment(tender.reopenedAt)]] as [string, string][]) : []),
-    ...(tender.closesAt ? ([["Открыта до", formatOrderMoment(tender.closesAt)]] as [string, string][]) : []),
+    ["Размещена", formatOrderMoment(tender.createdAt, timeZone)],
+    ...(tender.reopenedAt ? ([["Открыта снова", formatOrderMoment(tender.reopenedAt, timeZone)]] as [string, string][]) : []),
+    ...(tender.closesAt ? ([["Открыта до", formatOrderMoment(tender.closesAt, timeZone)]] as [string, string][]) : []),
     ["Откликов", String(tender.bidCount)],
   ]
 }
@@ -129,6 +130,7 @@ function backOf(tender: Tender, isCreator: boolean): { href: string; label: stri
 function Card({ id }: { id: string }) {
   const { account, isCreator, isAdmin } = useSession()
   const { data: tender, error } = useTender(id)
+  const timeZone = useTimeZone()
   if (error?.status === 404 || error?.status === 400) return <FormAlert message="Заявка не найдена или уже закрыта." />
   // A reading that failed on the return to the tab leaves the page as it was: the master may be writing an answer.
   if (error && !tender) return <FormAlert message={errorTextOf(error)} />
@@ -154,7 +156,7 @@ function Card({ id }: { id: string }) {
         </Button>
       ) : null}
       <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
-        {factsOf(tender).map(([name, value]) => (
+        {factsOf(tender, timeZone).map(([name, value]) => (
           <div key={name} className="contents">
             <dt className="text-muted-foreground">{name}</dt>
             <dd className="min-w-0 break-words">{value}</dd>
