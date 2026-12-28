@@ -8,8 +8,10 @@ import { ComplaintButton } from "@/components/complaint-button"
 import { MessageComposer } from "@/components/messaging/message-composer"
 import { ChatOrders } from "@/components/orders/chat-orders"
 import { PhotoTiles } from "@/components/photo-tiles"
+import { PushOffer } from "@/components/push-offer"
 import { Button } from "@/components/ui/button"
 import { useEndReached } from "@/hooks/use-end-reached"
+import { useSeenNotices } from "@/hooks/use-push"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
@@ -144,6 +146,7 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
   const { data: conversation, error } = useConversation(conversationId)
   const { messages, status, paused, appendSent, hasEarlier, earlier, loadEarlier } = useMessages(conversationId, conversation?.lastSeq)
   useMarkRead(conversationId, messages)
+  useSeenNotices(`chat-${conversationId}`)
   const box = useThreadScroll(messages)
   const beginning = useEndReached<HTMLDivElement>(hasEarlier && !earlier.loading && earlier.failure === null, loadEarlier, "400px 0px", box)
 
@@ -217,7 +220,10 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
           {conversation?.counterpart.deleted ? (
             <FormAlert tone="info" message="Собеседник удалил аккаунт. Писать ему больше нельзя, история переписки остаётся." />
           ) : (
-            <MessageComposer place={`chat:${conversationId}`} onSend={send} inline />
+            <>
+              {messages.at(-1)?.mine ? <PushOffer text="Сообщить, когда ответят?" className="mb-2" onNavigate={onNavigate} /> : null}
+              <MessageComposer place={`chat:${conversationId}`} onSend={send} inline />
+            </>
           )}
         </div>
       ) : null}

@@ -33,6 +33,10 @@ describe("contentSecurityPolicy", () => {
     expect(directive(contentSecurityPolicy(), "script-src")).not.toContain("unsafe-inline")
   })
 
+  it("lets the worker of the notifications start, from this site only (ADR 0070)", () => {
+    expect(directive(contentSecurityPolicy(), "worker-src")).toBe("worker-src 'self'")
+  })
+
   it("stops the build for a media origin that is not an address", () => {
     expect(() => originOf("media")).toThrow()
     expect(originOf("https://media.example.org/media/")).toBe("https://media.example.org")

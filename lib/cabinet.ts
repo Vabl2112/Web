@@ -93,6 +93,10 @@ export function suspensionText(reason: SuspensionReason, note?: string): string 
 /** The minimum of a submission (OD-21), counted as the backend counts it for a showcase that is not out: everything but what was refused. */
 export const PORTFOLIO_MINIMUM = 3
 
+/** The part of the settings with the notifications of this browser (ADR 0070 of egg-backend), and the link that leads there. */
+export const DEVICE_NOTIFICATIONS_ID = "device-notifications"
+export const DEVICE_NOTIFICATIONS = `/cabinet/account#${DEVICE_NOTIFICATIONS_ID}`
+
 /**
  * Whether the showcase has been out. Until then the menu of the cabinet leaves out the posts, the calculator and the statistics, which
  * nobody sees before a publication (ADR 0041); a showcase leaves `PUBLISHED` only for `WITHDRAWN`, and keeps its `publishedAt`.

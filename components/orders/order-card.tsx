@@ -8,11 +8,13 @@ import { BuyerRating } from "@/components/orders/buyer-rating"
 import { OrderHints } from "@/components/orders/order-hints"
 import { OrderStateBadge, OverdueBadge, orderTermsOf } from "@/components/orders/order-summary"
 import { OrderSteps } from "@/components/orders/order-steps"
+import { PushOffer } from "@/components/push-offer"
 import { Button } from "@/components/ui/button"
+import { useSeenNotices } from "@/hooks/use-push"
 import { errorTextOf } from "@/lib/api/errors"
 import { useFeatures } from "@/lib/features"
 import { counterpartName } from "@/lib/messaging"
-import { formatOrderMoment, historyOf, orderTitleOf, waitingText } from "@/lib/orders"
+import { formatOrderMoment, historyOf, orderTitleOf, waitingText, waitsForOther } from "@/lib/orders"
 import { useOrder } from "@/lib/orders-hooks"
 import { TENDERS_PATH } from "@/lib/tenders"
 import { useTimeZone } from "@/lib/use-time-zone"
@@ -23,6 +25,7 @@ export function OrderCard({ id }: { id: string }) {
   const chat = useChat()
   const { data: order, error } = useOrder(orders ? id : null)
   const timeZone = useTimeZone()
+  useSeenNotices(orders ? `order-${id}` : null)
   if (!orders) return <p className="text-sm text-muted-foreground">Заказы пока недоступны.</p>
   if (error?.status === 404 || error?.status === 400) return <FormAlert message="Заказ не найден." />
   // A reading that failed on the return to the tab leaves the page as it was: a step may be half filled in.
@@ -82,6 +85,7 @@ export function OrderCard({ id }: { id: string }) {
       </dl>
       <p className="break-words whitespace-pre-wrap">{order.text}</p>
       {waiting ? <p className="font-medium">{waiting}</p> : null}
+      {waitsForOther(order) ? <PushOffer text="Сообщить о новостях заказа?" className="max-w-xl" /> : null}
       <BuyerRating order={order} />
       <OrderSteps order={order} size="default" />
       <AfterOrder order={order} />

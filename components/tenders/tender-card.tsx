@@ -11,6 +11,7 @@ import { BidPanel } from "@/components/tenders/bid-panel"
 import { TenderStateBadge, buyerText } from "@/components/tenders/tender-summary"
 import { TendersGate } from "@/components/tenders/tenders-gate"
 import { Button } from "@/components/ui/button"
+import { useSeenNotices } from "@/hooks/use-push"
 import { refreshAdmin } from "@/lib/admin-hooks"
 import { expectOk } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
@@ -131,6 +132,7 @@ function Card({ id }: { id: string }) {
   const { account, isCreator, isAdmin } = useSession()
   const { data: tender, error } = useTender(id)
   const timeZone = useTimeZone()
+  useSeenNotices(`tender-${id}`)
   if (error?.status === 404 || error?.status === 400) return <FormAlert message="Заявка не найдена или уже закрыта." />
   // A reading that failed on the return to the tab leaves the page as it was: the master may be writing an answer.
   if (error && !tender) return <FormAlert message={errorTextOf(error)} />

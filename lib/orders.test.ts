@@ -22,6 +22,7 @@ import {
   stepFormOf,
   waitingOrdersOf,
   waitingText,
+  waitsForOther,
 } from "@/lib/orders"
 
 const order: Order = {
@@ -173,6 +174,16 @@ describe("orders", () => {
     expect(waitingText({ ...order, actions: ["CANCEL"] })).toBe("Ждёт ответа другой стороны.")
     expect(waitingText({ ...order, state: "READY", myRole: "BUYER", actions: ["COMPLETE", "CANCEL"] })).toContain("Подтвердите получение")
     expect(waitingText({ ...order, state: "COMPLETED", actions: [] })).toBeNull()
+  })
+
+  it("knows when the next news will come from the other side: only then the notifications are offered (ADR 0070)", () => {
+    expect(waitsForOther({ ...order, myRole: "BUYER", actions: ["CANCEL"] })).toBe(true)
+    expect(waitsForOther(order)).toBe(false)
+    expect(waitsForOther({ ...order, state: "ACCEPTED", myRole: "BUYER", actions: ["CANCEL"] })).toBe(true)
+    expect(waitsForOther({ ...order, state: "ACCEPTED", myRole: "CREATOR", actions: ["MARK_READY", "CANCEL"] })).toBe(false)
+    expect(waitsForOther({ ...order, state: "READY", myRole: "BUYER", actions: ["COMPLETE", "CANCEL"] })).toBe(false)
+    expect(waitsForOther({ ...order, state: "READY", myRole: "CREATOR", actions: ["CANCEL"] })).toBe(true)
+    expect(waitsForOther({ ...order, state: "COMPLETED", actions: [] })).toBe(false)
   })
 
   it("leads a master who also buys to the list of each side, and names only the side that has something (ADR 0068)", () => {
