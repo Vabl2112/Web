@@ -107,7 +107,7 @@ export function MetricsView() {
 
   return (
     <div className="flex flex-col gap-10">
-      <section aria-label="Сводка" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Сводка" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile title="Активных витрин" value={String(lastShowcase?.activeShowcases ?? 0)} />
         <Tile title="Новых обращений за последний месяц" value={String(lastInquiry?.newConversations ?? 0)} />
         <Tile title="Доля обращений с ответом" value={formatRate(lastInquiry?.replyRate)} note="сообщение мастера или шаг по заказу" />

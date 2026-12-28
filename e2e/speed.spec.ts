@@ -30,8 +30,8 @@ test("a list reads no page nobody asked for, and «Назад» gives back what 
   const last = page.getByRole("main").getByRole("link", { name: `${word} № 30`, exact: true })
   await last.scrollIntoViewIfNeeded()
   expect(pages, "the links are read on the click").toEqual([])
-  // The sign ₽ has a file of its own; the one with all the extended Latin does not come for it. Firefox names a file again when it takes it
-  // out of its memory, so each counts once.
+  // The sign ₽ has a file of its own; the one with all the extended Latin does not come for it. Safari would read the font of the calculator
+  // as well, were it the font of the page. Firefox names a file again when it takes it out of its memory, so each counts once.
   expect(fonts.filter((url) => url.includes("rouble")).length).toBeGreaterThan(0)
   expect([...new Set(fonts.filter((url) => !url.includes("rouble")))]).toHaveLength(2)
 

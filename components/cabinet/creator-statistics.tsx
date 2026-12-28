@@ -45,7 +45,7 @@ function Numbers({ weeks }: { weeks: number }) {
   const orderShare = shareOf(totals.orders, totals.conversations)
   return (
     <div className="flex flex-col gap-8">
-      <section aria-label="Итого за период" className="grid gap-3 sm:grid-cols-3">
+      <section aria-label="Итого за период" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         <Tile title="Просмотры" value={String(totals.views)} note={comparisonOf(totals.views, before.views)} />
         <Tile
           title="Нажали «Написать»"
