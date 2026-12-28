@@ -16,7 +16,8 @@ const FLUSH_WAIT = 90_000
  * of views, so on a database that has seen many runs one city would be full.
  */
 async function quietCity(anonymous: Api): Promise<{ id: string; name: string }> {
-  for (const start of ["Тюм", "Омс", "Томс", "Пенз", "Курс", "Тамб", "Рязан", "Калуг"]) {
+  const starts = ["Тюм", "Омс", "Томс", "Пенз", "Курс", "Тамб", "Рязан", "Калуг", "Твер", "Псков", "Киро", "Липец", "Сарат", "Смол", "Астрах", "Влади"]
+  for (const start of starts) {
     const { items } = await anonymous.ok<{ items: { id: string; name: string }[] }>(anonymous.get(`/cities?q=${encodeURIComponent(start)}&limit=1`))
     const city = items[0]!
     const popular = await anonymous.ok<{ items: Item[] }>(anonymous.get(`/listings/popular?cityId=${city.id}&limit=20`))
