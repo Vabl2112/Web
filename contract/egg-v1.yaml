@@ -9435,11 +9435,17 @@ components:
         withBids: 1
     OrderCounters:
       type: object
-      required: [waitingForMe]
+      required: [waitingForMe, waitingAsBuyer]
       properties:
         waitingForMe:
           type: integer
           format: int32
           minimum: 0
+        waitingAsBuyer:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Those of `waitingForMe` in which the caller is the buyer; the others wait for the caller as the master.
       example:
-        waitingForMe: 1
+        waitingForMe: 3
+        waitingAsBuyer: 1

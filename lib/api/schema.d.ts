@@ -5639,12 +5639,18 @@ export interface components {
         };
         /**
          * @example {
-         *       "waitingForMe": 1
+         *       "waitingForMe": 3,
+         *       "waitingAsBuyer": 1
          *     }
          */
         OrderCounters: {
             /** Format: int32 */
             waitingForMe: number;
+            /**
+             * Format: int32
+             * @description Those of `waitingForMe` in which the caller is the buyer; the others wait for the caller as the master.
+             */
+            waitingAsBuyer: number;
         };
     };
     responses: {
