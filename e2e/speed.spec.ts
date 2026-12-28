@@ -30,9 +30,10 @@ test("a list reads no page nobody asked for, and «Назад» gives back what 
   const last = page.getByRole("main").getByRole("link", { name: `${word} № 30`, exact: true })
   await last.scrollIntoViewIfNeeded()
   expect(pages, "the links are read on the click").toEqual([])
-  // The sign ₽ has a file of its own; the one with all the extended Latin does not come for it.
+  // The sign ₽ has a file of its own; the one with all the extended Latin does not come for it. Firefox names a file again when it takes it
+  // out of its memory, so each counts once.
   expect(fonts.filter((url) => url.includes("rouble")).length).toBeGreaterThan(0)
-  expect(fonts.filter((url) => !url.includes("rouble"))).toHaveLength(2)
+  expect([...new Set(fonts.filter((url) => !url.includes("rouble")))]).toHaveLength(2)
 
   const place = await page.evaluate(() => window.scrollY)
   expect(place).toBeGreaterThan(500)
