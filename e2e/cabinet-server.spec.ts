@@ -1,4 +1,4 @@
-import { type Browser, type Page, expect, test } from "@playwright/test"
+import { type Browser, type BrowserContext, type Page, expect, test } from "@playwright/test"
 import { Api, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // The cabinet that comes from the page server with its data (AC-82, ADR 0067).
@@ -13,6 +13,15 @@ async function watched(browser: Browser, options: Parameters<Browser["newContext
     if (message.type() === "error" && !message.text().startsWith("Failed to load resource")) errors.push(message.text())
   })
   return { context, page, errors }
+}
+
+/** A page as it is before any of our code runs. */
+async function withoutCode(browser: Browser, storageState: Awaited<ReturnType<BrowserContext["storageState"]>>) {
+  if (browser.browserType().name() !== "firefox") return browser.newContext({ storageState, javaScriptEnabled: false })
+  // Playwright cannot open a page of Firefox with the scripts off, so there the files of the code never arrive.
+  const context = await browser.newContext({ storageState })
+  await context.route(/\/_next\/static\/.*\.js/, (route) => route.abort())
+  return context
 }
 
 /** A master with an order, a request on the board with an answer to it, and a follower's subscription; and the buyer of them all. */
@@ -35,12 +44,12 @@ test("the pages of the cabinet show the data of the person before any script has
   const { master, buyer, api, orderId, tenderId } = await aBusyPair("early")
   await signIn(page, master.person, "/cabinet")
   const listings = await master.api.ok<{ items: { title: string }[] }>(master.api.get("/me/listings"))
-  const context = await browser.newContext({ storageState: await page.context().storageState(), javaScriptEnabled: false })
+  const context = await withoutCode(browser, await page.context().storageState())
   const still = await context.newPage()
 
   await still.goto("/cabinet")
   await expect(still.getByRole("heading", { name: "Ждут вас" })).toBeVisible()
-  await expect(still.getByRole("link", { name: /Заказы ждут ответа/ })).toBeVisible()
+  await expect(still.getByRole("link", { name: /Заказы покупателей ждут ответа/ })).toBeVisible()
   await expect(still.getByText("Просмотры", { exact: true })).toBeVisible()
   await still.goto("/cabinet/orders")
   await expect(still.getByText("Кружка с лисой на заказ.")).toBeVisible()
@@ -65,7 +74,7 @@ test("the pages of the cabinet show the data of the person before any script has
   await context.close()
 
   await signInAnew(page, buyer, "/cabinet/subscriptions")
-  const buyers = await browser.newContext({ storageState: await page.context().storageState(), javaScriptEnabled: false })
+  const buyers = await withoutCode(browser, await page.context().storageState())
   const quiet = await buyers.newPage()
   await quiet.goto("/cabinet/subscriptions")
   await expect(quiet.getByRole("link", { name: /early/ }).first()).toBeVisible()
