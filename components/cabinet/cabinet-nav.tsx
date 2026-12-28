@@ -12,7 +12,9 @@ import { wasPublished } from "@/lib/cabinet"
 import { useMyProfile } from "@/lib/cabinet-hooks"
 import { useFeatures } from "@/lib/features"
 import { useInboxSummary } from "@/lib/messaging-hooks"
+import { useOrderCounters } from "@/lib/orders-hooks"
 import { TENDERS_PATH } from "@/lib/tenders"
+import { useTenderCounters } from "@/lib/tenders-hooks"
 import { cn } from "@/lib/utils"
 
 const SUBSCRIPTIONS: SectionNavItem = { href: "/cabinet/subscriptions", label: "Подписки" }
@@ -66,6 +68,14 @@ function itemClass(active: boolean): string {
   )
 }
 
+/** How much waits behind an item of the menu; nothing to do is no number (ADR 0038). */
+function Count({ of }: { of: number | undefined }) {
+  if (!of) return null
+  return (
+    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-white dark:bg-red-600">{badgeText(of)}</span>
+  )
+}
+
 /** Every section there may be, for the name of the current one before the account is read. */
 const ALL_ITEMS = [ORDERS, TENDERS, ...SHOWCASE_ITEMS, ...PUBLISHED_ITEMS, SUBSCRIPTIONS, SETTINGS]
 const isCurrent = (item: SectionNavItem, pathname: string) => (item.exact ? pathname === item.href : pathname.startsWith(item.href))
@@ -81,6 +91,8 @@ export function CabinetNav() {
   const { messaging, orders, tenders } = useFeatures()
   const { account, isCreator } = useSession()
   const { data } = useInboxSummary(messaging && account !== null)
+  const { data: counters } = useOrderCounters(orders && account !== null)
+  const { data: requests } = useTenderCounters(tenders && account !== null)
   // Until the showcase is read the menu is the whole one, so that the sections of a published master do not jump.
   const { profile } = useMyProfile(isCreator)
   const unread = data?.unreadConversations ?? 0
@@ -91,17 +103,14 @@ export function CabinetNav() {
   // The menu is open on the page it was opened on: a press on a section leads to another page and closes it.
   const [openOn, setOpenOn] = useState<string | null>(null)
   const open = openOn === pathname
-  const badge =
-    unread > 0 ? (
-      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[11px] font-semibold text-white dark:bg-red-600">
-        {badgeText(unread)}
-      </span>
-    ) : null
+  // What waits for the person in a section, as in the bell (ADR 0068).
+  const waiting: Record<string, number | undefined> = { [ORDERS.href]: counters?.waitingForMe, [TENDERS.href]: requests?.withBids }
   const link = (item: SectionNavItem) => {
     const active = isCurrent(item, pathname)
     return (
       <Link key={item.href} href={item.href} aria-current={active ? "page" : undefined} className={itemClass(active)}>
         {item.label}
+        <Count of={waiting[item.href]} />
       </Link>
     )
   }
@@ -142,7 +151,7 @@ export function CabinetNav() {
                 className={itemClass(false)}
               >
                 Сообщения
-                {badge}
+                <Count of={unread} />
               </button>
             ) : null}
           </div>

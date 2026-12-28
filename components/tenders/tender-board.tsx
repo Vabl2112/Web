@@ -10,11 +10,12 @@ import { sectionTabClass } from "@/components/section-nav"
 import { TenderSummary } from "@/components/tenders/tender-summary"
 import { TendersGate } from "@/components/tenders/tenders-gate"
 import { Button } from "@/components/ui/button"
+import { WaitingCount } from "@/components/waiting-count"
 import { errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
 import { useCategories } from "@/lib/cabinet-hooks"
 import { type CatalogQuery, filterCount } from "@/lib/catalog"
-import { useTenderList } from "@/lib/tenders-hooks"
+import { useTenderCounters, useTenderList } from "@/lib/tenders-hooks"
 import { TENDERS_PATH, TENDER_LIST_TABS, TENDER_VIEW_TABS, type TenderListState, type TenderView, parseTenderView, tendersHref } from "@/lib/tenders"
 
 type BoardFilter = Pick<CatalogQuery, "category" | "cityId" | "cityName">
@@ -94,6 +95,7 @@ function BoardFilters({ filter }: { filter: BoardFilter }) {
 
 function Board({ view: requested, state, filter }: { view: string | undefined; state: TenderListState; filter: BoardFilter }) {
   const { account, isCreator } = useSession()
+  const { data: counters } = useTenderCounters(account !== null && isCreator)
   if (account === null) return null
   const view = parseTenderView(requested, isCreator)
   const tabs: TenderView[] = ["BOARD", "ANSWERED", "MINE"]
@@ -109,7 +111,10 @@ function Board({ view: requested, state, filter }: { view: string | undefined; s
         <nav aria-label="Заявки" className="-mb-px flex gap-1 overflow-x-auto border-b border-border">
           {tabs.map((option) => (
             <Link key={option} href={tendersHref(option)} className={sectionTabClass(option === view)} aria-current={option === view ? "page" : undefined}>
-              {TENDER_VIEW_TABS[option]}
+              <span>
+                {TENDER_VIEW_TABS[option]}
+                {option === "MINE" ? <WaitingCount count={counters?.withBids} /> : null}
+              </span>
             </Link>
           ))}
         </nav>

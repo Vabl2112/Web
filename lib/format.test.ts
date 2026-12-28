@@ -9,6 +9,7 @@ import {
   formatPrice,
   formatPriceFrom,
   pluralRu,
+  readyPriceOf,
   worksCountText,
 } from "./format"
 
@@ -40,6 +41,14 @@ describe("formatPriceFrom", () => {
   it("says 'by agreement' without a price, with no 'from' in front", () => {
     expect(formatPriceFrom(undefined)).toBe(BY_AGREEMENT)
     expect(formatPriceFrom(null)).toBe(BY_AGREEMENT)
+  })
+})
+
+describe("readyPriceOf", () => {
+  it("names the price only of a ready product that has one (ADR 0063)", () => {
+    expect(plain(readyPriceOf({ type: "READY_PRODUCT", priceFromMinor: 150000 }) ?? "")).toBe("1 500 ₽")
+    expect(readyPriceOf({ type: "READY_PRODUCT" })).toBeUndefined()
+    expect(readyPriceOf({ type: "MADE_TO_ORDER", priceFromMinor: 150000 })).toBeUndefined()
   })
 })
 

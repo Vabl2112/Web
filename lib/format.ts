@@ -29,6 +29,11 @@ export function formatListingPrice(listing: { type: string; priceFromMinor?: num
   return listing.type === "READY_PRODUCT" ? formatPrice(listing.priceFromMinor, listing.currency) : formatPriceFrom(listing.priceFromMinor, listing.currency)
 }
 
+/** The price at which an order of a ready product goes to work without a second word of the buyer (ADR 0063); nothing for other listings. */
+export function readyPriceOf(listing: { type: string; priceFromMinor?: number | null; currency?: string }): string | undefined {
+  return listing.type === "READY_PRODUCT" && listing.priceFromMinor != null ? formatPrice(listing.priceFromMinor, listing.currency) : undefined
+}
+
 /** The Russian form of a noun for a number: `forms` are for 1, 2, and 5 (`1 год`, `2 года`, `5 лет`). */
 export function pluralRu(count: number, forms: readonly [string, string, string]): string {
   const lastTwo = Math.abs(count) % 100

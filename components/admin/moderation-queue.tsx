@@ -3,7 +3,7 @@
 import Link from "@/components/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { NoAccess } from "@/components/admin/no-access"
-import { WaitingCount } from "@/components/admin/waiting-count"
+import { WaitingCount } from "@/components/waiting-count"
 import { ShowcaseStatusBadge } from "@/components/cabinet/badges"
 import { Chip } from "@/components/catalog/filters"
 import { Badge } from "@/components/ui/badge"

@@ -18,7 +18,7 @@ import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { initialsOf } from "@/lib/auth/initials"
 import { type CreatorSummary, placeOf } from "@/lib/catalog"
 import { refreshInbox } from "@/lib/messaging-hooks"
-import { formatOrderMoment } from "@/lib/orders"
+import { formatOrderMoment, hasPassed } from "@/lib/orders"
 import { refreshOrders } from "@/lib/orders-hooks"
 import { type Bid, type Tender, bidTermsOf, tenderErrorText } from "@/lib/tenders"
 import { refreshTenders, useTenderBids } from "@/lib/tenders-hooks"
@@ -73,6 +73,7 @@ function BidItem({ bid, onChoose }: { bid: Bid; onChoose?(): void }) {
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-lg font-semibold">{bidTermsOf(bid).join(", ")}</p>
         {bid.chosen ? <Badge>Выбран</Badge> : null}
+        {onChoose && hasPassed(bid.dueDate) ? <Badge variant="destructive">Срок прошёл</Badge> : null}
       </div>
       <p className="text-sm break-words whitespace-pre-wrap">{bid.text}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">

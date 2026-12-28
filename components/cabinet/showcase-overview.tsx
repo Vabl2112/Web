@@ -23,6 +23,7 @@ import { refreshCabinet, useChecklist, useMyListings, useMyPortfolio, useMyProfi
 import { placeOf } from "@/lib/catalog"
 import { useFeatures } from "@/lib/features"
 import { useInboxSummary } from "@/lib/messaging-hooks"
+import { waitingOrdersOf } from "@/lib/orders"
 import { useOrderCounters } from "@/lib/orders-hooks"
 import { SUMMARY_WEEKS, comparisonOf, totalsOf } from "@/lib/statistics"
 import { cn } from "@/lib/utils"
@@ -65,7 +66,7 @@ function WaitingForMe() {
   if (!messaging && !orders) return null
   const known = (!messaging || inbox !== undefined) && (!orders || counters !== undefined)
   const unread = inbox?.unreadConversations ?? 0
-  const waiting = counters?.waitingForMe ?? 0
+  const waiting = waitingOrdersOf(orders ? counters : undefined)
   const row = (title: string, count: number) => (
     <>
       <span className="text-2xl font-semibold tabular-nums">{count}</span>
@@ -79,17 +80,17 @@ function WaitingForMe() {
         Ждут вас
       </h3>
       <div className="grid min-h-14 gap-3 sm:grid-cols-2">
-        {waiting > 0 ? (
-          <Link href="/cabinet/orders" className={WAITING}>
-            {row("Заказы ждут ответа", waiting)}
+        {waiting.map(({ role, title, count, href }) => (
+          <Link key={role} href={href} className={WAITING}>
+            {row(title, count)}
           </Link>
-        ) : null}
+        ))}
         {unread > 0 ? (
           <button type="button" className={WAITING} onClick={() => chat.open()}>
             {row("Непрочитанные диалоги", unread)}
           </button>
         ) : null}
-        {known && waiting === 0 && unread === 0 ? (
+        {known && waiting.length === 0 && unread === 0 ? (
           <p className="flex items-center text-sm text-muted-foreground sm:col-span-2">Сейчас всё отвечено: новых заказов и сообщений нет.</p>
         ) : null}
       </div>

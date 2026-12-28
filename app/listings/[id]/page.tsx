@@ -17,7 +17,7 @@ import { unwrap } from "@/lib/api/answers"
 import { loadOrNotFound, serverApi } from "@/lib/api/server"
 import { largestSrcOf } from "@/lib/image-srcset"
 import { LISTING_TYPE_LABELS, type Category, type Listing, catalogHref, linkedCategory } from "@/lib/catalog"
-import { formatListingPrice, formatPrice } from "@/lib/format"
+import { formatListingPrice, readyPriceOf } from "@/lib/format"
 import { listingLd } from "@/lib/json-ld"
 import { type Crumb, SECTION_NAMES, pageMetadata, snippetOf } from "@/lib/seo"
 import { siteOrigin } from "@/lib/site"
@@ -111,7 +111,7 @@ export default async function ListingPage({ params }: Props) {
   const ordered = {
     id: listing.id,
     title: listing.title,
-    readyPrice: listing.type === "READY_PRODUCT" && listing.priceFromMinor !== undefined ? formatPrice(listing.priceFromMinor, listing.currency) : undefined,
+    readyPrice: readyPriceOf(listing),
   }
   return (
     <SiteFrame>

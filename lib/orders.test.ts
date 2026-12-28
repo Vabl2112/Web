@@ -20,7 +20,7 @@ import {
   orderDateProblem,
   showcasePriceOf,
   stepFormOf,
-  waitingNotice,
+  waitingOrdersOf,
   waitingText,
 } from "@/lib/orders"
 
@@ -92,7 +92,9 @@ describe("orders", () => {
     expect(orderDateProblem("2026-12-24", "2026-12-25")).toContain("Эта дата уже прошла.")
   })
 
-  it("says that the date has passed only for an order in work, from the day after it (ADR 0064)", () => {
+  it("says that the date has passed for an order in work and for terms without an answer, from the day after it (ADR 0064, 0068)", () => {
+    expect(isOverdue({ state: "REQUESTED", dueDate: "2026-12-25" }, "2026-12-26")).toBe(true)
+    expect(isOverdue({ state: "DECLINED", dueDate: "2026-12-25" }, "2026-12-26")).toBe(false)
     expect(isOverdue({ state: "ACCEPTED", dueDate: "2026-12-25" }, "2026-12-26")).toBe(true)
     expect(isOverdue({ state: "ACCEPTED", dueDate: "2026-12-26" }, "2026-12-26")).toBe(false)
     expect(isOverdue({ state: "ACCEPTED" }, "2026-12-26")).toBe(false)
@@ -171,8 +173,16 @@ describe("orders", () => {
     expect(waitingText({ ...order, actions: ["CANCEL"] })).toBe("Ждёт ответа другой стороны.")
     expect(waitingText({ ...order, state: "READY", myRole: "BUYER", actions: ["COMPLETE", "CANCEL"] })).toContain("Подтвердите получение")
     expect(waitingText({ ...order, state: "COMPLETED", actions: [] })).toBeNull()
-    expect(waitingNotice(0)).toBeNull()
-    expect(waitingNotice(2)).toBe("Заказы ждут вашего ответа: 2")
+  })
+
+  it("leads a master who also buys to the list of each side, and names only the side that has something (ADR 0068)", () => {
+    expect(waitingOrdersOf(undefined)).toEqual([])
+    expect(waitingOrdersOf({ waitingForMe: 0, waitingAsBuyer: 0 })).toEqual([])
+    expect(waitingOrdersOf({ waitingForMe: 1, waitingAsBuyer: 1 })).toMatchObject([{ role: "BUYER", count: 1, href: "/cabinet/orders?role=BUYER&state=ACTIVE" }])
+    expect(waitingOrdersOf({ waitingForMe: 3, waitingAsBuyer: 1 })).toMatchObject([
+      { role: "CREATOR", count: 2, title: "Заказы покупателей ждут ответа", href: "/cabinet/orders?role=CREATOR&state=ACTIVE" },
+      { role: "BUYER", count: 1, title: "Ваши заказы ждут ответа" },
+    ])
   })
 
   it("tells the master the stars of the buyer", () => {
