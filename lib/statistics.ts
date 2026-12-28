@@ -22,11 +22,16 @@ export const SEARCH_AREA_LABELS: Record<SearchArea, string> = {
   CREATORS: "Мастера",
 }
 
+const dayMonth = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" })
+const dayOf = (date: string) => new Date(`${date}T00:00:00Z`)
+
+/** The Monday of a week, such as "7 дек.": under the bars of a chart there is no room for the whole week. */
+export const weekTick = (weekStart: string): string => dayMonth.format(dayOf(weekStart))
+
 /** The days of a week from its Monday (UTC), such as "7–13 дек." or "29 дек. – 4 янв.". */
 export function weekLabel(weekStart: string): string {
-  const start = new Date(`${weekStart}T00:00:00Z`)
+  const start = dayOf(weekStart)
   const end = new Date(start.getTime() + (WEEK_DAYS - 1) * DAY_MS)
-  const dayMonth = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" })
   if (start.getUTCMonth() !== end.getUTCMonth()) return `${dayMonth.format(start)} – ${dayMonth.format(end)}`
   return `${start.getUTCDate()}–${dayMonth.format(end)}`
 }
@@ -53,9 +58,12 @@ export function comparisonOf(now: number, before: number): string {
   return `прошлый период: ${before}, ${change > 0 ? "+" : "−"}${Math.abs(change)}%`
 }
 
-/** [part] as a share of [whole] in whole percent, such as "4%"; `null` when there is no whole to share. */
+/**
+ * [part] as a share of [whole] in whole percent, such as "4%"; `null` when there is no whole to share, or when the part is the greater one:
+ * one conversation may give several orders, and "150% of the conversations" says nothing to a master.
+ */
 export function shareOf(part: number, whole: number): string | null {
-  if (whole <= 0) return null
+  if (whole <= 0 || part > whole) return null
   return `${Math.round((part / whole) * 100)}%`
 }
 
