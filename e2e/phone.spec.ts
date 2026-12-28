@@ -17,7 +17,20 @@ test("a listing has its photos in one frame to swipe, and the price with the but
   }
   await publishCreator(creator)
 
-  await page.goto(`/listings/${listingId}`)
+  // The photos are swiped before the scripts of the page have come, as on a slow connection.
+  let release = () => {}
+  const swiped = new Promise<void>((done) => (release = done))
+  await page.route("**/_next/static/**/*.js*", async (route) => {
+    await swiped
+    await route.continue()
+  })
+  await page.goto(`/listings/${listingId}`, { waitUntil: "commit" })
+  const third = page.getByRole("button", { name: "Открыть фото 3 из 3" })
+  await expect(page.getByText("1 / 3")).toBeVisible()
+  await third.evaluate((photo) => photo.scrollIntoView({ inline: "center", block: "nearest" }))
+  release()
+  await expect(page.getByText("3 / 3")).toBeVisible()
+
   const bar = page.getByTestId("listing-bar")
   await expect(bar).toContainText(/2\s500\s₽/)
   await expect(bar.getByRole("link", { name: "Написать" })).toBeInViewport()
@@ -25,9 +38,8 @@ test("a listing has its photos in one frame to swipe, and the price with the but
   // The two buttons are drawn once: each holds the window it opens.
   await expect(page.getByRole("main").getByRole("link", { name: "Написать" })).toHaveCount(1)
 
+  await page.getByRole("button", { name: /^Открыть фото «/ }).evaluate((photo) => photo.scrollIntoView({ inline: "center", block: "nearest" }))
   await expect(page.getByText("1 / 3")).toBeVisible()
-  await page.getByRole("button", { name: "Открыть фото 3 из 3" }).evaluate((photo) => photo.scrollIntoView({ inline: "center", block: "nearest" }))
-  await expect(page.getByText("3 / 3")).toBeVisible()
   // Nothing is wider than the screen, and the bar leaves the footer free.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
   await page.getByRole("contentinfo").evaluate((footer) => footer.scrollIntoView({ block: "end" }))

@@ -40,6 +40,8 @@ test.describe("popular and viewed", () => {
     const newer = await listingOf(second)
     await page.goto(`/listings/${older.id}`)
     await expect(page.getByRole("heading", { name: older.title })).toBeVisible()
+    // The scripts of the page note the listing, and in Safari they start after the page has loaded.
+    await page.waitForFunction((id) => localStorage.getItem("egg.viewed")?.includes(id), older.id)
     await page.goto(`/listings/${newer.id}`)
 
     const onListing = page.getByRole("region", { name: "Вы смотрели" })

@@ -1,10 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { EggImage } from "@/components/egg-image"
 import { ImageViewer } from "@/components/image-viewer"
 import type { ImageRef } from "@/lib/image-srcset"
 import { cn } from "@/lib/utils"
+
+const photoAt = (frame: HTMLElement) => Math.round(frame.scrollLeft / Math.max(1, frame.clientWidth))
 
 /**
  * The photos of one listing. A computer has the first one large and the others as squares in two columns. A narrow screen has one frame
@@ -14,12 +16,18 @@ import { cn } from "@/lib/utils"
 export function ListingPhotos({ photos, title }: { photos: ImageRef[]; title: string }) {
   const [open, setOpen] = useState<number | null>(null)
   const [seen, setSeen] = useState(0)
+  const frame = useRef<HTMLUListElement>(null)
+  // The photos can be swiped before the scripts of the page have come, and nobody tells of that scroll afterwards.
+  useEffect(() => {
+    if (frame.current) setSeen(photoAt(frame.current))
+  }, [])
   if (photos.length === 0) return null
   return (
     <div className="relative">
       <ul
+        ref={frame}
         className="flex snap-x snap-mandatory overflow-x-auto rounded-2xl [scrollbar-width:none] lg:grid lg:grid-cols-2 lg:gap-3 lg:overflow-visible lg:rounded-none [&::-webkit-scrollbar]:hidden"
-        onScroll={({ currentTarget }) => setSeen(Math.round(currentTarget.scrollLeft / Math.max(1, currentTarget.clientWidth)))}
+        onScroll={({ currentTarget }) => setSeen(photoAt(currentTarget))}
       >
         {photos.map((photo, at) => (
           <li key={photo.variants[0]?.url ?? at} className={cn("w-full shrink-0 snap-center lg:w-auto", at === 0 && "lg:col-span-2")}>
