@@ -30,6 +30,18 @@ export function useOrder(id: string | null) {
   return useKnown(id ? orderOf(id) : null, QUIET)
 }
 
+const AS_NOW = { shouldRetryOnError: false, revalidateOnFocus: false } as const
+
+/** The showcase as everybody sees it now: whether it takes orders (ADR 0065). An order and a chat do not know that; `null` reads nothing. */
+export function useShowcaseNow(id: string | null) {
+  return useGet(id ? ["showcase-now", id] : null, () => api.GET("/v1/creators/{id}", { params: { path: { id: id ?? "" } } }), AS_NOW)
+}
+
+/** A listing as everybody sees it now, for «Заказать снова»: its price may have changed, and it may be gone (`404`); `null` reads nothing. */
+export function useListingNow(id: string | null) {
+  return useGet(id ? ["listing-now", id] : null, () => api.GET("/v1/listings/{id}", { params: { path: { id: id ?? "" } } }), AS_NOW)
+}
+
 /** The orders of a conversation, in any state, newest first, for the strip of the chat window; `null` reads nothing. */
 export function useConversationOrders(conversationId: string | null) {
   return useGet(

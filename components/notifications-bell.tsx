@@ -9,7 +9,7 @@ import { useKnown } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
 import { useFeatures } from "@/lib/features"
 import { useInboxSummary } from "@/lib/messaging-hooks"
-import { waitingNotice } from "@/lib/orders"
+import { waitingOrdersOf } from "@/lib/orders"
 import { useOrderCounters } from "@/lib/orders-hooks"
 import { MY_PROFILE } from "@/lib/reads"
 import { tenderNotice, tendersHref } from "@/lib/tenders"
@@ -47,8 +47,7 @@ export function NotificationsBell() {
   const notices: Notice[] = []
   const unread = inbox?.unreadConversations ?? 0
   if (messaging && unread > 0) notices.push({ id: "messages", title: `Новые сообщения: ${unread}`, onSelect: () => chat.open() })
-  const waiting = orders ? waitingNotice(counters?.waitingForMe ?? 0) : null
-  if (waiting) notices.push({ id: "orders", title: waiting, href: "/cabinet/orders" })
+  for (const { role, title, count, href } of orders ? waitingOrdersOf(counters) : []) notices.push({ id: `orders-${role}`, title: `${title}: ${count}`, href })
   const answered = tenders ? tenderNotice(requests?.withBids ?? 0) : null
   if (answered) notices.push({ id: "tenders", title: answered, href: tendersHref("MINE") })
   if (profile?.status === "REJECTED") {

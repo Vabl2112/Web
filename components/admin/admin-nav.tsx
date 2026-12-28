@@ -1,6 +1,6 @@
 "use client"
 
-import { WaitingCount } from "@/components/admin/waiting-count"
+import { WaitingCount } from "@/components/waiting-count"
 import { SectionNav, type SectionNavItem } from "@/components/section-nav"
 import { useModerationCounters } from "@/lib/admin-hooks"
 import { waitingForReview } from "@/lib/moderation"

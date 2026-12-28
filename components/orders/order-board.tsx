@@ -7,14 +7,13 @@ import { CityLink } from "@/components/city-link"
 import { OrderHints } from "@/components/orders/order-hints"
 import { OrderSummary } from "@/components/orders/order-summary"
 import { Button } from "@/components/ui/button"
+import { WaitingCount } from "@/components/waiting-count"
 import { sectionTabClass } from "@/components/section-nav"
 import { errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
 import { useFeatures } from "@/lib/features"
-import { LIST_TABS, type OrderListState, type OrderRole, ROLE_TABS, parseOrderRole } from "@/lib/orders"
-import { useOrderList } from "@/lib/orders-hooks"
-
-const href = (role: OrderRole, state: OrderListState) => `/cabinet/orders?role=${role}&state=${state}`
+import { LIST_TABS, type OrderListState, type OrderRole, ROLE_TABS, orderListHref, parseOrderRole, waitingOrdersOf } from "@/lib/orders"
+import { useOrderCounters, useOrderList } from "@/lib/orders-hooks"
 
 function Empty({ role, state }: { role: OrderRole; state: OrderListState }) {
   if (state === "CLOSED") return <p className="text-sm text-muted-foreground">Завершённых заказов пока нет.</p>
@@ -69,9 +68,11 @@ function OrderPages({ role, state }: { role: OrderRole; state: OrderListState })
 export function OrderBoard({ role: requested, state }: { role: string | undefined; state: OrderListState }) {
   const { orders } = useFeatures()
   const { account, isCreator } = useSession()
+  const { data: counters } = useOrderCounters(orders && account !== null)
   if (!orders) return <p className="text-sm text-muted-foreground">Заказы пока недоступны.</p>
   if (account === null) return null
   const role = isCreator ? parseOrderRole(requested, true) : "BUYER"
+  const waiting = waitingOrdersOf(counters)
 
   return (
     <section className="flex flex-col gap-4">
@@ -79,8 +80,11 @@ export function OrderBoard({ role: requested, state }: { role: string | undefine
       {isCreator ? (
         <nav aria-label="Чьи заказы" className="flex gap-1 border-b border-border">
           {(["CREATOR", "BUYER"] as const).map((option) => (
-            <Link key={option} href={href(option, state)} className={sectionTabClass(option === role)} aria-current={option === role ? "page" : undefined}>
-              {ROLE_TABS[option]}
+            <Link key={option} href={orderListHref(option, state)} className={sectionTabClass(option === role)} aria-current={option === role ? "page" : undefined}>
+              <span>
+                {ROLE_TABS[option]}
+                <WaitingCount count={waiting.find((side) => side.role === option)?.count} />
+              </span>
             </Link>
           ))}
         </nav>
@@ -88,7 +92,7 @@ export function OrderBoard({ role: requested, state }: { role: string | undefine
       <nav aria-label="Состояние заказов" className="flex gap-2">
         {(["ACTIVE", "CLOSED"] as const).map((option) => (
           <Button key={option} asChild size="sm" variant={option === state ? "default" : "outline"}>
-            <Link href={href(role, option)} aria-current={option === state ? "page" : undefined}>
+            <Link href={orderListHref(role, option)} aria-current={option === state ? "page" : undefined}>
               {LIST_TABS[option]}
             </Link>
           </Button>

@@ -8,6 +8,7 @@ export type OrderState = Schemas["OrderState"]
 export type OrderAction = Schemas["OrderAction"]
 export type OrderListState = Schemas["OrderListState"]
 export type OrderRole = Schemas["ConversationRole"]
+export type OrderCounters = Schemas["OrderCounters"]
 
 /** The wishes or terms of an order are up to 2000 characters, the reason of a refusal or a cancellation up to 500 (ADR 0029). */
 export const MAX_ORDER_TEXT = 2000
@@ -78,9 +79,17 @@ export function orderDateProblem(date: string, today = new Date().toISOString().
   return date !== "" && date < today ? "Эта дата уже прошла. Выберите сегодняшнюю или более позднюю." : null
 }
 
-/** The agreed date has passed and the master has not said that the order is ready: both sides see it (ADR 0064). */
-export function isOverdue(order: Pick<Order, "state" | "dueDate">, today = new Date().toISOString().slice(0, 10)): boolean {
-  return order.state === "ACCEPTED" && order.dueDate !== undefined && order.dueDate < today
+/** A day before today, which the API counts in UTC. */
+export function hasPassed(day: string | undefined, today = new Date().toISOString().slice(0, 10)): boolean {
+  return day !== undefined && day < today
+}
+
+/**
+ * The date of the master has passed and the master has not said that the order is ready: both sides see it (ADR 0064). So they do while the
+ * terms still wait for an answer: nobody should agree to a date that is behind (ADR 0068).
+ */
+export function isOverdue(order: Pick<Order, "state" | "dueDate">, today?: string): boolean {
+  return (order.state === "ACCEPTED" || order.state === "REQUESTED") && hasPassed(order.dueDate, today)
 }
 
 /** The buyer has the order in hand and the showcase is still there: the time to rate the master and to order again (ADR 0064). */
@@ -93,6 +102,9 @@ export function parseOrderRole(value: string | undefined, isCreator: boolean): O
   if (value === "BUYER" || value === "CREATOR") return value
   return isCreator ? "CREATOR" : "BUYER"
 }
+
+/** The list of the cabinet with the orders of one side. */
+export const orderListHref = (role: OrderRole, state: OrderListState = "ACTIVE") => `/cabinet/orders?role=${role}&state=${state}`
 
 export function parseOrderListState(value: string | undefined): OrderListState {
   return value === "CLOSED" ? "CLOSED" : "ACTIVE"
@@ -223,9 +235,26 @@ export function waitingText(order: Pick<Order, "state" | "actions" | "myRole" | 
   }
 }
 
-/** The words of the bell for the orders that wait for the person; `null` when none do. */
-export function waitingNotice(count: number): string | null {
-  return count > 0 ? `Заказы ждут вашего ответа: ${count}` : null
+/** Orders of one side that wait for the person, with the way to the list that has them. */
+export interface WaitingOrders {
+  role: OrderRole
+  count: number
+  title: string
+  href: string
+}
+
+/**
+ * The orders that wait for the person, by the side they are on: a master who buys as well has two lists, and each notice leads to its own
+ * (ADR 0068). A side with nothing to do is left out.
+ */
+export function waitingOrdersOf(counters: OrderCounters | undefined): WaitingOrders[] {
+  const bought = counters?.waitingAsBuyer ?? 0
+  const sold = (counters?.waitingForMe ?? 0) - bought
+  const sides: WaitingOrders[] = [
+    { role: "CREATOR", count: sold, title: "Заказы покупателей ждут ответа", href: orderListHref("CREATOR") },
+    { role: "BUYER", count: bought, title: "Ваши заказы ждут ответа", href: orderListHref("BUYER") },
+  ]
+  return sides.filter((side) => side.count > 0)
 }
 
 /** The stars of the buyer from all masters, for a master: "4,5 · 2 оценки", or that there are none yet. */

@@ -193,7 +193,7 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
   )
 }
 
-/** The text of the showcase and its avatar. Saving a published showcase sends the changes to review; the visitors see the old text until then. */
+/** The text of the showcase and its avatar. The visitors of a published showcase see a new text at once and the team looks at it later; a new avatar waits for its review. */
 export function ProfileForm() {
   return <CreatorGate>
       {(profile) => (

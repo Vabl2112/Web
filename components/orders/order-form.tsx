@@ -7,6 +7,7 @@ import { ConfirmAddress } from "@/components/auth/confirm-address"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { TextAreaField } from "@/components/cabinet/fields"
+import { PauseNote } from "@/components/catalog/pause-note"
 import { DraftNotice } from "@/components/draft-notice"
 import { useChat } from "@/components/messaging/chat-provider"
 import { OrderHints } from "@/components/orders/order-hints"
@@ -20,7 +21,7 @@ import { useSession } from "@/lib/auth/session"
 import { useFeatures } from "@/lib/features"
 import { refreshInbox } from "@/lib/messaging-hooks"
 import { MAX_ORDER_TEXT, type Order, dateOrNothing, orderDateProblem, orderTextProblem, requiredPrice } from "@/lib/orders"
-import { refreshOrders } from "@/lib/orders-hooks"
+import { refreshOrders, useShowcaseNow } from "@/lib/orders-hooks"
 import { todayText } from "@/lib/tenders"
 import { cn } from "@/lib/utils"
 
@@ -51,8 +52,6 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
   const [errors, setErrors] = useState<Partial<OrderFields>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  // The listing of an earlier order may have left the showcase since: the order can be made without it.
-  const [listingGone, setListingGone] = useState(false)
   const offer = target.kind === "offer"
 
   const change = (key: keyof OrderFields) => (event: { target: { value: string } }) => {
@@ -82,7 +81,7 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
       } else {
         const body = {
           creatorId: target.creatorId,
-          ...(target.listingId && !listingGone ? { listingId: target.listingId } : {}),
+          ...(target.listingId ? { listingId: target.listingId } : {}),
           text: text.trim(),
           ...(day ? { wantedBy: day } : {}),
         }
@@ -92,9 +91,7 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
       await Promise.all([refreshOrders(), refreshInbox()])
       onDone(order)
     } catch (error) {
-      const gone = again !== undefined && target.kind === "request" && target.listingId !== undefined && !listingGone && error instanceof ApiError && error.status === 404
-      if (gone) setListingGone(true)
-      setFailure(gone ? "Этой позиции больше нет на витрине. Отправьте ещё раз, и запрос уйдёт без неё." : orderErrorText(error))
+      setFailure(orderErrorText(error))
     } finally {
       setBusy(false)
     }
@@ -232,6 +229,9 @@ export function OrderButton({ creatorId, listing, again, label = "Заказат
 /** The form of a new order inside the chat window: the buyer asks the master of the conversation, the master offers to the buyer. */
 export function ChatOrderDialog({ target, open, onClose }: { target: Target; open: boolean; onClose(): void }) {
   const offer = target.kind === "offer"
+  // The chat does not know that the master is on a pause (ADR 0065): said here, before the wishes are written.
+  const { data: showcase } = useShowcaseNow(open && target.kind === "request" ? target.creatorId : null)
+  const pausedUntil = showcase?.ordersPausedUntil
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent>
@@ -241,7 +241,13 @@ export function ChatOrderDialog({ target, open, onClose }: { target: Target; ope
             {offer ? "Запишите, о чём договорились: покупатель примет заказ или откажется." : "Мастер назовёт цену и срок, а вы согласитесь или откажетесь."}
           </DialogDescription>
         </DialogHeader>
-        {open ? <OrderForm target={target} onDone={onClose} /> : null}
+        {pausedUntil ? (
+          <div className="flex flex-col gap-2 text-sm">
+            <PauseNote until={pausedUntil} />
+            <p className="text-muted-foreground">Написать мастеру можно и сейчас, прямо в этой переписке.</p>
+          </div>
+        ) : null}
+        {open && !pausedUntil ? <OrderForm target={target} onDone={onClose} /> : null}
       </DialogContent>
     </Dialog>
   )
