@@ -19,8 +19,9 @@ import './globals.css'
 
 // The site is in Russian: the Cyrillic part of the font loads with the page, not after the first text has been drawn without it.
 const geist = Geist({ subsets: ["latin", "cyrillic"] });
-// Only a few pages of the cabinet write in it, so it loads where it is used.
-const geistMono = Geist_Mono({ subsets: ["latin"], preload: false });
+// Only the calculator of the cabinet writes in it, so it loads where it is used. The class of its own would make it the font of the page:
+// Safari reads the file for that alone, though every text stands in the other one.
+const geistMono = Geist_Mono({ subsets: ["latin"], preload: false, variable: "--font-geist-mono" });
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -81,7 +82,7 @@ export default async function RootLayout({
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined
   return (
     // The script of the theme changes the class of this element before React sees it (ADR 0049).
-    <html lang="ru" className={`${geist.className} ${geistMono.className}`} suppressHydrationWarning>
+    <html lang="ru" className={`${geist.className} ${geistMono.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased">
         <ThemeProvider nonce={nonce}>
           <KnownAtStart {...await knownAtStart()}>
