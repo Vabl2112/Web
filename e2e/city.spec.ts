@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 import { Api, prepareCreator, publishCreator, signIn } from "./support/world"
 
 // AC-02 in the part of the web client: a city is chosen in the cabinet and the lists filter by it.

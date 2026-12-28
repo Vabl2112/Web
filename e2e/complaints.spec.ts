@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 import { ADMIN, adminApi, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // ADR 0028 in the part of the web client: a person complains about a showcase, an administrator closes the complaint.

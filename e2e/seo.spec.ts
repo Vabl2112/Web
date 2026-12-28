@@ -1,4 +1,4 @@
-import { expect, test, type APIRequestContext } from "@playwright/test"
+import { expect, test, type APIRequestContext } from "./support/test"
 import { BASE_URL, prepareCreator, publishCreator } from "./support/world"
 
 /** The first HTML of a page, as a search engine that runs no scripts reads it. */

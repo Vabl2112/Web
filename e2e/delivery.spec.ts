@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test"
+import { expect, type Page, test } from "./support/test"
 import { prepareCreator } from "./support/world"
 
 // ADR 0055: what a visitor notices between a click and the next page, and what may run on a page.

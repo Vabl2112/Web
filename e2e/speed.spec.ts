@@ -1,5 +1,5 @@
 import { randomInt } from "node:crypto"
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 import { solidPng } from "./support/image"
 import { Api, messagingIsOn, newPerson, prepareCreator, publishCreator, registerConfirmed, signIn } from "./support/world"
 
@@ -103,6 +103,8 @@ test("«Назад» gives the feed back as it was left, and reads it anew after
   expect(read).toBe(0)
 
   await post.getByRole("link", { name: creator.displayName }).first().click()
+  // The feed has a button of the same name, so the page of the showcase comes first.
+  await expect(page.getByRole("heading", { level: 1, name: creator.displayName })).toBeVisible()
   await page.getByRole("button", { name: "Подписаться" }).first().click()
   await expect(page.getByRole("button", { name: "Вы подписаны" }).first()).toBeVisible()
   await page.goBack()

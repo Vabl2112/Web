@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 import { solidPng } from "./support/image"
 import { waitForMail } from "./support/mail"
 import { ADMIN, Api, type Creator, type Person, adminApi, boardIsOn, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"

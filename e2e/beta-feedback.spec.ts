@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 import { waitForMail } from "./support/mail"
 import { ADMIN, newPerson, registerConfirmed, signIn, siteFeedbackIsOn } from "./support/world"
 

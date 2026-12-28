@@ -16,7 +16,8 @@ export interface Person {
 }
 
 let counter = 0
-const stamp = Date.now().toString(36)
+// Two workers may start in the same millisecond, so the number of the process is in it, too.
+const stamp = Date.now().toString(36) + process.pid.toString(36)
 
 /** An address and a name that no other spec of this run uses. */
 export function newPerson(prefix: string): Person {

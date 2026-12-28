@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 import { Api, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // The header as in the first prototype: its sections; services and goods are one of them.

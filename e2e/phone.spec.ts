@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { type Page, expect, test } from "@playwright/test"
+import { type Page, expect, test } from "./support/test"
 import { solidPng } from "./support/image"
 import { Api, messagingIsOn, newPerson, ordersAreOn, prepareCreator, publishCreator, registerConfirmed, signIn } from "./support/world"
 

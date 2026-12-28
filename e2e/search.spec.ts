@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 import { Api, newPerson, prepareCreator, publishCreator, registerConfirmed, signIn } from "./support/world"
 
 const cityButton = "Выбрать город"

@@ -1,4 +1,4 @@
-import { type Page, type Response, expect, test } from "@playwright/test"
+import { type Page, type Response, expect, test } from "./support/test"
 import { foundListing } from "./support/catalog"
 import { solidPng } from "./support/image"
 import { ADMIN, Api, adminApi, messagingIsOn, prepareCreator, publishCreator, signIn } from "./support/world"

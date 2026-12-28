@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page } from "@playwright/test"
+import { expect, test, type Browser, type Page } from "./support/test"
 import { METRIKA_CHOICE_KEY, METRIKA_OPTIONS, METRIKA_SCRIPT } from "../lib/metrika"
 import { BASE_URL } from "./support/world"
 

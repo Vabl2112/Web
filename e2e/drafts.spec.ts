@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 import { messagingIsOn, newPerson, ordersAreOn, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 /** What is typed and not sent is there again after a closed window, a reload and a new sign-in, and only for the same person (ADR 0061). */

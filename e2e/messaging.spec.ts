@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { type Locator, expect, test } from "@playwright/test"
+import { type Locator, expect, test } from "./support/test"
 import { type ImageFile, solidPng } from "./support/image"
 import { Api, messagingIsOn, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 

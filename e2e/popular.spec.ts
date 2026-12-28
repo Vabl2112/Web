@@ -1,4 +1,4 @@
-import { expect, request, test } from "@playwright/test"
+import { expect, request, test } from "./support/test"
 import { solidPng } from "./support/image"
 import { Api, BASE_URL, WEB_CLIENT, adminApi, prepareCreator, publishCreator } from "./support/world"
 
