@@ -8,7 +8,7 @@ export default async function ModerationReviewPage({ params, searchParams }: { p
   const state = firstOf((await searchParams).state)
   return (
     <>
-      <Link href={queueHref(parseQueueState(state))} className="w-fit text-sm text-muted-foreground underline underline-offset-4">
+      <Link href={queueHref(parseQueueState(state))} className="touch-area w-fit text-sm text-muted-foreground underline underline-offset-4">
         ← К очередям
       </Link>
       <ModerationReview key={id} creatorId={id} queue={knownQueue(state)} />

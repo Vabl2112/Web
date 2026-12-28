@@ -14,6 +14,8 @@ interface BarChartProps<Row> {
   rows: Row[]
   /** What stands under the bars of a row. */
   nameOf(row: Row): string
+  /** A shorter name for the line under the bars, where the names of the rows would run into each other on a phone. */
+  tickOf?(row: Row): string
   series: readonly Series<Row>[]
 }
 
@@ -24,7 +26,7 @@ const LABELS_ON_A_COMPUTER = 7
  * Bars side by side for a few series over the time, drawn with plain boxes: a library for that took more than the rest of the page
  * (ADR 0062). The numbers of a row show when the pointer is anywhere over its column; the page has them all in a table as well.
  */
-export function BarChart<Row extends Record<string, unknown>>({ label, rows, nameOf, series }: BarChartProps<Row>) {
+export function BarChart<Row extends Record<string, unknown>>({ label, rows, nameOf, tickOf = nameOf, series }: BarChartProps<Row>) {
   const valueOf = (row: Row, key: keyof Row) => Number(row[key] ?? 0)
   const ticks = ticksOf(Math.max(0, ...rows.flatMap((row) => series.map(({ key }) => valueOf(row, key)))))
   const top = ticks.at(-1) ?? 1
@@ -89,7 +91,7 @@ export function BarChart<Row extends Record<string, unknown>>({ label, rows, nam
                     !isLabelled(at, rows.length, LABELS_ON_A_COMPUTER) && "sm:hidden",
                   )}
                 >
-                  {nameOf(row)}
+                  {tickOf(row)}
                 </span>
               </div>
             ))}

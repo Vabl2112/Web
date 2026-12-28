@@ -18,6 +18,7 @@ import {
   shareOf,
   totalsOf,
   weekLabel,
+  weekTick,
   weeksOf,
 } from "@/lib/statistics"
 import { SOURCE_LABELS } from "@/lib/views"
@@ -74,7 +75,7 @@ function Numbers({ weeks }: { weeks: number }) {
       </section>
       <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold">По неделям</h2>
-        <BarChart label="Просмотры и нажатия «Написать» по неделям" rows={rows} nameOf={(row) => row.week} series={SERIES} />
+        <BarChart label="Просмотры и нажатия «Написать» по неделям" rows={rows} nameOf={(row) => row.week} tickOf={(row) => weekTick(row.weekStart)} series={SERIES} />
         <Table
           head={["Неделя", "Просмотры", "«Написать»", "Новые диалоги", "Заказы", "Подписчики"]}
           rows={rows.map((week) => [

@@ -9,6 +9,7 @@ import {
   shareOf,
   totalsOf,
   weekLabel,
+  weekTick,
   weeksOf,
 } from "@/lib/statistics"
 
@@ -16,6 +17,7 @@ describe("statistics of a master", () => {
   it("names a week by its days", () => {
     expect(weekLabel("2026-12-07")).toBe("7–13 дек.")
     expect(weekLabel("2026-12-28")).toBe("28 дек. – 3 янв.")
+    expect(weekTick("2026-12-28")).toBe("28 дек.")
   })
 
   it("sums the period", () => {
@@ -40,7 +42,9 @@ describe("statistics of a master", () => {
 
   it("shows a share only when there is a whole", () => {
     expect(shareOf(5, 42)).toBe("12%")
+    expect(shareOf(2, 2)).toBe("100%")
     expect(shareOf(0, 0)).toBeNull()
+    expect(shareOf(3, 2)).toBeNull()
   })
 
   it("names the parts of a showcase", () => {
