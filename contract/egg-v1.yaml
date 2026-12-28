@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EGG API
-  version: 0.8.0
+  version: 0.9.0
   description: |
     REST API of the EGG platform, a marketplace of creative people. This file is the source of truth for the backend and the web client.
 
@@ -24,6 +24,8 @@ tags:
     description: Registration, sessions, password reset, current account.
   - name: notification
     description: E-mail notification settings, one-click unsubscribe and the feedback about the beta that goes to the team by e-mail.
+  - name: push
+    description: Notifications on the devices of a person, sent through the push service of the browser (behind a feature flag, ADR 0070).
   - name: catalog
     description: Public catalog and the creator's own showcase (profile, listings, portfolio).
   - name: media
@@ -662,6 +664,83 @@ paths:
                 code: UNSUBSCRIBE_TOKEN_INVALID
         '429':
           $ref: '#/components/responses/TooManyRequests'
+
+  # ---------------------------------------------------------------- push
+  /v1/push/key:
+    get:
+      tags: [push]
+      operationId: getPushKey
+      summary: Get the public key of the server for push subscriptions
+      description: The browser asks its push service for a subscription with this key (`applicationServerKey`, RFC 8292).
+      x-egg-auth: user
+      responses:
+        '200':
+          description: The key.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushKey'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /v1/me/push-subscription:
+    put:
+      tags: [push]
+      operationId: savePushSubscription
+      summary: Send notifications to this browser
+      description: |
+        Stores the push subscription of the browser for the session of the request, in place of its former one. The end of the session (a logout, a new password, a suspension) ends the subscription, so nobody else on the device gets the notifications of the person. A repeat is harmless.
+        The address of the subscription must belong to a push service of a known browser, otherwise `422 PUSH_SERVICE_UNKNOWN`: the server calls no other addresses.
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushSubscriptionInput'
+      responses:
+        '204':
+          description: Stored.
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          description: The address belongs to no push service that the server knows.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+              example:
+                title: Unknown push service
+                status: 422
+                code: PUSH_SERVICE_UNKNOWN
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
+    delete:
+      tags: [push]
+      operationId: deletePushSubscription
+      summary: Send no more notifications to this browser
+      description: Forgets the subscription of the session of the request and what still waits for it; without one nothing changes.
+      x-egg-auth: user
+      parameters:
+        - $ref: '#/components/parameters/EggClient'
+      responses:
+        '204':
+          description: Forgotten.
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
 
   # ------------------------------------------------------------- catalog
   /v1/categories:
@@ -5529,6 +5608,7 @@ components:
           siteFeedback: false
           orders: false
           tenders: false
+          push: false
     ClientVersionsByPlatform:
       type: object
       required: [web, android]
@@ -5549,7 +5629,7 @@ components:
           description: Newest known build in the same notation.
     Features:
       type: object
-      required: [messaging, siteFeedback, orders, tenders]
+      required: [messaging, siteFeedback, orders, tenders, push]
       properties:
         messaging:
           type: boolean
@@ -5563,6 +5643,9 @@ components:
         tenders:
           type: boolean
           description: Whether the board of requests is enabled (ADR 0047); never without the orders. When false every `tenders` operation answers `404`.
+        push:
+          type: boolean
+          description: Whether notifications on the devices are enabled (ADR 0070); when false every `push` operation answers `404`.
     Role:
       type: string
       enum: [BUYER, CREATOR, ADMIN]
@@ -5788,6 +5871,43 @@ components:
           $ref: '#/components/schemas/EmailCategory'
       example:
         category: NEW_MESSAGE
+    PushKey:
+      type: object
+      required: [publicKey]
+      properties:
+        publicKey:
+          type: string
+          description: The uncompressed point of a P-256 key, base64url without padding.
+      example:
+        publicKey: BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8
+    PushSubscriptionInput:
+      type: object
+      required: [endpoint, p256dh, auth]
+      description: What the browser gives as `PushSubscription`.
+      properties:
+        endpoint:
+          type: string
+          maxLength: 2000
+          description: The address of the subscription at the push service of the browser.
+        p256dh:
+          type: string
+          minLength: 87
+          maxLength: 88
+          description: The public key of the browser, base64url.
+        auth:
+          type: string
+          minLength: 22
+          maxLength: 24
+          description: The secret of the subscription, base64url.
+        greet:
+          type: boolean
+          default: false
+          description: Send a first notification at once, so that the person sees that they arrive.
+      example:
+        endpoint: https://updates.push.services.mozilla.com/wpush/v2/gAAAAAB
+        p256dh: BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4
+        auth: BTBZMqHH6r4Tts7J_aSIgg
+        greet: true
     Subcategory:
       type: object
       required: [id, slug, name]
@@ -6165,7 +6285,7 @@ components:
     SwitchName:
       type: string
       description: A feature that an administrator switches on and off (ADR 0045).
-      enum: [MESSAGING, ORDERS, TENDERS, SITE_FEEDBACK]
+      enum: [MESSAGING, ORDERS, TENDERS, SITE_FEEDBACK, PUSH]
     AdminSwitch:
       type: object
       required: [name, enabled, ready]
@@ -6177,7 +6297,7 @@ components:
           description: Whether the feature works now.
         ready:
           type: boolean
-          description: Whether the server has what the feature needs; `false` for `SITE_FEEDBACK` without the mailbox of the team and for `TENDERS` while `ORDERS` is off.
+          description: Whether the server has what the feature needs; `false` for `SITE_FEEDBACK` without the mailbox of the team, for `TENDERS` while `ORDERS` is off and for `PUSH` without the keys of the server.
     AdminSwitchList:
       type: object
       required: [items]

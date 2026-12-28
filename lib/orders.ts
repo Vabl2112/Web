@@ -218,6 +218,12 @@ export function historyOf(order: Order): OrderEvent[] {
 export const waitsForMe = (order: Pick<Order, "actions">) => order.actions.includes("ACCEPT") || order.actions.includes("COMPLETE")
 
 /** One line about what the order waits for now, from the caller's side; `null` for a closed order. */
+/** Whether the person has done their part and the next news will come from the other side. */
+export function waitsForOther(order: Pick<Order, "state" | "actions" | "myRole">): boolean {
+  if (waitsForMe(order)) return false
+  return order.state === "REQUESTED" || (order.state === "ACCEPTED" && order.myRole === "BUYER") || (order.state === "READY" && order.myRole === "CREATOR")
+}
+
 export function waitingText(order: Pick<Order, "state" | "actions" | "myRole" | "autoCloseAt" | "proposedAt">, timeZone?: string): string | null {
   const deadline = order.autoCloseAt ? ` до ${formatOrderMoment(order.autoCloseAt, timeZone)}` : ""
   switch (order.state) {

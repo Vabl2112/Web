@@ -11,7 +11,7 @@ const FEATURES_HOLD_MS = 5 * 60_000
 export type Features = components["schemas"]["Features"]
 
 /** While the answer has not come (or failed) every feature counts as off, so no page shows a part that the backend may refuse with `404`. */
-const OFF: Features = { messaging: false, siteFeedback: false, orders: false, tenders: false }
+const OFF: Features = { messaging: false, siteFeedback: false, orders: false, tenders: false, push: false }
 
 /** The key of the read; the layout gives the answer the server had under it (`KnownAtStart`). */
 export const FEATURES_KEY = "features"

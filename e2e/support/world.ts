@@ -228,6 +228,14 @@ export async function ordersAreOn(): Promise<boolean> {
   return versions.features.orders === true
 }
 
+/** The feature flag of the notifications on a device (ADR 0070): the specs about them are skipped where the backend has them off. */
+export async function pushIsOn(): Promise<boolean> {
+  const anonymous = await Api.anonymous()
+  const versions = await anonymous.ok<{ features: { push: boolean } }>(anonymous.get("/meta/client-versions"))
+  await anonymous.dispose()
+  return versions.features.push
+}
+
 /** Whether the backend that runs has the board of requests switched on (`features.tenders`, ADR 0047). */
 export async function boardIsOn(): Promise<boolean> {
   const anonymous = await Api.anonymous()

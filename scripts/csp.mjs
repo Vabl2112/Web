@@ -21,7 +21,8 @@ export function originOf(address = "") {
  * A script runs only when it carries the [nonce] of this very answer, or when such a script has loaded it (`strict-dynamic`, ADR 0055): a
  * script that somebody has smuggled into a text knows no nonce. The origins beside it are for browsers that do not know `strict-dynamic`;
  * they are this site and Yandex Metrika (ADR 0033), whose counter also sends to whichever `mc.yandex.*` serves the visitor. In development
- * React Refresh needs `eval`.
+ * React Refresh needs `eval`. The only worker is the one of the notifications, `/sw.js` (ADR 0070); without a line of its own it would fall
+ * under the rule for scripts, which knows no address.
  *
  * @param {{ nonce: string, mediaOrigin?: string, development?: boolean }} options
  */
@@ -34,6 +35,7 @@ export function contentSecurityPolicy({ nonce, mediaOrigin = "", development = f
     `img-src ${["'self'", "data:", ...media, ...METRIKA_ORIGINS].join(" ")}`,
     "font-src 'self' data:",
     `connect-src ${["'self'", ...METRIKA_ORIGINS].join(" ")}`,
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -14,6 +14,8 @@ ADR 0056 there).
    `EGG_MAIL_SEND_INTERVAL=PT1S` (the default sends one mail every 10 s and the specs wait for many), `EGG_MEDIA_BASE_URL`, `EGG_MEDIA_DIR`,
    `EGG_CATALOG_ALSO_CONTACTED_CRON="*/5 * * * * *"` (the pairs of «С этим мастером также связывались» every five seconds instead of
    once a day, for `e2e/suggestions.spec.ts`, ADR 0032),
+   `EGG_FEATURES_PUSH=true` and `EGG_PUSH_SEND_INTERVAL=PT1S` (the notifications on a device, ADR 0070; `e2e/push.spec.ts` is the push
+   service itself, on port 8095, and nothing reaches Google, Mozilla or Apple),
    `EGG_CATALOG_SITEMAP_CACHE=PT1S` (the content of the sitemap is kept for five minutes otherwise, `e2e/seo.spec.ts`, ADR 0051).
 3. The web client built with `EGG_API_ORIGIN=http://localhost:8080` and `EGG_MEDIA_ORIGIN` (the media address), started with
    `EGG_API_INTERNAL_URL=http://localhost:8080` and `EGG_METRIKA_ID=12345678` (a made-up Yandex Metrika counter for

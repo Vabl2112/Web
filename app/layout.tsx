@@ -6,6 +6,7 @@ import { BetaFeedback } from '@/components/beta-feedback'
 import { ChatProvider } from '@/components/messaging/chat-provider'
 import { Metrika } from '@/components/metrika'
 import { NavigationProgress } from '@/components/navigation-progress'
+import { PushRenewal } from '@/components/push-renewal'
 import { ThemeProvider } from '@/components/theme-provider'
 import { ViewTracker } from '@/components/views/view-tracker'
 import { AccountWatch } from '@/components/auth/account-watch'
@@ -88,6 +89,7 @@ export default async function RootLayout({
           <KnownAtStart {...await knownAtStart()}>
             <ChatProvider>{children}</ChatProvider>
             <AccountWatch />
+            <PushRenewal />
             <ApiNotices />
             <BetaFeedback />
             <ViewTracker />

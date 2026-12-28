@@ -365,6 +365,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/push/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the public key of the server for push subscriptions
+         * @description The browser asks its push service for a subscription with this key (`applicationServerKey`, RFC 8292).
+         */
+        get: operations["getPushKey"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/push-subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Send notifications to this browser
+         * @description Stores the push subscription of the browser for the session of the request, in place of its former one. The end of the session (a logout, a new password, a suspension) ends the subscription, so nobody else on the device gets the notifications of the person. A repeat is harmless.
+         *     The address of the subscription must belong to a push service of a known browser, otherwise `422 PUSH_SERVICE_UNKNOWN`: the server calls no other addresses.
+         */
+        put: operations["savePushSubscription"];
+        post?: never;
+        /**
+         * Send no more notifications to this browser
+         * @description Forgets the subscription of the session of the request and what still waits for it; without one nothing changes.
+         */
+        delete: operations["deletePushSubscription"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/categories": {
         parameters: {
             query?: never;
@@ -2745,7 +2790,8 @@ export interface components {
          *         "messaging": false,
          *         "siteFeedback": false,
          *         "orders": false,
-         *         "tenders": false
+         *         "tenders": false,
+         *         "push": false
          *       }
          *     }
          */
@@ -2777,6 +2823,8 @@ export interface components {
             orders: boolean;
             /** @description Whether the board of requests is enabled (ADR 0047); never without the orders. When false every `tenders` operation answers `404`. */
             tenders: boolean;
+            /** @description Whether notifications on the devices are enabled (ADR 0070); when false every `push` operation answers `404`. */
+            push: boolean;
         };
         /** @enum {string} */
         Role: "BUYER" | "CREATOR" | "ADMIN";
@@ -2960,6 +3008,37 @@ export interface components {
          */
         UnsubscribeResult: {
             category: components["schemas"]["EmailCategory"];
+        };
+        /**
+         * @example {
+         *       "publicKey": "BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8"
+         *     }
+         */
+        PushKey: {
+            /** @description The uncompressed point of a P-256 key, base64url without padding. */
+            publicKey: string;
+        };
+        /**
+         * @description What the browser gives as `PushSubscription`.
+         * @example {
+         *       "endpoint": "https://updates.push.services.mozilla.com/wpush/v2/gAAAAAB",
+         *       "p256dh": "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+         *       "auth": "BTBZMqHH6r4Tts7J_aSIgg",
+         *       "greet": true
+         *     }
+         */
+        PushSubscriptionInput: {
+            /** @description The address of the subscription at the push service of the browser. */
+            endpoint: string;
+            /** @description The public key of the browser, base64url. */
+            p256dh: string;
+            /** @description The secret of the subscription, base64url. */
+            auth: string;
+            /**
+             * @description Send a first notification at once, so that the person sees that they arrive.
+             * @default false
+             */
+            greet?: boolean;
         };
         Subcategory: {
             /** Format: uuid */
@@ -3207,12 +3286,12 @@ export interface components {
          * @description A feature that an administrator switches on and off (ADR 0045).
          * @enum {string}
          */
-        SwitchName: "MESSAGING" | "ORDERS" | "TENDERS" | "SITE_FEEDBACK";
+        SwitchName: "MESSAGING" | "ORDERS" | "TENDERS" | "SITE_FEEDBACK" | "PUSH";
         AdminSwitch: {
             name: components["schemas"]["SwitchName"];
             /** @description Whether the feature works now. */
             enabled: boolean;
-            /** @description Whether the server has what the feature needs; `false` for `SITE_FEEDBACK` without the mailbox of the team and for `TENDERS` while `ORDERS` is off. */
+            /** @description Whether the server has what the feature needs; `false` for `SITE_FEEDBACK` without the mailbox of the team, for `TENDERS` while `ORDERS` is off and for `PUSH` without the keys of the server. */
             ready: boolean;
         };
         AdminSwitchList: {
@@ -6683,6 +6762,98 @@ export interface operations {
                 };
             };
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getPushKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The key. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushKey"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    savePushSubscription: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionInput"];
+            };
+        };
+        responses: {
+            /** @description Stored. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            /** @description The address belongs to no push service that the server knows. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "title": "Unknown push service",
+                     *       "status": 422,
+                     *       "code": "PUSH_SERVICE_UNKNOWN"
+                     *     }
+                     */
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    deletePushSubscription: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client build, `web/<N>` where N is the Unix time (seconds) of the web commit, or `android/<version>`. Required on every non-GET request except one-click unsubscribe. */
+                "X-EGG-Client": components["parameters"]["EggClient"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Forgotten. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     getCategories: {

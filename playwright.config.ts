@@ -7,6 +7,10 @@ const BROWSERS = ["chromium", "firefox", "webkit"] as const
 const browserName = BROWSERS.find((name) => name === (process.env.E2E_BROWSER || "chromium"))
 if (!browserName) throw new Error(`E2E_BROWSER must be one of ${BROWSERS.join(", ")}`)
 
+const { protocol, hostname } = new URL(baseURL)
+// Chromium starts no worker (e2e/push.spec.ts) from an address with such a certificate, whatever `ignoreHTTPSErrors` says.
+const launchOptions = browserName === "chromium" && protocol === "https:" && hostname === "localhost" ? { args: ["--ignore-certificate-errors"] } : {}
+
 /**
  * The end-to-end specs of the plan (P5.3a to P7.2). They need the whole stack: the backend, PostgreSQL, a Mailpit (or e2e/dev/mailpit-lite.mjs)
  * and the web client built and started; see docs/e2e.md. Where the browser comes from: `E2E_CHANNEL=chrome` (or `msedge`) uses the one that
@@ -33,7 +37,8 @@ export default defineConfig({
     channel: process.env.E2E_CHANNEL || undefined,
     locale: "ru-RU",
     // The certificate of e2e/dev/https-lite.mjs is made on the spot; no other address is trusted without a real one.
-    ignoreHTTPSErrors: new URL(baseURL).hostname === "localhost",
+    ignoreHTTPSErrors: hostname === "localhost",
+    launchOptions,
     trace: "retain-on-failure",
   },
   projects: [{ name: browserName, use: { browserName } }],

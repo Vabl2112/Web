@@ -4,6 +4,7 @@ import { useId, useState } from "react"
 import Link from "@/components/link"
 import { FormAlert } from "@/components/auth/form-alert"
 import { AccountSettings } from "@/components/cabinet/account-settings"
+import { DeviceNotifications } from "@/components/cabinet/device-notifications"
 import { NotificationSettings } from "@/components/cabinet/notification-settings"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -107,7 +108,7 @@ function DeleteAccountButton() {
   )
 }
 
-/** The page "Настройки" of the cabinet: the name, the address and the password, the letters, and the deletion of the account. Everybody has it, a master or not. */
+/** The page "Настройки" of the cabinet: the name, the address and the password, the notifications and the letters, and the deletion of the account. Everybody has it, a master or not. */
 export function AccountPanel() {
   const { account, isLoading } = useSession()
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
@@ -124,6 +125,7 @@ function Settings({ account }: { account: Account }) {
   return (
     <div className="flex max-w-xl flex-col gap-8">
       <AccountSettings account={account} />
+      <DeviceNotifications />
       <NotificationSettings />
       <section aria-labelledby={dangerId} className="flex flex-col gap-3 rounded-2xl border border-destructive/40 p-5">
         <h2 id={dangerId} className="text-lg font-semibold">
