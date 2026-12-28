@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 import { foundListing } from "./support/catalog"
 import { ADMIN, prepareCreator, signIn } from "./support/world"
 

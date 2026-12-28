@@ -26,7 +26,8 @@ ADR 0056 there).
 ## Run
 `pnpm e2e` (that is `playwright test`). `E2E_CHANNEL=chrome pnpm e2e` uses the installed Chrome (`msedge` works the same); without
 `E2E_CHANNEL` run `pnpm exec playwright install chromium` once. All specs pass against the real backend (about 5 minutes). `E2E_BASE_URL`, `E2E_MAIL_URL`, `E2E_ADMIN_EMAIL` and `E2E_ADMIN_PASSWORD`
-change the defaults. The specs make their own people with unique addresses; the administrator is registered on the first run.
+change the defaults. The specs make their own people with unique addresses; the administrator is registered on the first run. They
+take `test` and `expect` from `e2e/support/test.ts`, which closes the pages a spec has opened.
 
 ### Firefox and Safari
 `E2E_BROWSER=firefox` or `webkit` (the engine of Safari) runs the same specs there; `pnpm exec playwright install firefox webkit` once (about

@@ -1,4 +1,4 @@
-import { type Page, expect, test } from "@playwright/test"
+import { type Page, expect, test } from "./support/test"
 import { newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // ADR 0061: a keyboard, a finger and a bad network.

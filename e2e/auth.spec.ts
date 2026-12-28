@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 import { holdCode } from "./support/early"
 import { linkTo, waitForMail } from "./support/mail"
 import { Api, newPerson, PASSWORD, registerConfirmed, signIn } from "./support/world"

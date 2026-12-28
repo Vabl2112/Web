@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 import { BASE_URL, ordersAreOn, prepareCreator, signIn } from "./support/world"
 
 // The showcase after its publication (ADR 0065): the pause of orders and the link to share.

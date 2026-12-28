@@ -1,4 +1,4 @@
-import { type Browser, type BrowserContext, type Page, expect, test } from "@playwright/test"
+import { type Browser, type BrowserContext, type Page, expect, test } from "./support/test"
 import { Api, newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // The cabinet that comes from the page server with its data (AC-82, ADR 0067).

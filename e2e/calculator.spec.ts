@@ -1,4 +1,4 @@
-import { type Page, expect, test } from "@playwright/test"
+import { type Page, expect, test } from "./support/test"
 import { GENERAL, TEMPLATES } from "../lib/calculator-templates"
 import { BASE_URL, prepareCreator, signIn } from "./support/world"
 

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { expect, test } from "@playwright/test"
+import { expect, test } from "./support/test"
 import { ADMIN, Api, adminApi, messagingIsOn, newPerson, ordersAreOn, prepareCreator, registerConfirmed, signIn } from "./support/world"
 
 // AC-47, AC-48 and AC-49 in the part of the web client: the stars and the feedback, the mark "Проверен", the order by rating.
