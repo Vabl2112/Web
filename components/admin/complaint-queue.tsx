@@ -10,6 +10,7 @@ import { DeleteFeedbackButton } from "@/components/catalog/feedback-list"
 import { FeedbackReplyText } from "@/components/catalog/feedback-reply"
 import { Chip } from "@/components/catalog/filters"
 import { Stars } from "@/components/catalog/rating-stars"
+import { LoadFailure } from "@/components/load-failure"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -175,7 +176,7 @@ function ComplaintItem({ complaint }: { complaint: AdminComplaint }) {
 
 /** The complaints (ADR 0028): the new ones oldest first, the resolved ones newest first. */
 export function ComplaintQueue({ state }: { state: ComplaintState }) {
-  const { data, error, isLoading } = useGet(
+  const { data, error, isLoading, mutate } = useGet(
     complaintsKey(state),
     () => api.GET("/v1/admin/complaints", { params: { query: { state, limit: COMPLAINTS_PAGE } } }),
     { shouldRetryOnError: false, revalidateOnFocus: true },
@@ -192,7 +193,7 @@ export function ComplaintQueue({ state }: { state: ComplaintState }) {
           </Chip>
         ))}
       </nav>
-      {error ? <FormAlert message={errorTextOf(error)} /> : null}
+      {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
       {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {data && data.items.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Жалоб нет.</p>

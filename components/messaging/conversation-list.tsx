@@ -1,6 +1,7 @@
 "use client"
 
 import { FormAlert } from "@/components/auth/form-alert"
+import { LoadFailure } from "@/components/load-failure"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { errorTextOf } from "@/lib/api/errors"
@@ -13,7 +14,7 @@ import { useConversations, useOlderConversations } from "@/lib/messaging-hooks"
  * the showcase, newest first. A row opens the conversation; beside the open one (a wide window) its row is marked.
  */
 export function ConversationList({ onOpen, activeId = null }: { onOpen(conversationId: string): void; activeId?: string | null }) {
-  const { data, error, isLoading } = useConversations()
+  const { data, error, isLoading, mutate } = useConversations()
   const more = useOlderConversations(data)
   const { isCreator } = useSession()
   const items = withOlder(data?.items ?? [], more.older)
@@ -34,7 +35,7 @@ export function ConversationList({ onOpen, activeId = null }: { onOpen(conversat
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
         {error ? (
           <div className="p-4">
-            <FormAlert message={errorTextOf(error)} />
+            <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} />
           </div>
         ) : null}
         {isLoading ? <p className="p-4 text-sm text-muted-foreground">Загружаем…</p> : null}

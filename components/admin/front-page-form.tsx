@@ -7,6 +7,7 @@ import { FrontPagePreview } from "@/components/admin/front-page-preview"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
 import { CheckboxField } from "@/components/cabinet/fields"
+import { LoadFailure } from "@/components/load-failure"
 import { Button } from "@/components/ui/button"
 import { ADMIN_PREFIX } from "@/lib/admin-hooks"
 import { unwrap } from "@/lib/api/answers"
@@ -130,7 +131,7 @@ export function FrontPageForm() {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
   })
-  if (error) return <FormAlert message={fieldTextOf(error)} />
+  if (error) return <LoadFailure message={fieldTextOf(error)} onRetry={() => mutate()} />
   if (!data) return <p className="text-muted-foreground">Загружаем…</p>
   return <Editor stored={data} onSaved={(page) => mutate(page, { revalidate: false })} />
 }

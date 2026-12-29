@@ -5,6 +5,7 @@ import { ChevronDown, Eye, EyeOff, Pencil, Plus } from "lucide-react"
 import { CategoryFeatures, MoveButtons, SmallButton, askName, useChange } from "@/components/admin/category-features"
 import { NoAccess } from "@/components/admin/no-access"
 import { FormAlert } from "@/components/auth/form-alert"
+import { LoadFailure } from "@/components/load-failure"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -153,9 +154,9 @@ function CategoryCard({ category, first, last }: { category: AdminCategory; firs
  * category is no longer offered, but stays on the showcases, listings and works that have it.
  */
 export function CategoryTree() {
-  const { data, error } = useGet(`${ADMIN_PREFIX}categories`, () => api.GET("/v1/admin/categories"), QUIET)
+  const { data, error, mutate } = useGet(`${ADMIN_PREFIX}categories`, () => api.GET("/v1/admin/categories"), QUIET)
   if (error?.status === 403) return <NoAccess />
-  if (error) return <FormAlert message={fieldTextOf(error)} />
+  if (error) return <LoadFailure message={fieldTextOf(error)} onRetry={() => mutate()} />
   if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   return (
     <div className="flex flex-col gap-4">

@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useState } from "react"
-import { FormAlert } from "@/components/auth/form-alert"
+import { LoadFailure } from "@/components/load-failure"
 import { OrderStateBadge } from "@/components/orders/order-summary"
 import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/client"
@@ -45,7 +45,7 @@ function PairOrder({ order, complaint }: { order: AdminOrder; complaint: AdminCo
 export function ComplaintOrders({ complaint }: { complaint: AdminComplaint }) {
   const [open, setOpen] = useState(false)
   const panel = useId()
-  const { data, error } = useGet(open ? ["complaint-orders", complaint.id] : null, () => api.GET("/v1/admin/complaints/{id}/orders", { params: { path: { id: complaint.id } } }), {
+  const { data, error, mutate } = useGet(open ? ["complaint-orders", complaint.id] : null, () => api.GET("/v1/admin/complaints/{id}/orders", { params: { path: { id: complaint.id } } }), {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
   })
@@ -57,7 +57,7 @@ export function ComplaintOrders({ complaint }: { complaint: AdminComplaint }) {
       </Button>
       {open ? (
         <div id={panel}>
-          {error ? <FormAlert message={errorTextOf(error)} /> : null}
+          {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
           {!data && !error ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
           {data ? (
             <ul aria-label="Заказы этих двоих" className="flex flex-col gap-2">

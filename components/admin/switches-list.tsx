@@ -3,6 +3,7 @@
 import { useId, useState } from "react"
 import { NoAccess } from "@/components/admin/no-access"
 import { FormAlert } from "@/components/auth/form-alert"
+import { LoadFailure } from "@/components/load-failure"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Label } from "@/components/ui/label"
@@ -79,7 +80,7 @@ export function SwitchesList() {
   const { data, error, mutate } = useGet(`${ADMIN_PREFIX}switches`, () => api.GET("/v1/admin/switches"))
   const refreshFeatures = useRefreshFeatures()
   if (error?.status === 401 || error?.status === 403) return <NoAccess />
-  if (error) return <FormAlert message={errorTextOf(error)} />
+  if (error) return <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} />
   if (!data) return <p className="text-muted-foreground">Загружаем…</p>
 
   const change = async (name: AdminSwitch["name"], enabled: boolean) => {

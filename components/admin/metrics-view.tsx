@@ -5,6 +5,7 @@ import { QuickReviews } from "@/components/admin/quick-reviews"
 import { BarChart } from "@/components/bar-chart"
 import { Table, Tile } from "@/components/number-blocks"
 import { FormAlert } from "@/components/auth/form-alert"
+import { LoadFailure } from "@/components/load-failure"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
@@ -39,12 +40,12 @@ const CURRENCY = "RUB"
 
 /** The orders of each month and what has become of them by now (ADR 0066). */
 function OrderNumbers() {
-  const { data, error } = useGet(`${ADMIN_PREFIX}metrics-orders`, () => api.GET("/v1/admin/metrics/orders"), QUIET)
+  const { data, error, mutate } = useGet(`${ADMIN_PREFIX}metrics-orders`, () => api.GET("/v1/admin/metrics/orders"), QUIET)
   const rows = byMonth(data?.buckets ?? []).map((bucket) => ({ ...bucket, month: monthLabel(bucket.periodStart) }))
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">Заказы по месяцам</h2>
-      {error ? <FormAlert message={errorTextOf(error)} /> : null}
+      {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
       {data ? (
         <>
           <BarChart label="Заказы по месяцам" rows={rows} nameOf={(row) => row.month} series={ORDER_SERIES} />
@@ -70,12 +71,12 @@ function OrderNumbers() {
 
 /** The board of requests in each month (ADR 0066). */
 function TenderNumbers() {
-  const { data, error } = useGet(`${ADMIN_PREFIX}metrics-tenders`, () => api.GET("/v1/admin/metrics/tenders"), QUIET)
+  const { data, error, mutate } = useGet(`${ADMIN_PREFIX}metrics-tenders`, () => api.GET("/v1/admin/metrics/tenders"), QUIET)
   const rows = byMonth(data?.buckets ?? []).map((bucket) => ({ ...bucket, month: monthLabel(bucket.periodStart) }))
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">Биржа по месяцам</h2>
-      {error ? <FormAlert message={errorTextOf(error)} /> : null}
+      {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
       {data ? (
         <>
           <BarChart label="Биржа по месяцам" rows={rows} nameOf={(row) => row.month} series={TENDER_SERIES} />
