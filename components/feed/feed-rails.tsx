@@ -96,7 +96,7 @@ export function CreatorsColumn({ creators, cityId }: { creators: CreatorSummary[
             </Link>
             <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
               <Link href={`/creators/${creator.id}`} className="flex min-w-0 flex-col hover:underline">
-                <span className="line-clamp-2 text-sm leading-snug font-medium break-words">{creator.displayName}</span>
+                <span className="line-clamp-2 text-sm leading-snug font-medium">{creator.displayName}</span>
                 <span className="truncate text-xs text-muted-foreground">{creator.city?.name ?? creator.category.name}</span>
               </Link>
               <SubscribeButton creatorId={creator.id} initialCount={0} initialSubscribed={false} compact />

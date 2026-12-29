@@ -84,7 +84,7 @@ export function FeedbackItem({ feedback, canDelete, canReply, onChanged }: Feedb
           {feedbackDate(feedback.createdAt)}
         </time>
       </div>
-      {feedback.text ? <p className="break-words whitespace-pre-line">{feedback.text}</p> : null}
+      {feedback.text ? <p className="whitespace-pre-line">{feedback.text}</p> : null}
       {feedback.reply ? <FeedbackReplyText reply={feedback.reply} /> : null}
       <div className="flex flex-wrap items-center gap-2">
         {canReply ? <ReplyControls feedback={feedback} onChanged={onChanged} /> : null}

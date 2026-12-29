@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { ApiError, errorTextOf, fieldErrorsOf, isProblemDetail, messageOf, toApiError } from "./errors"
+import { ApiError, ConnectionError, errorTextOf, fieldErrorsOf, isProblemDetail, messageOf, toApiError } from "./errors"
 
 const problem = (overrides: Record<string, unknown> = {}) => ({
   title: "Server title that a person must never see",
@@ -58,6 +58,11 @@ describe("messageOf", () => {
     expect(messageOf(toApiError(429, undefined))).toBe("Слишком много попыток. Попробуйте чуть позже.")
   })
 
+  it("says that the site is silent when the server in front of it answers instead", () => {
+    expect(messageOf(toApiError(502, "<html>bad gateway</html>"))).toBe("Сайт сейчас не отвечает. Попробуйте ещё раз через минуту.")
+    expect(messageOf(toApiError(504, undefined))).toBe("Сайт сейчас не отвечает. Попробуйте ещё раз через минуту.")
+  })
+
   it("has a general text for the rest", () => {
     expect(messageOf(toApiError(500, undefined))).toBe("Что-то пошло не так. Попробуйте ещё раз.")
   })
@@ -66,7 +71,11 @@ describe("messageOf", () => {
 describe("errorTextOf", () => {
   it("speaks by the code for an ApiError and in general words for anything else", () => {
     expect(errorTextOf(toApiError(409, problem({ status: 409, code: "EMAIL_TAKEN" })))).toBe("Этот адрес уже зарегистрирован.")
-    expect(errorTextOf(new TypeError("Failed to fetch"))).toBe("Что-то пошло не так. Попробуйте ещё раз.")
+    expect(errorTextOf(new TypeError("x is not a function"))).toBe("Что-то пошло не так. Попробуйте ещё раз.")
+  })
+
+  it("names a lost connection", () => {
+    expect(errorTextOf(new ConnectionError(new TypeError("Failed to fetch")))).toBe("Нет связи с сайтом. Проверьте интернет и попробуйте ещё раз.")
   })
 })
 

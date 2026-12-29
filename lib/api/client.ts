@@ -1,4 +1,5 @@
 import createClient, { type Middleware } from "openapi-fetch"
+import { ConnectionError } from "./errors"
 import type { paths } from "./schema"
 
 type Method = "get" | "put" | "post" | "delete" | "options" | "head" | "patch" | "trace"
@@ -109,6 +110,8 @@ export function createApiClient(options: ClientOptions) {
       }
       return undefined
     },
+    // `fetch` fails with a plain `TypeError`, and so does a mistake in the code: the forms must tell them apart (ADR 0076).
+    onError: ({ error }) => (error instanceof TypeError ? new ConnectionError(error) : undefined),
   }
   client.use(middleware)
   return client

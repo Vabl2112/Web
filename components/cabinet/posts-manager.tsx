@@ -10,13 +10,15 @@ import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EarlyPart } from "@/components/early-part"
+import { LoadFailure } from "@/components/load-failure"
 import { useDraft } from "@/hooks/use-draft"
 import { useUnsavedWarning } from "@/lib/unsaved"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
-import { ApiError, errorTextOf } from "@/lib/api/errors"
+import { ApiError, PHOTO_GONE, errorTextOf } from "@/lib/api/errors"
 import type { MyListing } from "@/lib/cabinet"
 import { refreshCabinet, useMyListings, useMyPosts } from "@/lib/cabinet-hooks"
+import { useCreationKey } from "@/lib/creation-key"
 import { IMAGE_TYPES, uploadImage } from "@/lib/media"
 import {
   MAX_POST_LISTINGS,
@@ -82,6 +84,7 @@ function NewPost({ listings }: { listings: MyListing[] }) {
     setFiles(next)
   }
 
+  const creation = useCreationKey("post:new")
   const send = async () => {
     const problem = postPhotosProblem(files) ?? postTextProblem(text)
     if (problem) return setFailure(problem)
@@ -94,13 +97,15 @@ function NewPost({ listings }: { listings: MyListing[] }) {
         uploaded.current.set(file, id)
         photoMediaIds.push(id)
       }
-      await unwrap(api.POST("/v1/me/posts", { body: { photoMediaIds, ...postInputOf(text, chosen) } }))
+      const body = { photoMediaIds, ...postInputOf(text, chosen) }
+      await unwrap(api.POST("/v1/me/posts", { params: { header: creation.header(body) }, body }))
+      creation.done()
       await refreshCabinet()
       uploaded.current.clear()
       setFiles([])
       draft.clear()
     } catch (error) {
-      setFailure(postErrorText(error))
+      setFailure(error instanceof ApiError && error.code === "NOT_FOUND" ? PHOTO_GONE : postErrorText(error))
     }
     setBusy(false)
   }
@@ -261,7 +266,7 @@ function PostRow({ post, listings, busy, onRemove }: { post: MyPost; listings: M
 }
 
 function PostsBody() {
-  const { data, error, isLoading } = useMyPosts()
+  const { data, error, isLoading, mutate } = useMyPosts()
   const listings = useMyListings().data?.items ?? []
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -286,7 +291,7 @@ function PostsBody() {
       <p className="text-sm text-muted-foreground">
         Посты видят подписчики в ленте и все на вкладке «Посты» вашей витрины. Новый пост виден после проверки; не больше 10 постов в сутки.
       </p>
-      {error ? <FormAlert message={errorTextOf(error)} /> : null}
+      {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
       {failure ? <FormAlert message={failure} /> : null}
       <EarlyPart>
         <NewPost listings={listings} />

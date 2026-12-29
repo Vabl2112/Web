@@ -114,7 +114,7 @@ function CategoryCard({ category, first, last }: { category: AdminCategory; firs
   return (
     <details className={cn("group rounded-2xl border border-border bg-card", category.hidden && "bg-muted/40")}>
       <summary className="flex cursor-pointer list-none items-center gap-2 p-4 [&::-webkit-details-marker]:hidden">
-        <span className={cn("min-w-0 text-lg font-semibold break-words", category.hidden && "text-muted-foreground")}>{category.name}</span>
+        <span className={cn("min-w-0 text-lg font-semibold", category.hidden && "text-muted-foreground")}>{category.name}</span>
         {category.hidden ? <Badge variant="outline">скрыта</Badge> : null}
         <span className="ml-auto shrink-0 text-sm text-muted-foreground">
           {shown === 0 ? "без подкатегорий" : `${shown} ${pluralRu(shown, ["подкатегория", "подкатегории", "подкатегорий"])}`}

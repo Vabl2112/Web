@@ -22,7 +22,7 @@ export function FeedbackReplyText({ reply }: { reply: FeedbackReply }) {
           {feedbackDate(reply.repliedAt)}
         </time>
       </p>
-      <p className="break-words whitespace-pre-line">{reply.text}</p>
+      <p className="whitespace-pre-line">{reply.text}</p>
     </div>
   )
 }

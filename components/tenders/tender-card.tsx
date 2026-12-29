@@ -5,6 +5,7 @@ import Link from "@/components/link"
 import { ReasonDialog } from "@/components/admin/reason-dialog"
 import { FormAlert } from "@/components/auth/form-alert"
 import { ComplaintButton } from "@/components/complaint-button"
+import { LoadFailure } from "@/components/load-failure"
 import { PhotoTiles } from "@/components/photo-tiles"
 import { BidList } from "@/components/tenders/bid-list"
 import { BidPanel } from "@/components/tenders/bid-panel"
@@ -130,12 +131,12 @@ function backOf(tender: Tender, isCreator: boolean): { href: string; label: stri
 
 function Card({ id }: { id: string }) {
   const { account, isCreator, isAdmin } = useSession()
-  const { data: tender, error } = useTender(id)
+  const { data: tender, error, mutate } = useTender(id)
   const timeZone = useTimeZone()
   useSeenNotices(`tender-${id}`)
   if (error?.status === 404 || error?.status === 400) return <FormAlert message="Заявка не найдена или уже закрыта." />
   // A reading that failed on the return to the tab leaves the page as it was: the master may be writing an answer.
-  if (error && !tender) return <FormAlert message={errorTextOf(error)} />
+  if (error && !tender) return <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} />
   if (!tender || account === null) return <p className="text-sm text-muted-foreground">Загружаем…</p>
 
   const outcome = outcomeText(tender)
@@ -147,10 +148,10 @@ function Card({ id }: { id: string }) {
         {back.label}
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="min-w-0 text-2xl font-semibold break-words">{titleOf(tender)}</h2>
+        <h2 className="min-w-0 text-2xl font-semibold">{titleOf(tender)}</h2>
         <TenderStateBadge state={tender.state} />
       </div>
-      {outcome && tender.state !== "OPEN" ? <p className="font-medium break-words">{outcome}</p> : null}
+      {outcome && tender.state !== "OPEN" ? <p className="font-medium">{outcome}</p> : null}
       {tender.canReopen ? <ReopenButton tender={tender} /> : null}
       {tender.orderId ? (
         <Button asChild className="w-fit" variant={tender.canReopen ? "outline" : "default"}>
@@ -161,11 +162,11 @@ function Card({ id }: { id: string }) {
         {factsOf(tender, timeZone).map(([name, value]) => (
           <div key={name} className="contents">
             <dt className="text-muted-foreground">{name}</dt>
-            <dd className="min-w-0 break-words">{value}</dd>
+            <dd className="min-w-0">{value}</dd>
           </div>
         ))}
       </dl>
-      {tender.text ? <p className="max-w-2xl break-words whitespace-pre-wrap">{tender.text}</p> : null}
+      {tender.text ? <p className="max-w-2xl whitespace-pre-wrap">{tender.text}</p> : null}
       <PhotoTiles photos={tender.photos} label="Фото к заявке" title={tender.title} sizes="(min-width: 640px) 130px, 33vw" className="max-w-2xl grid-cols-3 sm:grid-cols-5" />
       {tender.mine && tender.state === "OPEN" ? <CloseButton tender={tender} /> : null}
       {tender.mine ? <BidList tender={tender} /> : null}

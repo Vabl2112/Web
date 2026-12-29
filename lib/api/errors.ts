@@ -18,6 +18,14 @@ export class ApiError extends Error {
   }
 }
 
+/** There was no answer at all: no network, or the connection broke on the way. Nobody knows whether the server has done what was asked. */
+export class ConnectionError extends Error {
+  constructor(cause: unknown) {
+    super("no answer", { cause })
+    this.name = "ConnectionError"
+  }
+}
+
 /** Whether a response body is a `ProblemDetail`: clients branch on `code`, never on `title`. */
 export function isProblemDetail(value: unknown): value is ProblemDetail {
   if (typeof value !== "object" || value === null) return false
@@ -31,6 +39,9 @@ export function toApiError(status: number, body: unknown): ApiError {
 
 /** What is said when the session has ended; `FormAlert` adds the way to the login page to it (ADR 0061). */
 export const LOGIN_NEEDED = "Нужно войти."
+
+/** The image was used already or deleted by the clean-up; the operations that take several images answer it with a general code. */
+export const PHOTO_GONE = "Одно из фото больше недоступно: уберите фото и добавьте их заново."
 
 // What a person is told for the codes they can meet. A code that is not here gets the general text of its status.
 const MESSAGES: Record<string, string> = {
@@ -54,7 +65,7 @@ const MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: LOGIN_NEEDED,
   FORBIDDEN: "Недостаточно прав.",
   NOT_FOUND: "Не найдено.",
-  PHOTO_NOT_FOUND: "Одно из фото больше недоступно: уберите фото и добавьте их заново.",
+  PHOTO_NOT_FOUND: PHOTO_GONE,
   CREATOR_PROFILE_EXISTS: "Витрина уже создана.",
   SHOWCASE_MINIMUM_VIOLATION: "Нельзя убрать то, без чего витрина не может быть опубликована.",
   SHOWCASE_MINIMUM_NOT_MET: "Витрина ещё не готова к отправке на проверку.",
@@ -71,7 +82,7 @@ const MESSAGES: Record<string, string> = {
   COMPLAINT_RESOLVED: "По этой жалобе уже приняли решение. Обновите страницу.",
   ORDER_PENDING: "Предыдущий запрос или предложение этой паре ещё ждёт ответа.",
   ORDERS_PAUSED: "Мастер сейчас не принимает заказы: до какого дня, сказано на его витрине. Написать ему можно.",
-  ORDER_STATE: "Заказ уже изменился. Обновите страницу.",
+  ORDER_STATE: "Заказ уже изменился. Посмотрите, что с ним сейчас: он обновлён.",
   PUBLIC_SHOWCASE_REQUIRED: "Нужна опубликованная витрина.",
   TENDER_STATE: "Заявка уже закрыта. Обновите страницу.",
   BID_GONE: "Мастер изменил или отозвал этот отклик. Посмотрите список ещё раз.",
@@ -84,6 +95,8 @@ const MESSAGES: Record<string, string> = {
   IMAGE_TOO_LARGE: "Изображение слишком большое.",
 }
 
+const SITE_SILENT = "Сайт сейчас не отвечает. Попробуйте ещё раз через минуту."
+
 const STATUS_MESSAGES: Record<number, string> = {
   400: "Проверьте введённые данные.",
   401: LOGIN_NEEDED,
@@ -95,18 +108,22 @@ const STATUS_MESSAGES: Record<number, string> = {
   422: "Действие не выполнено.",
   426: "Обновите страницу.",
   429: "Слишком много попыток. Попробуйте чуть позже.",
+  502: SITE_SILENT,
+  504: SITE_SILENT,
   503: "Сервис занят. Попробуйте ещё раз через минуту.",
 }
 
 const GENERAL_MESSAGE = "Что-то пошло не так. Попробуйте ещё раз."
+const NO_CONNECTION = "Нет связи с сайтом. Проверьте интернет и попробуйте ещё раз."
 
 /** The text for a person: by the code, else by the status, else a general one. Never the `title` or `detail` of the server. */
 export function messageOf(error: ApiError): string {
   return MESSAGES[error.code] ?? STATUS_MESSAGES[error.status] ?? GENERAL_MESSAGE
 }
 
-/** The text for a person for any failure of a call: an `ApiError` by its code, anything else (the network, a bug) in general words. */
+/** The text for a person for any failure of a call: an `ApiError` by its code, a lost connection by its name, anything else (a bug) in general words. */
 export function errorTextOf(error: unknown): string {
+  if (error instanceof ConnectionError) return NO_CONNECTION
   return error instanceof ApiError ? messageOf(error) : GENERAL_MESSAGE
 }
 

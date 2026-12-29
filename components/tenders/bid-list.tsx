@@ -8,6 +8,7 @@ import { EmptyState, MoreButton } from "@/components/catalog/more-button"
 import { RatingCompact } from "@/components/catalog/rating-stars"
 import { VerifiedBadge } from "@/components/catalog/verified-badge"
 import { EggImage } from "@/components/egg-image"
+import { LoadFailure } from "@/components/load-failure"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -38,7 +39,7 @@ function Master({ creator }: { creator: CreatorSummary }) {
         </Avatar>
         <div className="flex min-w-0 flex-col">
           <div className="flex flex-wrap items-center gap-2">
-            <h4 className="font-semibold break-words">
+            <h4 className="font-semibold">
               <Link href={href} target="_blank" className="underline-offset-4 hover:underline">
                 {creator.displayName}
               </Link>
@@ -75,7 +76,7 @@ function BidItem({ bid, onChoose }: { bid: Bid; onChoose?(): void }) {
         {bid.chosen ? <Badge>Выбран</Badge> : null}
         {onChoose && hasPassed(bid.dueDate) ? <Badge variant="destructive">Срок прошёл</Badge> : null}
       </div>
-      <p className="text-sm break-words whitespace-pre-wrap">{bid.text}</p>
+      <p className="text-sm whitespace-pre-wrap">{bid.text}</p>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <time dateTime={bid.createdAt} className="text-sm text-muted-foreground">
           {formatOrderMoment(bid.createdAt, timeZone)}
@@ -135,7 +136,7 @@ function ChooseDialog({ tender, bid, onClose, onFailure }: { tender: Tender; bid
 
 /** The answers of the masters for the author of the request (ADR 0047): nobody else has this list. */
 export function BidList({ tender }: { tender: Tender }) {
-  const { items, error, isLoading, hasMore, loadingMore, loadMore } = useTenderBids(tender.id)
+  const { items, error, isLoading, hasMore, loadingMore, loadMore, reread } = useTenderBids(tender.id)
   const [choosing, setChoosing] = useState<Bid | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const open = tender.state === "OPEN"
@@ -143,7 +144,7 @@ export function BidList({ tender }: { tender: Tender }) {
     <section aria-label="Отклики мастеров" className="flex flex-col gap-4">
       <h3 className="text-lg font-semibold">Отклики мастеров</h3>
       {failure ? <FormAlert message={failure} /> : null}
-      {error ? <FormAlert message={errorTextOf(error)} /> : null}
+      {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => reread()} /> : null}
       {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {!isLoading && !error && items.length === 0 ? (
         <EmptyState>{open ? "Откликов пока нет. Когда мастера ответят, мы пришлём письмо." : "На эту заявку никто не откликнулся."}</EmptyState>

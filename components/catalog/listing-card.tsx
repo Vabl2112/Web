@@ -47,10 +47,11 @@ function Photo({ listing, sizes, first, className }: { listing: ListingSummary; 
   )
 }
 
+/** The link itself is cut to two lines, not the heading around it: the hidden rest of a long title would lie over the button below. */
 function Title({ listing, className }: { listing: ListingSummary; className?: string }) {
   return (
-    <h3 className={cn("line-clamp-2 leading-snug font-semibold text-foreground", className)}>
-      <Link href={`/listings/${listing.id}`} className="transition-colors hover:text-foreground/80">
+    <h3 className={cn("leading-snug font-semibold text-foreground", className)}>
+      <Link href={`/listings/${listing.id}`} className="line-clamp-2 transition-colors hover:text-foreground/80">
         {listing.title}
       </Link>
     </h3>

@@ -53,6 +53,7 @@ function usePages<T>(list: ListRead<T>) {
     hasMore: Boolean(last?.nextCursor),
     loadingMore: pages.isValidating && pages.size > (pages.data?.length ?? 0),
     loadMore: () => pages.setSize(pages.size + 1),
+    reread: () => pages.mutate(),
   }
 }
 

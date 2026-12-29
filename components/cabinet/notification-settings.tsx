@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react"
 import { FormAlert } from "@/components/auth/form-alert"
+import { LoadFailure } from "@/components/load-failure"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { unwrap } from "@/lib/api/answers"
@@ -71,7 +72,7 @@ export function NotificationSettings() {
       <h2 id={headingId} className="text-lg font-semibold">
         Уведомления на почту
       </h2>
-      {error ? <FormAlert message={errorTextOf(error)} /> : null}
+      {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => change()} /> : null}
       {failure ? <FormAlert message={failure} /> : null}
       {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {settings && messaging ? (

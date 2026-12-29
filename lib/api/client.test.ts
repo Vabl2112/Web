@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { createApiClient, isProtectedPage, reactionTo, returnToOf, type ClientHooks, withReturnTo } from "./client"
+import { ConnectionError } from "./errors"
 
 describe("isProtectedPage", () => {
   it("is true for the cabinet, the messages and the administration with everything below them", () => {
@@ -133,6 +134,15 @@ describe("createApiClient", () => {
 
     expect(requests[0]?.headers.get("x-egg-client")).toBe("web/1761900000")
     expect(requests[0]?.url).toBe("http://api.test/api/v1/auth/logout")
+  })
+
+  it("tells a lost connection from a mistake in the code", async () => {
+    const { client, calls } = setup(() => {
+      throw new TypeError("Failed to fetch")
+    })
+
+    await expect(client.POST("/v1/auth/logout")).rejects.toBeInstanceOf(ConnectionError)
+    expect(calls).toEqual([])
   })
 
   it("asks for a reload on 426", async () => {

@@ -1,0 +1,173 @@
+import type { Page } from "@playwright/test"
+import { solidPng } from "./support/image"
+import { expect, test } from "./support/test"
+import { Api, adminApi, boardIsOn, newPerson, ordersAreOn, prepareCreator, registerConfirmed, seenBy, signIn } from "./support/world"
+
+// What a person sees and what is made when the connection breaks (ADR 0076).
+const NO_CONNECTION = "Нет связи с сайтом. Проверьте интернет и попробуйте ещё раз."
+
+/** The next call to [path] reaches the server, and its answer is lost on the way back. */
+async function loseAnswer(page: Page, path: string) {
+  await page.route(
+    `**/api/v1${path}`,
+    async (route) => {
+      if (route.request().method() !== "POST") return route.fallback()
+      expect((await route.fetch()).status()).toBe(201)
+      await route.abort("connectionreset")
+      await page.unroute(`**/api/v1${path}`)
+    },
+  )
+}
+
+const count = async (api: Api, path: string) => (await api.ok<{ items: unknown[] }>(api.get(path))).items.length
+
+test("a listing whose answer was lost is not made twice, not even after a reload", async ({ page }) => {
+  const creator = await prepareCreator("lost")
+  await signIn(page, creator.person, "/cabinet/listings")
+  const dialog = page.getByRole("dialog")
+  await page.getByRole("button", { name: "Добавить позицию" }).click()
+  await dialog.getByLabel("Название").fill("Ваза с узором")
+  await dialog.getByLabel("Категория").selectOption({ index: 1 })
+  await dialog.getByLabel(/^Цена/).fill("1000")
+  await loseAnswer(page, "/me/listings")
+  await dialog.getByRole("button", { name: "Сохранить" }).click()
+  await expect(dialog.getByRole("alert")).toHaveText(NO_CONNECTION)
+  await expect(dialog.getByLabel("Название")).toHaveValue("Ваза с узором")
+
+  await page.reload()
+  await page.getByRole("button", { name: "Добавить позицию" }).click()
+  await expect(dialog.getByLabel("Название")).toHaveValue("Ваза с узором")
+  await dialog.getByRole("button", { name: "Сохранить" }).click()
+  await expect(dialog).toBeHidden()
+  // The one of the preparation and this one.
+  await expect(page.getByRole("main").getByText("Ваза с узором")).toHaveCount(1)
+  expect(await count(creator.api, "/me/listings")).toBe(2)
+
+  // The same words once more are a new listing: the first one has arrived.
+  await page.getByRole("button", { name: "Добавить позицию" }).click()
+  await dialog.getByLabel("Название").fill("Ваза с узором")
+  await dialog.getByLabel("Категория").selectOption({ index: 1 })
+  await dialog.getByLabel(/^Цена/).fill("1000")
+  await dialog.getByRole("button", { name: "Сохранить" }).click()
+  await expect(dialog).toBeHidden()
+  expect(await count(creator.api, "/me/listings")).toBe(3)
+})
+
+test("a work and a post whose answers were lost are not made twice", async ({ page }) => {
+  const creator = await prepareCreator("lost", { publish: true })
+  await signIn(page, creator.person, "/cabinet/portfolio")
+  const images = page.locator('input[type="file"]').first()
+  await expect(images).toBeEnabled()
+  await images.setInputFiles([solidPng("one", [20, 120, 60]), solidPng("two", [120, 20, 60])])
+  await loseAnswer(page, "/me/portfolio-items")
+  await page.getByRole("button", { name: "Добавить", exact: true }).click()
+  await expect(page.getByRole("main").getByRole("alert").first()).toContainText(NO_CONNECTION)
+  await page.getByRole("button", { name: "Добавить", exact: true }).click()
+  await expect(page.locator("main ul img")).toHaveCount(5)
+  expect(await count(creator.api, "/me/portfolio-items")).toBe(5)
+
+  await page.goto("/cabinet/posts")
+  await expect(images).toBeEnabled()
+  await images.setInputFiles(solidPng("post", [20, 60, 120]))
+  await page.getByRole("textbox").first().fill("Новая глазурь")
+  await loseAnswer(page, "/me/posts")
+  await page.getByRole("button", { name: "Опубликовать" }).click()
+  await expect(page.getByRole("main").getByRole("alert").first()).toHaveText(NO_CONNECTION)
+  await page.getByRole("button", { name: "Опубликовать" }).click()
+  await expect(page.getByRole("textbox").first()).toHaveValue("")
+  expect(await count(creator.api, "/me/posts")).toBe(1)
+})
+
+test("an order and a request whose answers were lost open when they are sent again", async ({ page }) => {
+  const creator = await prepareCreator("lost", { publish: true })
+  test.skip(!(await ordersAreOn()), "orders are off")
+  const buyer = newPerson("lostbuyer")
+  await registerConfirmed(buyer)
+  const { items } = await creator.api.ok<{ items: { id: string }[] }>(creator.api.get("/me/listings"))
+  await signIn(page, buyer, `/listings/${items[0]!.id}`)
+  await page.getByRole("button", { name: "Заказать" }).first().click()
+  const dialog = page.getByRole("dialog")
+  await dialog.getByLabel("Что нужно сделать").fill("Две кружки")
+  await loseAnswer(page, "/orders")
+  await dialog.getByRole("button", { name: "Отправить запрос" }).click()
+  await expect(dialog.getByRole("alert")).toHaveText(NO_CONNECTION)
+  await dialog.getByRole("button", { name: "Отправить запрос" }).click()
+  await expect(dialog.getByLabel("Что нужно сделать")).toBeHidden()
+
+  if (!(await boardIsOn())) return
+  await page.goto("/cabinet/tenders/new")
+  await page.getByLabel("Что вам нужно").fill("Чашка с лисой")
+  await page.getByLabel("Подробности").fill("На 300 мл")
+  await page.getByLabel("Категория").selectOption({ index: 1 })
+  await page.locator('input[type="file"]').first().setInputFiles(solidPng("fox", [200, 90, 40]))
+  await expect(page.getByRole("button", { name: "Убрать фото 1" })).toBeVisible()
+  await loseAnswer(page, "/tenders")
+  await page.getByRole("button", { name: "Разместить заявку" }).click()
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(NO_CONNECTION)
+  await page.getByRole("button", { name: "Разместить заявку" }).click()
+  await expect(page.getByRole("heading", { name: "Чашка с лисой" })).toBeVisible()
+  const api = await Api.login(buyer.email, buyer.password)
+  expect(await count(api, "/orders")).toBe(1)
+  await api.dispose()
+})
+
+test("a name, a text or an address without a space does not widen a page", async ({ page }) => {
+  const long = (length: number) => "Щ".repeat(length)
+  const creator = await prepareCreator("long")
+  const { api, creatorId } = creator
+  await api.ok(api.put("/me/name", { name: long(80) }))
+  const categories = await api.ok<{ items: { id: string }[] }>(api.get("/categories"))
+  const categoryId = categories.items[0]!.id
+  await api.ok(api.put("/me/creator-profile", { displayName: long(80), bio: `https://example.org/${long(300)}`, categoryId, tags: [long(30)], cityId: creator.cityId }))
+  const listing = await api.ok<{ id: string }>(
+    api.post("/me/listings", { type: "READY_PRODUCT", title: long(100), description: long(900), categoryId, priceFromMinor: 9_999_999_900, deliveryAvailable: true, inStock: true, attributes: { [long(30)]: long(90) } }),
+    201,
+  )
+  await api.ok(api.post("/me/creator-profile/submit"), 200)
+  const admin = await adminApi()
+  await admin.ok(admin.post(`/admin/creators/${creatorId}/content/approve`, await seenBy(admin, creator)), 204)
+  await admin.ok(admin.post(`/admin/creators/${creatorId}/approve`, await seenBy(admin, creator)), 200)
+  const buyer = newPerson("longbuyer")
+  await registerConfirmed(buyer)
+  const buyerApi = await Api.login(buyer.email, buyer.password)
+  await buyerApi.ok(buyerApi.put("/me/name", { name: long(80) }))
+  const paths = [`/creators/${creatorId}`, `/listings/${listing.id}`, `/listings?q=${encodeURIComponent(long(100))}`]
+  const own = ["/cabinet", "/cabinet/listings", "/cabinet/posts", "/cabinet/account"]
+  if (await ordersAreOn()) {
+    const order = await buyerApi.ok<{ id: string; conversationId: string }>(buyerApi.post("/orders", { creatorId, listingId: listing.id, text: long(900) }), 201)
+    own.push("/cabinet/orders", `/cabinet/orders/${order.id}`, `/cabinet/messages/${order.conversationId}`)
+  }
+  if (await boardIsOn()) {
+    const tender = await buyerApi.ok<{ id: string }>(buyerApi.post("/tenders", { title: long(100), text: long(900), categoryId }), 201)
+    own.push("/cabinet/tenders", `/cabinet/tenders/${tender.id}`)
+  }
+  await signIn(page, creator.person, "/cabinet/account")
+  for (const path of [...paths, ...own]) {
+    await page.goto(path)
+    // A conversation opens as a window over the page.
+    await expect(page.locator("main, [role=dialog]").getByText(/Щ{8}/).first()).toBeVisible()
+    for (const width of [320, 1280]) {
+      await page.setViewportSize({ width, height: 800 })
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), { message: `${path} at ${width}` }).toBeLessThanOrEqual(0)
+    }
+  }
+})
+
+test("a list that could not be read says why and is read again by its button", async ({ page }) => {
+  const buyer = newPerson("unread")
+  await registerConfirmed(buyer)
+  await signIn(page, buyer, "/cabinet/account")
+  for (const [link, path, there] of [
+    ["Подписки", "/me/subscriptions", /подпис/i],
+    ["Лента", "/feed", /./],
+  ] as const) {
+    const address = new RegExp(`/api/v1${path}`)
+    await page.route(address, (route) => route.abort("internetdisconnected"))
+    await page.getByRole("link", { name: link, exact: true }).first().click()
+    await expect(page.getByRole("main").getByRole("alert")).toHaveText(NO_CONNECTION)
+    await page.unroute(address)
+    await page.getByRole("main").getByRole("button", { name: "Повторить" }).click()
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0)
+    await expect(page.getByRole("main")).toContainText(there)
+  }
+})

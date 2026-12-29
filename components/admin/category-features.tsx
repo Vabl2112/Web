@@ -182,7 +182,7 @@ function FeatureCard({ feature, first, last }: { feature: AdminFeature; first: b
       <ul aria-label={`Варианты: ${feature.name}`} className="flex flex-col divide-y divide-border rounded-lg border border-border">
         {options.map((option, index) => (
           <li key={option.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
-            <span className={cn(option.archived && "text-muted-foreground line-through")}>{option.name}</span>
+            <span className={cn("break-words", option.archived && "text-muted-foreground line-through")}>{option.name}</span>
             {option.archived ? <Badge variant="outline">в архиве</Badge> : null}
             <div className="ml-auto flex items-center">
               <MoveButtons

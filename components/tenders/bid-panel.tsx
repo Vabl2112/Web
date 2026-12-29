@@ -109,7 +109,7 @@ export function BidPanel({ tender }: { tender: Tender }) {
       {mine && !(open && editing) ? (
         <>
           <p className="font-medium">{bidTermsOf(mine).join(", ")}</p>
-          <p className="text-sm break-words whitespace-pre-wrap">{mine.text}</p>
+          <p className="text-sm whitespace-pre-wrap">{mine.text}</p>
           {open ? (
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setEditing(true)}>

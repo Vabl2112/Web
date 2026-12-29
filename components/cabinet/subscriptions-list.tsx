@@ -1,10 +1,10 @@
 "use client"
 
-import { FormAlert } from "@/components/auth/form-alert"
 import { CityLink } from "@/components/city-link"
 import { CreatorCard } from "@/components/catalog/creator-card"
 import { MoreButton } from "@/components/catalog/more-button"
 import { SubscribeButton } from "@/components/catalog/subscribe-button"
+import { LoadFailure } from "@/components/load-failure"
 import { Button } from "@/components/ui/button"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
@@ -47,8 +47,8 @@ function SubscriptionPages({ initial }: { initial: Page<CreatorSummary> }) {
 
 /** "Подписки" of the cabinet, for a buyer and a master alike: the showcases the person follows (ADR 0025), the newest published first. */
 export function SubscriptionsList() {
-  const { data, error } = useKnown(MY_SUBSCRIPTIONS)
-  if (error) return <FormAlert message={errorTextOf(error)} />
+  const { data, error, mutate } = useKnown(MY_SUBSCRIPTIONS)
+  if (error) return <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} />
   if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   // A first page read anew (the person followed somebody elsewhere) starts the list again.
   return <SubscriptionPages key={data.items.map((creator) => creator.id).join(" ")} initial={data} />

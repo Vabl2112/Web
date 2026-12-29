@@ -55,7 +55,7 @@ function Setting({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           <span className="text-sm text-muted-foreground">{label}</span>
-          <div className="break-words">{value}</div>
+          <div>{value}</div>
         </div>
         {open ? null : (
           <Button ref={button} type="button" variant="outline" size="sm" aria-label={action} onClick={onOpen}>

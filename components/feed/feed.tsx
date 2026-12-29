@@ -7,10 +7,10 @@ import { CityLink } from "@/components/city-link"
 import { MoreButton } from "@/components/catalog/more-button"
 import { PostCard } from "@/components/catalog/post-card"
 import { SubscribeButton } from "@/components/catalog/subscribe-button"
-import { FormAlert } from "@/components/auth/form-alert"
 import { CaughtUp, CreatorsColumn, CreatorsRail, ListingsRail } from "@/components/feed/feed-rails"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
+import { LoadFailure } from "@/components/load-failure"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useCity } from "@/hooks/use-city"
@@ -159,23 +159,30 @@ function FeedBody() {
     return page && { key, page }
   })
   const known = first?.key === key && first.page !== undefined
+  const read = useCallback(
+    (isOpen: () => boolean) =>
+      unwrap(api.GET("/v1/feed", { params: { query: { cityId, limit: FEED_PAGE_SIZE } } })).then(
+        (page) => {
+          if (!isOpen()) return
+          keepFirstPage(key, page)
+          setFirst({ key, page })
+        },
+        (error: unknown) => {
+          if (isOpen()) setFirst({ key, failure: errorTextOf(error) })
+        },
+      ),
+    [cityId, key],
+  )
   useEffect(() => {
     if (known) return
     let open = true
-    unwrap(api.GET("/v1/feed", { params: { query: { cityId, limit: FEED_PAGE_SIZE } } })).then(
-      (page) => {
-        if (!open) return
-        keepFirstPage(key, page)
-        setFirst({ key, page })
-      },
-      (error: unknown) => open && setFirst({ key, failure: errorTextOf(error) }),
-    )
+    void read(() => open)
     return () => {
       open = false
     }
-  }, [cityId, key, known])
+  }, [known, read])
   const data = first?.key === key ? first.page : undefined
-  if (first?.key === key && first.failure) return <FormAlert message={first.failure} />
+  if (first?.key === key && first.failure) return <LoadFailure message={first.failure} onRetry={() => read(() => true)} />
   if (!data) return <FeedSkeleton />
   // A new city is a new feed: the stream starts again from its first page.
   return <FeedStream key={feedKey(cityId)} initial={data} cityId={cityId} />

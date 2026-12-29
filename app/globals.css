@@ -211,6 +211,13 @@ html {
   }
   body {
     @apply bg-background text-foreground;
+    /* A long address or a word without spaces breaks instead of widening the page: names and texts of people are everywhere (ADR 0076). */
+    overflow-wrap: anywhere;
+  }
+  /* Where words are ours or a column takes its width from them, a word is not cut for a few pixels; a wide table scrolls by itself. */
+  footer,
+  table {
+    overflow-wrap: break-word;
   }
 }
 

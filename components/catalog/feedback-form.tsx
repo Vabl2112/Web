@@ -84,7 +84,7 @@ export function FeedbackForm({ creatorId, title = "Оставить отзыв",
       <section className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
         <h3 className="font-semibold">Ваш отзыв</h3>
         <Stars value={mine.feedback.rating} />
-        {mine.feedback.text ? <p className="break-words whitespace-pre-line">{mine.feedback.text}</p> : null}
+        {mine.feedback.text ? <p className="whitespace-pre-line">{mine.feedback.text}</p> : null}
         {mine.feedback.reply ? <FeedbackReplyText reply={mine.feedback.reply} /> : null}
         <DeleteFeedbackButton
           id={mine.feedback.id}
