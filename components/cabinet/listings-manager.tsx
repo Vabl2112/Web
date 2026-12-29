@@ -25,7 +25,7 @@ import { useKeeping, useKeptDraft } from "@/hooks/use-draft"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf, fieldTextOf } from "@/lib/api/errors"
-import { MAX_LISTING_PHOTOS, type MyListing, listingPhotosText, withOwnCategory } from "@/lib/cabinet"
+import { MAX_LISTING_PHOTOS, type MyCreatorProfile, type MyListing, listingPhotosText, listingPlaceHint, withOwnCategory } from "@/lib/cabinet"
 import { EMPTY_LISTING, type ListingValues, listingRequest, listingSchema, listingValuesOf } from "@/lib/cabinet-schemas"
 import { refreshCabinet, useCategories, useMyListings } from "@/lib/cabinet-hooks"
 import { type City, LISTING_TYPES, LISTING_TYPE_LABELS } from "@/lib/catalog"
@@ -91,6 +91,8 @@ function PhotosField({ stored, picker, onRemove }: PhotosFieldProps) {
 }
 
 interface ListingFormProps {
+  /** The showcase: a listing without a city of its own is where the showcase is. */
+  showcase: MyCreatorProfile
   /** The listing as it is stored now; `null` for a new one. */
   listing: MyListing | null
   /** The new listing is there, but not everything of the form is stored yet: from now on the form changes this one. */
@@ -102,7 +104,7 @@ interface ListingFormProps {
  * The form of one listing with its photos, to create or to change. The type is chosen once: the API does not let it change afterwards. The
  * photos go after the text, one by one; what has gone leaves the form, so after a failure only the rest is sent again.
  */
-function ListingForm({ listing, onCreated, onSaved }: ListingFormProps) {
+function ListingForm({ showcase, listing, onCreated, onSaved }: ListingFormProps) {
   const categories = withOwnCategory(useCategories(), listing ?? undefined)
   const [failure, setFailure] = useState<string | null>(null)
   // The options of the features (ADR 0023) and the city live beside the form; only the options of the chosen category and type are sent.
@@ -239,7 +241,7 @@ function ListingForm({ listing, onCreated, onSaved }: ListingFormProps) {
       {type === "MADE_TO_ORDER" ? (
         <TextField label="Срок изготовления, дней" inputMode="numeric" error={errors.leadTimeDays?.message} {...register("leadTimeDays")} />
       ) : null}
-      <CityField value={city} onChange={setCity} />
+      <CityField value={city} onChange={setCity} hint={listingPlaceHint(showcase)} />
       <CheckboxField label="Возможна доставка" {...register("deliveryAvailable")} />
       <CheckboxField label="Скрыть из каталога" {...register("hidden")} />
       <Button type="submit" className="w-fit" disabled={isSubmitting || picker.busy}>
@@ -333,7 +335,7 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
   )
 }
 
-function ListingsBody() {
+function ListingsBody({ showcase }: { showcase: MyCreatorProfile }) {
   const { data, error, isLoading, mutate } = useMyListings()
   /** The id of the listing in the form, or "new"; the listing itself is taken from the list, as it is stored now. */
   const [editing, setEditing] = useState<string | null>(null)
@@ -361,7 +363,7 @@ function ListingsBody() {
             <DialogTitle>{edited === null ? "Новая позиция" : "Изменить позицию"}</DialogTitle>
             <DialogDescription>Услуга, готовый товар или работа на заказ.</DialogDescription>
           </DialogHeader>
-          {editing === "new" || edited ? <ListingForm listing={edited} onCreated={setEditing} onSaved={close} /> : null}
+          {editing === "new" || edited ? <ListingForm showcase={showcase} listing={edited} onCreated={setEditing} onSaved={close} /> : null}
         </DialogContent>
       </Dialog>
     </section>
@@ -369,5 +371,5 @@ function ListingsBody() {
 }
 
 export function ListingsManager() {
-  return <CreatorGate>{() => <ListingsBody />}</CreatorGate>
+  return <CreatorGate>{(profile) => <ListingsBody showcase={profile} />}</CreatorGate>
 }

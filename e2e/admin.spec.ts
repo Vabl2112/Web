@@ -20,6 +20,10 @@ test.describe("moderation", () => {
     await expect(page.getByRole("button", { name: "Одобрить витрину" })).toBeVisible()
     await expect(page.getByRole("button", { name: /Одобрить всё ожидающее/ })).toHaveCount(0)
     await expect(page.getByRole("button", { name: "Приостановить витрину…" })).toHaveCount(0)
+    // Nothing was decided about a new showcase, so there is no history of it (ADR 0077).
+    const earlier = page.getByRole("region", { name: "Что решали раньше" })
+    await page.waitForLoadState("networkidle")
+    await expect(earlier).toHaveCount(0)
     await page.getByRole("button", { name: "Отклонить…" }).click()
     const dialog = page.getByRole("dialog")
     await dialog.getByRole("button", { name: "Отклонить", exact: true }).click()
@@ -48,6 +52,7 @@ test.describe("moderation", () => {
     // After the fix the creator sends it again and the moderator approves it.
     await creator.api.ok(creator.api.post("/me/creator-profile/submit"), 200)
     await page.goto(`/admin/moderation/${creator.creatorId}`)
+    await expect(earlier).toContainText("Фото не ваши.")
     await page.getByRole("button", { name: "Одобрить витрину" }).click()
     await expect(page.getByText(`Витрина «${creator.displayName}» одобрена.`)).toBeVisible()
     await page.getByRole("link", { name: "Открыть её карточку" }).click()
@@ -302,7 +307,7 @@ test.describe("moderation", () => {
     await admin.dispose()
     const published = showcases.byStatus.find((entry) => entry.status === "PUBLISHED")?.count ?? 0
     expect(published).toBeGreaterThan(0)
-    await expect(page.getByRole("row", { name: new RegExp(`Опубликована\\s+${published}`) })).toBeVisible()
+    await expect(page.getByRole("row", { name: new RegExp(`Опубликована\\s+${published.toLocaleString("ru-RU").replace(/\s/g, "\\s")}`) })).toBeVisible()
   })
 })
 

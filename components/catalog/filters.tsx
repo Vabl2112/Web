@@ -2,7 +2,7 @@ import type { ReactNode, Ref } from "react"
 import Link from "@/components/link"
 import { Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import { type CatalogQuery, type Category, LISTING_TYPES, LISTING_TYPE_LABELS, catalogHref, catalogPath, catalogSearch, withLinkedCategory } from "@/lib/catalog"
+import { type CatalogQuery, type Category, catalogHref, catalogPath, catalogSearch, withLinkedCategory } from "@/lib/catalog"
 import { cn } from "@/lib/utils"
 
 interface ChipProps {
@@ -78,22 +78,6 @@ export function CategoryChips({ categories: offered, basePath, query, withSubcat
         </nav>
       ) : null}
     </div>
-  )
-}
-
-/** The types of a listing as links, "All" first. */
-export function TypeTabs({ basePath, query }: { basePath: string; query: CatalogQuery }) {
-  return (
-    <nav aria-label="Тип позиции" className="flex flex-wrap gap-2">
-      <Chip href={catalogHref(basePath, { ...query, type: undefined })} active={query.type === undefined}>
-        Все
-      </Chip>
-      {LISTING_TYPES.map((type) => (
-        <Chip key={type} href={catalogHref(basePath, { ...query, type })} active={query.type === type}>
-          {LISTING_TYPE_LABELS[type]}
-        </Chip>
-      ))}
-    </nav>
   )
 }
 

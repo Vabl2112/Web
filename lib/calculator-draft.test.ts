@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Calculator } from "@/lib/calculator"
-import { emptyNumbers, formulaProblem, freeId, newChoice, newRate, newSlider, outlineOf, unusedNames, withKind } from "@/lib/calculator-draft"
+import { emptyNumbers, formulaProblem, freeId, inRubles, newChoice, newRate, newSlider, outlineOf, unusedNames, withKind } from "@/lib/calculator-draft"
 
 const draft: Calculator = {
   title: "Цена",
@@ -14,6 +14,11 @@ describe("the draft of a calculator", () => {
   it("has no problem when the formula names the questions and the prices of the creator (AC-75)", () => {
     expect(formulaProblem(draft)).toBeNull()
     expect(formulaProblem({ ...draft, rates: undefined })).toMatch(/least/)
+  })
+
+  it("counts in rubles, whatever it was made in, and changes nothing else (ADR 0077)", () => {
+    expect(inRubles(draft)).toEqual(draft)
+    expect(inRubles({ ...draft, currency: "KZT" })).toEqual(draft)
   })
 
   it("gives a new question and a new price a name that neither a question nor a price has", () => {

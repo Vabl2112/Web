@@ -7,7 +7,7 @@ import { CreatorGate } from "@/components/cabinet/creator-gate"
 import { LoadFailure } from "@/components/load-failure"
 import { Table, Tile } from "@/components/number-blocks"
 import { errorTextOf } from "@/lib/api/errors"
-import { pluralRu } from "@/lib/format"
+import { formatCount, pluralRu } from "@/lib/format"
 import { useMyStatistics } from "@/lib/cabinet-hooks"
 import {
   DEFAULT_WEEKS,
@@ -46,21 +46,21 @@ function Numbers({ weeks }: { weeks: number }) {
   return (
     <div className="flex flex-col gap-8">
       <section aria-label="Итого за период" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Tile title="Просмотры" value={String(totals.views)} note={comparisonOf(totals.views, before.views)} />
+        <Tile title="Просмотры" value={formatCount(totals.views)} note={comparisonOf(totals.views, before.views)} />
         <Tile
           title="Нажали «Написать»"
-          value={String(totals.writes)}
+          value={formatCount(totals.writes)}
           note={notes(writeShare && `${writeShare} от просмотров`, comparisonOf(totals.writes, before.writes))}
         />
-        <Tile title="Новые диалоги" value={String(totals.conversations)} note={comparisonOf(totals.conversations, before.conversations)} />
+        <Tile title="Новые диалоги" value={formatCount(totals.conversations)} note={comparisonOf(totals.conversations, before.conversations)} />
         <Tile
           title="Заказы"
-          value={String(totals.orders)}
+          value={formatCount(totals.orders)}
           note={notes(orderShare && `${orderShare} от диалогов`, comparisonOf(totals.orders, before.orders))}
         />
         <Tile
           title="Новые подписчики"
-          value={String(totals.subscribers)}
+          value={formatCount(totals.subscribers)}
           note={notes(`всего ${data.subscribers}`, comparisonOf(totals.subscribers, before.subscribers))}
         />
         <Tile
@@ -81,11 +81,11 @@ function Numbers({ weeks }: { weeks: number }) {
           head={["Неделя", "Просмотры", "«Написать»", "Новые диалоги", "Заказы", "Подписчики"]}
           rows={rows.map((week) => [
             week.week,
-            String(week.views),
-            String(week.writes),
-            String(week.conversations),
-            String(week.orders),
-            String(week.subscribers),
+            formatCount(week.views),
+            formatCount(week.writes),
+            formatCount(week.conversations),
+            formatCount(week.orders),
+            formatCount(week.subscribers),
           ])}
         />
       </section>
@@ -93,9 +93,10 @@ function Numbers({ weeks }: { weeks: number }) {
         <h2 className="text-xl font-semibold">Позиции и посты</h2>
         {data.objects.length > 0 ? (
           <Table
+            words
             name="Позиции и посты, таблица"
             head={["Что", "Просмотры", "«Написать»"]}
-            rows={data.objects.map((part) => [objectNameOf(part), String(part.views), String(part.writes)])}
+            rows={data.objects.map((part) => [objectNameOf(part), formatCount(part.views), formatCount(part.writes)])}
             keys={data.objects.map((part) => part.id)}
           />
         ) : (
@@ -105,7 +106,7 @@ function Numbers({ weeks }: { weeks: number }) {
       <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold">Откуда приходят</h2>
         {data.sources.length > 0 ? (
-          <Table name="Источники просмотров, таблица" head={["Источник", "Просмотры"]} rows={data.sources.map((entry) => [SOURCE_LABELS[entry.source], String(entry.views)])} />
+          <Table name="Источники просмотров, таблица" head={["Источник", "Просмотры"]} rows={data.sources.map((entry) => [SOURCE_LABELS[entry.source], formatCount(entry.views)])} />
         ) : (
           <p className="text-sm text-muted-foreground">За этот период витрину ещё не смотрели.</p>
         )}

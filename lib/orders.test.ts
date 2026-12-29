@@ -22,6 +22,7 @@ import {
   stepFormOf,
   waitingOrdersOf,
   waitingText,
+  hasStarted,
   waitsForOther,
 } from "@/lib/orders"
 
@@ -184,6 +185,14 @@ describe("orders", () => {
     expect(waitsForOther({ ...order, state: "READY", myRole: "BUYER", actions: ["COMPLETE", "CANCEL"] })).toBe(false)
     expect(waitsForOther({ ...order, state: "READY", myRole: "CREATOR", actions: ["CANCEL"] })).toBe(true)
     expect(waitsForOther({ ...order, state: "COMPLETED", actions: [] })).toBe(false)
+  })
+
+  it("lets a side start one order at a time, whatever the other side has started (ADR 0077)", () => {
+    const mine = { state: "REQUESTED", initiator: "BUYER" } as const
+    expect(hasStarted([], "BUYER")).toBe(false)
+    expect(hasStarted([{ ...mine, state: "ACCEPTED" }, mine], "BUYER")).toBe(true)
+    expect(hasStarted([mine], "CREATOR")).toBe(false)
+    expect(hasStarted([{ ...mine, state: "DECLINED" }, { ...mine, state: "READY" }], "BUYER")).toBe(false)
   })
 
   it("leads a master who also buys to the list of each side, and names only the side that has something (ADR 0068)", () => {

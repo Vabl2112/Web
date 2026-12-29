@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { type Calculator, type CalculatorParameter, initialAnswers, priceOf } from "@/lib/calculator"
-import { CURRENCIES, MAX_OPTIONS, MAX_PARAMETERS, MAX_RATES, formulaProblem, unusedNames } from "@/lib/calculator-draft"
+import { MAX_OPTIONS, MAX_PARAMETERS, MAX_RATES, formulaProblem, unusedNames } from "@/lib/calculator-draft"
 import { GENERAL, TEMPLATES, offeredTemplates } from "@/lib/calculator-templates"
 
 /** Every answer of a choice, and the ends of a slider. */
@@ -16,7 +16,7 @@ describe("the templates of the calculator (AC-75)", () => {
   it.each([GENERAL, ...TEMPLATES].map((template) => [template.slug ?? "any", template.calculator] as const))("%s is a sound calculator that uses all it has", (_, calculator) => {
     expect(formulaProblem(calculator)).toBeNull()
     expect([...unusedNames(calculator)]).toEqual([])
-    expect(CURRENCIES).toContain(calculator.currency)
+    expect(calculator.currency).toBe("RUB")
     expect(calculator.formula.length).toBeLessThanOrEqual(300)
     expect(calculator.parameters.length).toBeLessThanOrEqual(MAX_PARAMETERS)
     expect(calculator.rates!.length).toBeGreaterThan(0)

@@ -1274,6 +1274,7 @@ paths:
       summary: List listings of all three types
       description: |
         Services, ready products and made-to-order items in one list, newest first by default. Only approved `ACTIVE` listings of published showcases.
+        A listing is in the city it names, or, when it names none, in the city of its showcase (ADR 0077); this is the city every public answer shows.
         With `cityId` and `includeDelivery=true` (the default) listings with delivery are added to the listings of that city, and so are listings without a city of a showcase that works in the whole country (ADR 0065).
         The filters of the page of services and goods (ADR 0022): the subcategory, the price, the stock, the verified mark of the maker and the order.
         The page also says how many listings match the filters (`total`).

@@ -66,6 +66,12 @@ export function showcasePlaceOf(profile: Pick<MyCreatorProfile, "city" | "nation
   return { where: profile.nationwide ? "NATIONWIDE" : profile.city ? "CITY" : "", city: profile.city ?? null }
 }
 
+/** Where buyers find a listing that names no city: where its showcase is (ADR 0077). */
+export function listingPlaceHint({ city, nationwide }: Pick<MyCreatorProfile, "city" | "nationwide">): string {
+  if (city) return `Пусто — как у витрины: ${city.name}.`
+  return nationwide ? "Пусто — по всей стране, как у витрины." : "Пусто — позицию не найдут по городу: у витрины он тоже не указан."
+}
+
 /** «В своём городе» without a city says nothing to a buyer. A form where nothing is chosen may be saved: the checklist asks for it. */
 export function placeProblem({ where, city }: ShowcasePlace): string | null {
   return where === "CITY" && city === null ? "Найдите свой город и выберите его из списка." : null

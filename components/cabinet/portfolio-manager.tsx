@@ -16,7 +16,7 @@ import { LoadFailure } from "@/components/load-failure"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
-import type { MyPortfolioItem } from "@/lib/cabinet"
+import { type MyPortfolioItem, wasPublished } from "@/lib/cabinet"
 import { type PortfolioValues, portfolioFields, portfolioSchema } from "@/lib/cabinet-schemas"
 import { refreshCabinet, useCategories, useMyPortfolio } from "@/lib/cabinet-hooks"
 import { withKey } from "@/lib/creation-key"
@@ -166,7 +166,7 @@ function WorkTile({ item, index, count, busy, onMove, onRemove }: WorkTileProps)
   )
 }
 
-function PortfolioBody({ categoryId }: { categoryId?: string }) {
+function PortfolioBody({ categoryId, published }: { categoryId?: string; published: boolean }) {
   const { data, error, isLoading, mutate } = useMyPortfolio()
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -199,7 +199,9 @@ function PortfolioBody({ categoryId }: { categoryId?: string }) {
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-2xl font-semibold">Портфолио</h2>
-      <p className="text-sm text-muted-foreground">Для отправки витрины на проверку нужно не менее трёх работ. Новые работы видны посетителям после проверки.</p>
+      <p className="text-sm text-muted-foreground">
+        {published ? "" : "Для отправки витрины на проверку нужно не менее трёх работ. "}Новые работы видны посетителям после проверки.
+      </p>
       {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
       {failure ? <FormAlert message={failure} /> : null}
       {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
@@ -217,5 +219,5 @@ function PortfolioBody({ categoryId }: { categoryId?: string }) {
 }
 
 export function PortfolioManager() {
-  return <CreatorGate>{(profile) => <PortfolioBody categoryId={profile.category?.id} />}</CreatorGate>
+  return <CreatorGate>{(profile) => <PortfolioBody categoryId={profile.category?.id} published={wasPublished(profile)} />}</CreatorGate>
 }

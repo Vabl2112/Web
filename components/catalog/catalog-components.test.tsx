@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import type { Category, CreatorProfile, CreatorSummary, ListingSummary } from "@/lib/catalog"
 import { CreatorCard } from "./creator-card"
 import { CreatorProfileHeader } from "./creator-profile-header"
-import { CategoryChips, SearchForm, TypeTabs } from "./filters"
+import { CategoryChips, SearchForm } from "./filters"
 import { ListingCard } from "./listing-card"
 import { MasonryGrid } from "./masonry-grid"
 
@@ -145,7 +145,12 @@ describe("ListingCard", () => {
     expect(html).toContain("2 500 ₽")
     expect(html).not.toContain("от 2 500 ₽")
     expect(html).toContain("Казань · доставка")
+    expect(html).toContain("lucide-map-pin")
     expect(service).toContain("от 2 500 ₽")
+    // The delivery alone is no place on a map (ADR 0077).
+    const delivered = renderToStaticMarkup(<ListingCard listing={{ ...listing, deliveryAvailable: true }} />)
+    expect(delivered).toContain("lucide-truck")
+    expect(delivered).not.toContain("lucide-map-pin")
   })
 
   it("is the product card of the first web for every type: the square photo with the type on it, the category, the maker", () => {
@@ -324,18 +329,6 @@ describe("a category of the address that is not offered any more", () => {
     expect(renderToStaticMarkup(<CategoryChips categories={categories} basePath="/gallery" query={{ category: CERAMICS }} />)).not.toContain(
       "Категория из ссылки",
     )
-  })
-})
-
-describe("TypeTabs", () => {
-  it("has a tab for every type of listing and keeps the other filters in the links", () => {
-    const html = renderToStaticMarkup(<TypeTabs basePath="/listings" query={{ q: "чашка", type: "SERVICE" }} />)
-
-    expect(html).toContain("Услуга")
-    expect(html).toContain("Готовый товар")
-    expect(html).toContain("На заказ")
-    expect(html).toContain("type=READY_PRODUCT")
-    expect(html).toContain("q=")
   })
 })
 

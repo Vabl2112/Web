@@ -7,7 +7,7 @@ import { useChat } from "@/components/messaging/chat-provider"
 import { AfterOrder } from "@/components/orders/after-order"
 import { BuyerRating } from "@/components/orders/buyer-rating"
 import { OrderHints } from "@/components/orders/order-hints"
-import { OrderStateBadge, OverdueBadge, orderTermsOf } from "@/components/orders/order-summary"
+import { OrderBadge, OverdueBadge, orderTermsOf } from "@/components/orders/order-summary"
 import { OrderSteps } from "@/components/orders/order-steps"
 import { PushOffer } from "@/components/push-offer"
 import { Button } from "@/components/ui/button"
@@ -43,7 +43,7 @@ export function OrderCard({ id }: { id: string }) {
       </Link>
       <div className="flex flex-wrap items-center gap-3">
         <h2 className="text-2xl font-semibold">{orderTitleOf(order)}</h2>
-        <OrderStateBadge state={order.state} />
+        <OrderBadge order={order} />
         <OverdueBadge order={order} />
       </div>
       <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[auto_1fr]">

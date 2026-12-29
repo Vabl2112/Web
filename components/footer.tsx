@@ -30,7 +30,7 @@ const COLUMNS = [
 /**
  * The footer of the first front page: the brand with a line about EGG and the columns of links. The first one also had an address, a
  * phone, social links and a subscription form that were only drawn; only the pages that exist are here. On a phone the columns stand two
- * in a row and nothing is said twice: it used to be almost as high as the screen (ADR 0061).
+ * in a row: it used to be almost as high as the screen (ADR 0061). Nothing is said twice (ADR 0077).
  */
 export function Footer({ signedIn = false }: { signedIn?: boolean }) {
   const columns = signedIn ? COLUMNS.filter((column) => column.title !== "Аккаунт") : COLUMNS
@@ -63,15 +63,7 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
         </div>
         <div className="mt-5 flex items-center justify-between gap-4 border-t border-border pt-4 sm:mt-12 sm:pt-8">
           <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} EGG</p>
-          <div className="flex flex-wrap justify-center gap-x-6 gap-y-3">
-            <BetaFeedbackLine className="touch-area cursor-pointer text-sm text-muted-foreground hover:text-foreground min-[1600px]:hidden" />
-            <Link href="/terms" className="text-sm text-muted-foreground hover:text-foreground max-sm:hidden">
-              Условия использования
-            </Link>
-            <Link href="/privacy" className="text-sm text-muted-foreground hover:text-foreground max-sm:hidden">
-              Конфиденциальность
-            </Link>
-          </div>
+          <BetaFeedbackLine className="touch-area cursor-pointer text-sm text-muted-foreground hover:text-foreground min-[1600px]:hidden" />
         </div>
       </div>
     </footer>

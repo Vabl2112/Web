@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canSubmit, countedForMinimum, listingPhotosText, minorOfRubles, placeProblem, rublesOfMinor, showcasePlaceOf, showcaseStepsOf, tagsOfText, textOfTags, wasPublished, withOwnCategory } from "./cabinet"
+import { canSubmit, countedForMinimum, listingPhotosText, listingPlaceHint, minorOfRubles, placeProblem, rublesOfMinor, showcasePlaceOf, showcaseStepsOf, tagsOfText, textOfTags, wasPublished, withOwnCategory } from "./cabinet"
 
 describe("minorOfRubles", () => {
   it("turns rubles into kopecks", () => {
@@ -163,5 +163,13 @@ describe("withOwnCategory", () => {
   it("puts a hidden subcategory back into an offered category", () => {
     const result = withOwnCategory(offered, { category: ref("a"), subcategory: ref("c2") })
     expect(result[0]?.children.map((entry) => entry.id)).toEqual(["c1", "c2"])
+  })
+})
+
+describe("listingPlaceHint", () => {
+  it("says where a listing without a city is found: where its showcase is (ADR 0077)", () => {
+    expect(listingPlaceHint({ city: { id: "0192f1c6-2222-7000-8000-000000000002", name: "Казань" }, nationwide: false })).toBe("Пусто — как у витрины: Казань.")
+    expect(listingPlaceHint({ nationwide: true })).toBe("Пусто — по всей стране, как у витрины.")
+    expect(listingPlaceHint({ nationwide: false })).toContain("не найдут по городу")
   })
 })

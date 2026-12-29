@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { expect, test } from "./support/test"
 import { solidPng } from "./support/image"
 import { Api, newPerson, ordersAreOn, prepareCreator, publishCreator, registerConfirmed, signIn } from "./support/world"
@@ -122,6 +123,51 @@ test("«Получил» in the list opens the order; an order of a removed list
   const form = page.getByRole("dialog", { name: "Заказать у мастера" })
   await form.getByRole("button", { name: "Отправить запрос" }).click()
   await expect(page.getByRole("dialog", { name: "Сообщения" }).getByRole("region", { name: "Заказы" })).toContainText("Ждёт ответа другой стороны")
+  await buyerApi.dispose()
+})
+
+// The API takes one waiting order of a side at a time, so the chat does not offer to write the second one (ADR 0077).
+test("a request that waits hides the button of the next one, and says «Ждёт вас» to the master everywhere (ADR 0077)", async ({ browser }) => {
+  test.skip(!(await ordersAreOn()), "orders are off in this backend")
+  const creator = await prepareCreator("single", { publish: true })
+  const buyer = newPerson("single-buyer")
+  await registerConfirmed(buyer)
+  const buyerApi = await Api.login(buyer.email, buyer.password)
+  const { id: conversationId } = await buyerApi.ok<{ id: string }>(
+    buyerApi.post("/conversations", { creatorId: creator.creatorId, text: "Добрый день!", clientMessageId: randomUUID() }),
+  )
+
+  const page = await (await browser.newContext()).newPage()
+  await signIn(page, buyer, `/cabinet/messages/${conversationId}`)
+  const orders = page.getByRole("dialog", { name: "Сообщения" }).getByRole("region", { name: "Заказы" })
+  const start = orders.getByRole("button", { name: "Оформить заказ" })
+  await start.click()
+  const form = page.getByRole("dialog", { name: "Оформить заказ" })
+  await form.getByLabel("Что нужно сделать").fill("Чайник.")
+  await form.getByRole("button", { name: "Отправить запрос" }).click()
+  await expect(form).toBeHidden()
+  await expect(orders).toContainText("Ждёт ответа")
+  await expect(start).toHaveCount(0)
+  // The button is gone, so the focus goes to the orders and not to the top of the page.
+  await expect(orders).toBeFocused()
+
+  const master = await (await browser.newContext()).newPage()
+  await signIn(master, creator.person, "/cabinet/orders")
+  const row = master.getByRole("article").filter({ hasText: buyer.name })
+  await expect(row.getByText("Ждёт вас", { exact: true })).toBeVisible()
+  await row.getByRole("link").first().click()
+  await expect(master.getByRole("heading", { name: "Запрос заказа" })).toBeVisible()
+  await expect(master.getByText("Ждёт вас", { exact: true })).toBeVisible()
+  await master.goto(`/cabinet/messages/${conversationId}`)
+  const theirs = master.getByRole("dialog", { name: "Сообщения" }).getByRole("region", { name: "Заказы" })
+  await expect(theirs.getByText("Ждёт вас", { exact: true })).toBeVisible()
+  // The request of the buyer does not stop the master from offering something else.
+  await expect(theirs.getByRole("button", { name: "Предложить заказ" })).toBeVisible()
+
+  const { items } = await creator.api.ok<{ items: { id: string }[] }>(creator.api.get(`/orders?conversationId=${conversationId}`))
+  await creator.api.ok(creator.api.post(`/orders/${items[0]!.id}/decline`, {}), 200)
+  await page.goto(`/cabinet/messages/${conversationId}`)
+  await expect(start).toBeVisible()
   await buyerApi.dispose()
 })
 

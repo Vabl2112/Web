@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { formatCount, isModest, statItemsOf } from "./stats"
+import { formatCount, listingCountText } from "./format"
+import { isModest, statItemsOf } from "./stats"
 
 describe("statItemsOf", () => {
   it("writes the four numbers of the first front page from the real ones", () => {
@@ -29,5 +30,6 @@ describe("isModest", () => {
 describe("formatCount", () => {
   it("groups the thousands with a plain space", () => {
     expect([5, 1000, 25000, 1234567].map(formatCount)).toEqual(["5", "1 000", "25 000", "1 234 567"])
+    expect(listingCountText(10387)).toBe("10 387 позиций")
   })
 })

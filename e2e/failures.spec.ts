@@ -153,6 +153,21 @@ test("a name, a text or an address without a space does not widen a page", async
   }
 })
 
+test("a long word in the report of the search leaves the numbers on the screen (ADR 0077)", async ({ page }) => {
+  const query = "щ".repeat(100)
+  await page.route("**/api/v1/admin/search-report?**", (route) => route.fulfill({ json: { items: [{ query, area: "LISTINGS", searches: 12345, empty: 12345 }] } }))
+  await signIn(page, ADMIN, "/admin/search")
+  const table = page.getByRole("region", { name: "Запросы за месяц, таблица" })
+  await expect(table.getByRole("cell", { name: query })).toBeVisible()
+  await expect(table.getByRole("cell", { name: "12 345" })).toHaveCount(2)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  expect(await table.evaluate((box) => box.scrollWidth - box.clientWidth), "the table is not wider than its box").toBeLessThanOrEqual(0)
+  // On a phone the table moves in its own box, and the words keep a width that can be read.
+  await page.setViewportSize({ width: 360, height: 800 })
+  expect((await table.getByRole("cell", { name: query }).boundingBox())!.width).toBeGreaterThanOrEqual(140)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+})
+
 test("a list that could not be read says why and is read again by its button", async ({ page, browser }) => {
   const buyer = newPerson("unread")
   await registerConfirmed(buyer)
@@ -180,7 +195,8 @@ test("a list that could not be read says why and is read again by its button", a
     await expect(chat.getByRole("alert")).toHaveCount(0)
   }
   const admin = await (await browser.newContext({ locale: "ru-RU" })).newPage()
-  await signIn(admin, ADMIN, "/admin")
+  // Not "/admin", which goes on to the first tab by itself: Firefox breaks off the next `goto` then.
+  await signIn(admin, ADMIN, "/admin/metrics")
   await admin.route(/\/api\/v1\/admin\/moderation\/queue/, (route) => route.abort("internetdisconnected"))
   await admin.goto("/admin/moderation")
   await expect(admin.getByRole("main").getByRole("alert")).toHaveText(NO_CONNECTION)

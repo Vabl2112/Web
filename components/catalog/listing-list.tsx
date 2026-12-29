@@ -62,6 +62,8 @@ export function ListingList({
                     )
                   }
                   icon={<MessageSquare aria-hidden className="size-4" />}
+                  // The page of the listing has the black button; two dozen of them would outshout the works (ADR 0077).
+                  variant="outline"
                 />
               }
             />
