@@ -49,6 +49,9 @@ copy (`contract/SHA256SUMS`). `lib/api/schema.d.ts` is generated from the copy a
 - A person with a keyboard or a screen reader gets the same as others (ADR 0074 of `egg-backend`; `e2e/a11y.spec.ts` checks it): a wrong field has
   `aria-invalid` and names its message in `aria-describedby`, the name of a button holds the text on it, a window and a wide table have a name, a ring
   of the focus is seen at 3:1, and a bar at the bottom of the window carries `data-bottom-bar`.
+- A failure is part of the page (ADR 0076 of `egg-backend`; `e2e/failures.spec.ts` checks it): a form that makes something sends the key of
+  `useCreationKey`, so a second press after a lost answer makes nothing twice; what could not be read shows `LoadFailure` with its button, and a
+  failed second reading leaves the page as it was. Long words are broken by the body, so `break-words` is not written at each text.
 - No `.only` in tests (Vitest runs with `allowOnly: false`), no committed `eslint-disable` without a reason after `--`.
 - TypeScript stays on 6.0: `typescript-eslint` takes versions below 6.1 only, and `openapi-typescript` 7 crashes on TypeScript 7. Move to 7 when both
   support it.
