@@ -186,7 +186,7 @@ export function FeedScreen() {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <main {...CONTENT_TARGET} className="flex flex-1 scroll-mt-16 flex-col gap-6 px-4 py-6 outline-none sm:py-8">
+      <main {...CONTENT_TARGET} className="flex flex-1 flex-col gap-6 px-4 py-6 outline-none sm:py-8">
         <h1 className="sr-only">Лента</h1>
         <Suspense fallback={<FeedSkeleton />}>
           <FeedBody />

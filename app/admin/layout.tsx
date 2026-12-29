@@ -13,7 +13,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main {...CONTENT_TARGET} className="mx-auto flex max-w-5xl scroll-mt-16 flex-col gap-6 px-4 py-8 outline-none">
+      <main {...CONTENT_TARGET} className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8 outline-none">
         <AdminNav />
         <SessionGate>
           <DecisionNotices>{children}</DecisionNotices>

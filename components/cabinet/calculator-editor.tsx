@@ -145,7 +145,7 @@ function DraftForm({ initial, published, exampleSums, focusFirst, onChange, onSa
       <form ref={form} noValidate className="flex flex-col gap-8" onSubmit={submit}>
         <section aria-labelledby="calculator-prices" className="flex flex-col gap-4">
           <div>
-            <h3 id="calculator-prices" ref={prices} tabIndex={-1} className="scroll-mt-24 text-lg font-semibold outline-none">
+            <h3 id="calculator-prices" ref={prices} tabIndex={-1} className="scroll-mt-6 text-lg font-semibold outline-none">
               Ваши цены
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">Из них складывается стоимость. Посетители видят только итог.</p>

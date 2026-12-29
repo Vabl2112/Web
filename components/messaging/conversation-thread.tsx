@@ -167,13 +167,13 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
           </Button>
         ) : null}
         {conversation ? (
-          <h2 className="min-w-0 truncate text-lg font-semibold">
+          <h2 className="min-w-0 text-lg font-semibold">
             {conversation.counterpart.creatorId ? (
-              <Link href={`/creators/${conversation.counterpart.creatorId}`} onClick={onNavigate} className="underline-offset-4 hover:underline">
+              <Link href={`/creators/${conversation.counterpart.creatorId}`} onClick={onNavigate} className="block truncate underline-offset-4 hover:underline">
                 {counterpartName(conversation.counterpart)}
               </Link>
             ) : (
-              counterpartName(conversation.counterpart)
+              <span className="block truncate">{counterpartName(conversation.counterpart)}</span>
             )}
           </h2>
         ) : null}

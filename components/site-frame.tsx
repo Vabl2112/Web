@@ -20,7 +20,7 @@ export function SiteFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <Header />
-      <div {...CONTENT_TARGET} className="flex-1 scroll-mt-16 outline-none">
+      <div {...CONTENT_TARGET} className="flex-1 outline-none">
         {children}
       </div>
       <SiteFooter />

@@ -22,9 +22,11 @@ function ReasonForm({ confirmLabel, onConfirm, onClose }: Pick<ReasonDialogProps
   const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const [wrong, setWrong] = useState(false)
 
   const confirm = async () => {
     const problem = reasonProblem(reason)
+    setWrong(problem !== null)
     if (problem) return setFailure(problem)
     setBusy(true)
     setFailure(null)
@@ -39,25 +41,37 @@ function ReasonForm({ confirmLabel, onConfirm, onClose }: Pick<ReasonDialogProps
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      {failure ? <FormAlert message={failure} /> : null}
+    <form
+      noValidate
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault()
+        void confirm()
+      }}
+    >
+      {failure ? <FormAlert id="reason-failure" message={failure} /> : null}
       <LimitedTextarea
         value={reason}
         rows={4}
         limit={MAX_REASON_LENGTH}
         placeholder="Причина"
         aria-label="Причина"
-        onChange={(event) => setReason(event.target.value)}
+        aria-invalid={wrong || undefined}
+        aria-describedby={wrong ? "reason-failure" : undefined}
+        onChange={(event) => {
+          setReason(event.target.value)
+          setWrong(false)
+        }}
       />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onClose}>
           Отмена
         </Button>
-        <Button type="button" variant="destructive" disabled={busy} onClick={() => void confirm()}>
+        <Button type="submit" variant="destructive" disabled={busy}>
           {busy ? "Сохраняем…" : confirmLabel}
         </Button>
       </div>
-    </div>
+    </form>
   )
 }
 

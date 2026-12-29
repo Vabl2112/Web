@@ -32,13 +32,13 @@ function CheckField({ checked, onChange, error, children }: CheckFieldProps) {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex items-start gap-3">
-        <Checkbox id={id} checked={checked} onCheckedChange={(value) => onChange(value === true)} aria-invalid={error ? true : undefined} />
+        <Checkbox id={id} checked={checked} onCheckedChange={(value) => onChange(value === true)} aria-invalid={error ? true : undefined} aria-describedby={error ? `${id}-error` : undefined} />
         <Label htmlFor={id} className="block text-sm leading-snug font-normal">
           {children}
         </Label>
       </div>
       {error ? (
-        <p role="alert" className="text-sm text-destructive">
+        <p id={`${id}-error`} role="alert" className="text-sm text-destructive">
           {error}
         </p>
       ) : null}
@@ -167,7 +167,7 @@ export function RegisterForm({ returnTo }: { returnTo: string }) {
             onClick={() => setShowPassword((shown) => !shown)}
             aria-label={showPassword ? "Скрыть символы" : "Показать символы"}
             aria-pressed={showPassword}
-            className="touch-area pointer-coarse:min-w-8 flex justify-center text-muted-foreground transition-colors hover:text-foreground"
+            className="touch-area pointer-coarse:min-w-8 flex size-6 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
           >
             {showPassword ? <EyeOff aria-hidden className="size-5" /> : <Eye aria-hidden className="size-5" />}
           </button>

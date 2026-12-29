@@ -141,11 +141,13 @@ export function Header() {
               {/* Not modal: a window that opens from an item of a modal menu would leave the page unclickable after it closes. */}
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="hidden items-center gap-2 px-2 sm:flex" aria-label="Меню аккаунта">
-                    <Avatar className="size-9">
+                  <Button variant="ghost" className="hidden items-center gap-2 px-2 sm:flex">
+                    {/* Its name is «Меню аккаунта, Имя» at every width: the name is said even where there is no room to show it. */}
+                    <span className="sr-only">Меню аккаунта, </span>
+                    <Avatar aria-hidden className="size-9">
                       <AvatarFallback>{initialsOf(account.name)}</AvatarFallback>
                     </Avatar>
-                    <span className="hidden max-w-32 truncate text-sm font-medium lg:inline-block">{account.name}</span>
+                    <span className="max-w-32 truncate text-sm font-medium max-lg:sr-only">{account.name}</span>
                     <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
                   </Button>
                 </DropdownMenuTrigger>

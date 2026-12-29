@@ -67,7 +67,7 @@ export function NotificationsBell() {
           {notices.length > 0 ? <span aria-hidden className="absolute top-2 right-2 size-2 pointer-coarse:top-3 pointer-coarse:right-3 rounded-full bg-destructive" /> : null}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 p-2">
+      <PopoverContent align="end" aria-label="Уведомления" className="w-80 p-2">
         <p className="px-3 py-2 text-sm font-semibold">Уведомления</p>
         {notices.length === 0 ? <p className="px-3 pb-3 text-sm text-muted-foreground">Пока ничего нового.</p> : null}
         <ul className="flex flex-col">

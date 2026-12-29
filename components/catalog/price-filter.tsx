@@ -101,7 +101,7 @@ export function PriceFilter({ basePath, query }: { basePath: string; query: Cata
         />
       </div>
       {/* A plain button, as the one of the search: a screen reader and a browser without scripts send the form with it. */}
-      <button type="submit" className="sr-only">
+      <button type="submit" tabIndex={-1} className="sr-only">
         Применить цену
       </button>
       <p className="text-xs text-muted-foreground">С ценой «по договорённости» в подборку не попадает.</p>

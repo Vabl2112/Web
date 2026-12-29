@@ -77,6 +77,7 @@ function Numbers({ weeks }: { weeks: number }) {
         <h2 className="text-xl font-semibold">По неделям</h2>
         <BarChart label="Просмотры и нажатия «Написать» по неделям" rows={rows} nameOf={(row) => row.week} tickOf={(row) => weekTick(row.weekStart)} series={SERIES} />
         <Table
+          name="По неделям, таблица"
           head={["Неделя", "Просмотры", "«Написать»", "Новые диалоги", "Заказы", "Подписчики"]}
           rows={rows.map((week) => [
             week.week,
@@ -92,6 +93,7 @@ function Numbers({ weeks }: { weeks: number }) {
         <h2 className="text-xl font-semibold">Позиции и посты</h2>
         {data.objects.length > 0 ? (
           <Table
+            name="Позиции и посты, таблица"
             head={["Что", "Просмотры", "«Написать»"]}
             rows={data.objects.map((part) => [objectNameOf(part), String(part.views), String(part.writes)])}
             keys={data.objects.map((part) => part.id)}
@@ -103,7 +105,7 @@ function Numbers({ weeks }: { weeks: number }) {
       <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold">Откуда приходят</h2>
         {data.sources.length > 0 ? (
-          <Table head={["Источник", "Просмотры"]} rows={data.sources.map((entry) => [SOURCE_LABELS[entry.source], String(entry.views)])} />
+          <Table name="Источники просмотров, таблица" head={["Источник", "Просмотры"]} rows={data.sources.map((entry) => [SOURCE_LABELS[entry.source], String(entry.views)])} />
         ) : (
           <p className="text-sm text-muted-foreground">За этот период витрину ещё не смотрели.</p>
         )}

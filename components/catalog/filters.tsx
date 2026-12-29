@@ -144,8 +144,9 @@ export function SearchForm({ section, query, placeholder, field, onTextChange, c
         className="pl-10"
         onChange={onTextChange ? (event) => onTextChange(event.target.value) : undefined}
       />
-      {/* A plain button, not the one of the design system: its padding would keep the "screen reader only" box from being one pixel. */}
-      <button type="submit" className="sr-only">
+      {/* A plain button, not the one of the design system: its padding would keep the "screen reader only" box from being one pixel. Tab goes
+          past it: nobody would see the focus there, and Enter in the field does the same. */}
+      <button type="submit" tabIndex={-1} className="sr-only">
         Найти
       </button>
     </form>

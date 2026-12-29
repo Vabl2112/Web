@@ -22,7 +22,7 @@ export function TemplatePicker({ templates, focusFirst, onPick, onCancel }: Temp
     <section aria-labelledby="calculator-templates" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 id="calculator-templates" ref={heading} tabIndex={-1} className="scroll-mt-24 text-lg font-semibold outline-none">
+          <h3 id="calculator-templates" ref={heading} tabIndex={-1} className="scroll-mt-6 text-lg font-semibold outline-none">
             {onCancel ? "Другой шаблон" : "С чего начать"}
           </h3>
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">

@@ -41,6 +41,7 @@ function ComplaintForm({ targetKind, targetId, onDone }: { targetKind: Complaint
   const [{ reason, text }, setForm, draft] = useDraft(`complaint:${targetKind}:${targetId}`, BLANK)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const [wrong, setWrong] = useState<"reason" | "text" | null>(null)
   const [sent, setSent] = useState(false)
 
   if (sent) {
@@ -58,6 +59,7 @@ function ComplaintForm({ targetKind, targetId, onDone }: { targetKind: Complaint
 
   const send = async () => {
     const problem = complaintProblem(reason, text)
+    setWrong(problem === null ? null : reason === null ? "reason" : "text")
     if (problem || reason === null) return setFailure(problem)
     setBusy(true)
     setFailure(null)
@@ -80,8 +82,17 @@ function ComplaintForm({ targetKind, targetId, onDone }: { targetKind: Complaint
         void send()
       }}
     >
-      {failure ? <FormAlert message={failure} /> : null}
-      <RadioGroup value={reason ?? ""} onValueChange={(next) => setForm((form) => ({ ...form, reason: next as ComplaintReason }))} aria-label="Причина жалобы">
+      {failure ? <FormAlert id="complaint-failure" message={failure} /> : null}
+      <RadioGroup
+        value={reason ?? ""}
+        onValueChange={(next) => {
+          setForm((form) => ({ ...form, reason: next as ComplaintReason }))
+          setWrong(null)
+        }}
+        aria-label="Причина жалобы"
+        aria-invalid={wrong === "reason" || undefined}
+        aria-describedby={wrong === "reason" ? "complaint-failure" : undefined}
+      >
         {COMPLAINT_REASONS.map((option) => (
           <div key={option} className="flex items-center gap-2">
             <RadioGroupItem value={option} id={`complaint-${option}`} />
@@ -94,10 +105,15 @@ function ComplaintForm({ targetKind, targetId, onDone }: { targetKind: Complaint
       <Label htmlFor="complaint-text">{reason === "OTHER" ? "Подробности" : "Подробности (необязательно)"}</Label>
       <LimitedTextarea
         id="complaint-text"
+        aria-invalid={wrong === "text" || undefined}
+        aria-describedby={wrong === "text" ? "complaint-failure" : undefined}
         value={text}
         rows={4}
         limit={MAX_COMPLAINT_TEXT}
-        onChange={(event) => setForm((form) => ({ ...form, text: event.target.value }))}
+        onChange={(event) => {
+          setForm((form) => ({ ...form, text: event.target.value }))
+          setWrong(null)
+        }}
       />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" onClick={onDone}>

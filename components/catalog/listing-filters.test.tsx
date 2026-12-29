@@ -114,7 +114,7 @@ describe("the tree, the price and the extras", () => {
     expect(html).not.toContain('type="hidden" name="priceMin"')
     expect(html).toMatch(/name="priceMin"[^>]*value="1000"/)
     // The price applies by itself, as the other filters: its button is for a screen reader and a browser without scripts only.
-    expect(html).toContain('<button type="submit" class="sr-only">Применить цену</button>')
+    expect(html).toContain('<button type="submit" tabindex="-1" class="sr-only">Применить цену</button>')
     expect(html).toMatch(/role="checkbox" aria-checked="true"[^>]*>[\s\S]*Только в наличии/)
     // The box of the mark adds itself to the filters that are set; the box of the stock, which is on, takes itself off.
     expect(html).toContain('href="/listings?type=SERVICE&priceMin=1000&inStock=true&verified=true&view=list"')

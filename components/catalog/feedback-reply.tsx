@@ -31,10 +31,12 @@ function ReplyForm({ feedback, onDone, onChanged }: { feedback: Feedback; onDone
   const [text, setText, draft] = useDraft(`feedback-reply:${feedback.id}`, feedback.reply?.text ?? "")
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const [wrong, setWrong] = useState(false)
   const id = useId()
 
   const send = async () => {
     const problem = replyProblem(text)
+    setWrong(problem !== null)
     if (problem) return setFailure(problem)
     setBusy(true)
     setFailure(null)
@@ -57,9 +59,20 @@ function ReplyForm({ feedback, onDone, onChanged }: { feedback: Feedback; onDone
         void send()
       }}
     >
-      {failure ? <FormAlert message={failure} /> : null}
+      {failure ? <FormAlert id={`${id}-failure`} message={failure} /> : null}
       <Label htmlFor={id}>Ваш ответ, его увидят все</Label>
-      <LimitedTextarea id={id} rows={3} limit={MAX_REPLY_TEXT} value={text} onChange={(event) => setText(event.target.value)} />
+      <LimitedTextarea
+        id={id}
+        rows={3}
+        limit={MAX_REPLY_TEXT}
+        value={text}
+        aria-invalid={wrong || undefined}
+        aria-describedby={wrong ? `${id}-failure` : undefined}
+        onChange={(event) => {
+          setText(event.target.value)
+          setWrong(false)
+        }}
+      />
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={busy}>
           {busy ? "Сохраняем…" : "Опубликовать ответ"}
