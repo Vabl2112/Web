@@ -1,4 +1,4 @@
-import { ApiError, errorTextOf } from "@/lib/api/errors"
+import { ApiError, PHOTO_GONE, errorTextOf } from "@/lib/api/errors"
 import type { components } from "@/lib/api/schema"
 import { minorOfRubles } from "@/lib/cabinet"
 import { formatPrice, pluralRu } from "@/lib/format"
@@ -185,6 +185,7 @@ export function checkBid(form: BidForm, today = todayText()): Checked<BidInput, 
 export function tenderErrorText(error: unknown, action: "publish" | "answer" | "other" = "other"): string {
   if (error instanceof ApiError) {
     if (error.code === "OWN_TARGET") return "Это ваша заявка."
+    if (error.code === "NOT_FOUND" && action === "publish") return PHOTO_GONE
     if (error.code === "RATE_LIMITED" && action === "publish") return "Сегодня уже 5 заявок. Новую можно будет разместить позже."
     if (error.code === "RATE_LIMITED" && action === "answer") return "Сегодня уже 50 откликов. Новый можно будет отправить позже."
   }

@@ -1,11 +1,11 @@
 "use client"
 
 import Link from "@/components/link"
-import { FormAlert } from "@/components/auth/form-alert"
 import { CityFilter } from "@/components/catalog/city-filter"
 import { FilterPanel } from "@/components/catalog/filter-panel"
 import { CategoryChips } from "@/components/catalog/filters"
 import { MoreButton } from "@/components/catalog/more-button"
+import { LoadFailure } from "@/components/load-failure"
 import { sectionTabClass } from "@/components/section-nav"
 import { TenderSummary } from "@/components/tenders/tender-summary"
 import { TendersGate } from "@/components/tenders/tenders-gate"
@@ -55,11 +55,11 @@ function Empty({ view, state, filtered }: { view: TenderView; state: TenderListS
 }
 
 function TenderPages({ view, state, filter }: { view: TenderView; state: TenderListState; filter: BoardFilter }) {
-  const { items, error, isLoading, hasMore, loadingMore, loadMore } = useTenderList(view, state, filter)
+  const { items, error, isLoading, hasMore, loadingMore, loadMore, reread } = useTenderList(view, state, filter)
   if (error?.code === "PUBLIC_SHOWCASE_REQUIRED") {
     return <Notice text="Заявки покупателей видят мастера с опубликованной витриной. Опубликуйте свою, и сможете откликаться." href="/cabinet" label="К витрине" />
   }
-  if (error && items.length === 0) return <FormAlert message={errorTextOf(error)} />
+  if (error && items.length === 0) return <LoadFailure message={errorTextOf(error)} onRetry={() => reread()} />
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   if (items.length === 0) return <Empty view={view} state={state} filtered={Boolean(filter.category ?? filter.cityId)} />
   return (

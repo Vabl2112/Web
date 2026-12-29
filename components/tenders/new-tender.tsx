@@ -21,6 +21,7 @@ import { api } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session"
 import { useCategories } from "@/lib/cabinet-hooks"
 import type { City } from "@/lib/catalog"
+import { useCreationKey } from "@/lib/creation-key"
 import {
   type FormErrors,
   MAX_TENDER_PHOTOS,
@@ -73,6 +74,7 @@ function NewTenderForm() {
     setErrors((current) => ({ ...current, [key]: undefined }))
   }
 
+  const creation = useCreationKey("tender")
   const publish = async (event: FormEvent) => {
     event.preventDefault()
     const checked = checkTender(
@@ -88,7 +90,8 @@ function NewTenderForm() {
     setFailure(null)
     setBusy(true)
     try {
-      const tender = await unwrap(api.POST("/v1/tenders", { body: checked.input }))
+      const tender = await unwrap(api.POST("/v1/tenders", { params: { header: creation.header(checked.input) }, body: checked.input }))
+      creation.done()
       setPublished(true)
       draft.clear()
       await refreshTenders()

@@ -2,9 +2,9 @@
 
 import { useState } from "react"
 import { useCodeReady } from "@/components/auth/early-form"
-import { FormAlert } from "@/components/auth/form-alert"
 import { BarChart } from "@/components/bar-chart"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
+import { LoadFailure } from "@/components/load-failure"
 import { Table, Tile } from "@/components/number-blocks"
 import { errorTextOf } from "@/lib/api/errors"
 import { pluralRu } from "@/lib/format"
@@ -34,8 +34,8 @@ function notes(...parts: (string | null | false)[]): string {
 }
 
 function Numbers({ weeks }: { weeks: number }) {
-  const { data, error } = useMyStatistics(weeks)
-  if (error) return <FormAlert message={errorTextOf(error)} />
+  const { data, error, mutate } = useMyStatistics(weeks)
+  if (error) return <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} />
   if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   const totals = totalsOf(data.weeks)
   const before = data.previous

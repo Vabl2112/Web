@@ -77,7 +77,7 @@ export function OrderSummary({ order, href }: OrderSummaryProps) {
         {order.myRole === "BUYER" ? "Мастер" : "Покупатель"}: {counterpartName(order.counterpart)}
         {terms.length > 0 ? ` · ${terms.join(" · ")}` : null}
       </p>
-      <p className="line-clamp-3 text-sm break-words whitespace-pre-wrap">{text}</p>
+      <p className="line-clamp-3 text-sm whitespace-pre-wrap">{text}</p>
       <p className="text-sm text-muted-foreground">
         Создан <time dateTime={order.createdAt}>{formatOrderMoment(order.createdAt, timeZone)}</time>
       </p>

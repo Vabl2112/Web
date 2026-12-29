@@ -129,7 +129,7 @@ function ComplaintItem({ complaint }: { complaint: AdminComplaint }) {
         <div className="flex flex-col gap-2 rounded-lg bg-muted p-3 text-sm">
           <Stars value={complaint.feedback.rating} />
           <span className="sr-only">Оценка {complaint.feedback.rating} из 5</span>
-          <p className="break-words whitespace-pre-line">{complaint.feedback.text ?? "Отзыв без текста."}</p>
+          <p className="whitespace-pre-line">{complaint.feedback.text ?? "Отзыв без текста."}</p>
           {complaint.feedback.reply ? <FeedbackReplyText reply={complaint.feedback.reply} /> : null}
           <DeleteFeedbackButton id={complaint.feedback.id} label="Удалить отзыв" onDeleted={() => void refreshAdmin()} />
         </div>

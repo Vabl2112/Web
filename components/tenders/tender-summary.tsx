@@ -34,15 +34,15 @@ export function TenderSummary({ tender }: { tender: Tender }) {
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {tender.mine || tender.state !== "OPEN" ? <TenderStateBadge state={tender.state} /> : null}
-          <h3 className="min-w-0 font-semibold break-words">
+          <h3 className="min-w-0 font-semibold">
             <Link href={`${TENDERS_PATH}/${tender.id}`} className="touch-area inline-block underline-offset-4 hover:underline">
               {titleOf(tender)}
             </Link>
           </h3>
         </div>
         <p className="text-sm text-muted-foreground">{tenderTermsOf(tender).join(" · ")}</p>
-        {tender.text ? <p className="line-clamp-3 text-sm break-words whitespace-pre-wrap">{tender.text}</p> : null}
-        {outcome ? <p className="text-sm font-medium break-words">{outcome}</p> : null}
+        {tender.text ? <p className="line-clamp-3 text-sm whitespace-pre-wrap">{tender.text}</p> : null}
+        {outcome ? <p className="text-sm font-medium">{outcome}</p> : null}
         <p className="text-sm text-muted-foreground">
           {tender.mine ? null : `${buyerText(tender)} · `}
           {bidCountText(tender.bidCount)} · <time dateTime={tender.reopenedAt ?? tender.createdAt}>{formatOrderMoment(tender.reopenedAt ?? tender.createdAt, timeZone)}</time>

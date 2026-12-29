@@ -5,6 +5,7 @@ import Link from "@/components/link"
 import { ArrowLeft } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { ComplaintButton } from "@/components/complaint-button"
+import { LoadFailure } from "@/components/load-failure"
 import { MessageComposer } from "@/components/messaging/message-composer"
 import { ChatOrders } from "@/components/orders/chat-orders"
 import { PhotoTiles } from "@/components/photo-tiles"
@@ -124,7 +125,7 @@ function Bubble({ message, onNavigate }: { message: Message; onNavigate(): void 
       ) : null}
       {message.photos ? <BubblePhotos photos={message.photos} /> : null}
       {message.removedPhotos ? <p className="text-sm italic opacity-70">{removedPhotosText(message.removedPhotos)}</p> : null}
-      {message.text !== "" ? <p className="break-words whitespace-pre-wrap">{message.text}</p> : null}
+      {message.text !== "" ? <p className="whitespace-pre-wrap">{message.text}</p> : null}
       <time dateTime={message.createdAt} className="mt-1 block text-xs opacity-70">
         {formatMessageTime(message.createdAt)}
       </time>
@@ -143,7 +144,7 @@ interface ThreadProps {
 }
 
 function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: ThreadProps) {
-  const { data: conversation, error } = useConversation(conversationId)
+  const { data: conversation, error: failed, mutate } = useConversation(conversationId)
   const { messages, status, paused, appendSent, hasEarlier, earlier, loadEarlier } = useMessages(conversationId, conversation?.lastSeq)
   useMarkRead(conversationId, messages)
   useSeenNotices(`chat-${conversationId}`)
@@ -156,7 +157,9 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
     await refreshInbox()
   }
 
-  const missing = status === "missing" || error?.status === 404 || error?.status === 400
+  const missing = status === "missing" || failed?.status === 404 || failed?.status === 400
+  // A reading that failed on the return to the tab leaves the conversation as it was: a message may be half written.
+  const error = conversation ? undefined : failed
 
   return (
     <section className="flex min-h-0 flex-1 flex-col">
@@ -182,7 +185,7 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
       {conversation && !missing && !error ? <ChatOrders conversation={conversation} onNavigate={onNavigate} /> : null}
       <div ref={box} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3 sm:p-4">
         {missing ? <FormAlert message="Диалог не найден, или сообщения сейчас недоступны." /> : null}
-        {!missing && error ? <FormAlert message={errorTextOf(error)} /> : null}
+        {!missing && error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
         {!missing && !error ? (
           <>
             {hasEarlier ? (

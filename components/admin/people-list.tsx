@@ -56,7 +56,7 @@ function Person({ person, busy, onSuspend, onUnsuspend }: PersonProps) {
     <li className="flex flex-wrap items-start gap-3 p-4" aria-label={person.email}>
       <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-medium break-words">{person.name}</span>
+          <span className="font-medium">{person.name}</span>
           {person.admin ? <Badge variant="secondary">Администратор</Badge> : null}
           {suspended ? <Badge variant="destructive">{ACCOUNT_STATUS_LABELS.SUSPENDED}</Badge> : null}
           {person.emailVerified ? null : <Badge variant="outline">Почта не подтверждена</Badge>}

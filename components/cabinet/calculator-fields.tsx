@@ -50,8 +50,8 @@ function Fold({ label, title, outline, open, onOpen, children }: FoldProps) {
     <details aria-label={label} open={open} onToggle={(event) => onOpen(event.currentTarget.open)} className="group rounded-xl border border-border">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl p-4 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&::-webkit-details-marker]:hidden">
         <span className="min-w-0">
-          <span className="block text-sm font-medium break-words">{title}</span>
-          {outline ? <span className="mt-0.5 line-clamp-2 text-sm break-words text-muted-foreground group-open:hidden">{outline}</span> : null}
+          <span className="block text-sm font-medium">{title}</span>
+          {outline ? <span className="mt-0.5 line-clamp-2 text-sm text-muted-foreground group-open:hidden">{outline}</span> : null}
         </span>
         <ChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
       </summary>

@@ -18,6 +18,7 @@ import { unwrap } from "@/lib/api/answers"
 import { api, withReturnTo } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
+import { useCreationKey } from "@/lib/creation-key"
 import { useFeatures } from "@/lib/features"
 import { refreshInbox } from "@/lib/messaging-hooks"
 import { MAX_ORDER_TEXT, type Order, dateOrNothing, orderDateProblem, orderTextProblem, requiredPrice } from "@/lib/orders"
@@ -59,6 +60,7 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
     setErrors((current) => ({ ...current, [key]: undefined }))
   }
 
+  const creation = useCreationKey(placeOf(target))
   const send = async () => {
     const { text, date } = form
     const price = offer ? requiredPrice(form.price) : null
@@ -77,7 +79,7 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
       if (target.kind === "offer") {
         const priceMinor = price && "minor" in price ? price.minor : 0
         const body = { conversationId: target.conversationId, text: text.trim(), priceMinor, ...(day ? { dueDate: day } : {}) }
-        order = await unwrap(api.POST("/v1/orders/offers", { body }))
+        order = await unwrap(api.POST("/v1/orders/offers", { params: { header: creation.header(body) }, body }))
       } else {
         const body = {
           creatorId: target.creatorId,
@@ -85,8 +87,9 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
           text: text.trim(),
           ...(day ? { wantedBy: day } : {}),
         }
-        order = await unwrap(api.POST("/v1/orders", { body }))
+        order = await unwrap(api.POST("/v1/orders", { params: { header: creation.header(body) }, body }))
       }
+      creation.done()
       draft.clear()
       await Promise.all([refreshOrders(), refreshInbox()])
       onDone(order)

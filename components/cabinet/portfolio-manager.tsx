@@ -12,12 +12,14 @@ import { EditWorkButton, WORK_FIELD_ERRORS, WorkFields } from "@/components/cabi
 import { EggImage } from "@/components/egg-image"
 import { Button } from "@/components/ui/button"
 import { EarlyPart } from "@/components/early-part"
+import { LoadFailure } from "@/components/load-failure"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
 import type { MyPortfolioItem } from "@/lib/cabinet"
 import { type PortfolioValues, portfolioFields, portfolioSchema } from "@/lib/cabinet-schemas"
 import { refreshCabinet, useCategories, useMyPortfolio } from "@/lib/cabinet-hooks"
+import { withKey } from "@/lib/creation-key"
 import { applyFieldErrors } from "@/lib/form-errors"
 import { imageFileProblem, uploadImage } from "@/lib/media"
 
@@ -30,6 +32,8 @@ export const WORKS_AT_ONCE = 10
  */
 function AddWorksForm({ categoryId, hidden }: { categoryId: string; hidden: boolean }) {
   const [files, setFiles] = useState<File[]>([])
+  // The images uploaded already. The id of an image is also the key of its work: sent again after a lost answer, it is not added twice (ADR 0076).
+  const [uploaded] = useState(() => new WeakMap<File, string>())
   const [failure, setFailure] = useState<string | null>(null)
   const [sent, setSent] = useState<number | null>(null)
   const empty = { title: "", categoryId, subcategoryId: "" }
@@ -60,8 +64,9 @@ function AddWorksForm({ categoryId, hidden }: { categoryId: string; hidden: bool
     setSent(0)
     try {
       for (const file of files) {
-        const media = await uploadImage(file)
-        await unwrap(api.POST("/v1/me/portfolio-items", { body: { mediaId: media.id, ...fields } }))
+        const mediaId = uploaded.get(file) ?? (await uploadImage(file)).id
+        uploaded.set(file, mediaId)
+        await unwrap(api.POST("/v1/me/portfolio-items", { params: { header: withKey(mediaId) }, body: { mediaId, ...fields } }))
         left = left.slice(1)
         setFiles(left)
         setSent((count) => (count ?? 0) + 1)
@@ -162,7 +167,7 @@ function WorkTile({ item, index, count, busy, onMove, onRemove }: WorkTileProps)
 }
 
 function PortfolioBody({ categoryId }: { categoryId?: string }) {
-  const { data, error, isLoading } = useMyPortfolio()
+  const { data, error, isLoading, mutate } = useMyPortfolio()
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const items = [...(data?.items ?? [])].sort((a, b) => a.position - b.position)
@@ -195,7 +200,7 @@ function PortfolioBody({ categoryId }: { categoryId?: string }) {
     <section className="flex flex-col gap-4">
       <h2 className="text-2xl font-semibold">Портфолио</h2>
       <p className="text-sm text-muted-foreground">Для отправки витрины на проверку нужно не менее трёх работ. Новые работы видны посетителям после проверки.</p>
-      {error ? <FormAlert message={errorTextOf(error)} /> : null}
+      {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
       {failure ? <FormAlert message={failure} /> : null}
       {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {data && items.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Работ пока нет.</p> : null}

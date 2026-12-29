@@ -28,7 +28,7 @@ function PairOrder({ order, complaint }: { order: AdminOrder; complaint: AdminCo
       <p className="text-muted-foreground">
         Покупатель: {buyer}. Мастер: {master}.
       </p>
-      <p className="break-words whitespace-pre-wrap">{order.text}</p>
+      <p className="whitespace-pre-wrap">{order.text}</p>
       <ol className="flex flex-col gap-0.5 text-muted-foreground">
         {adminOrderSteps(order).map((step) => (
           <li key={step.label}>

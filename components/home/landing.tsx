@@ -168,7 +168,7 @@ function Hero({ texts, works, stats, modestStats, categories }: { texts: FrontPa
             <Badge variant="secondary" className="mb-4 hidden rounded-full px-4 py-1 sm:inline-flex">
               {texts.badge}
             </Badge>
-            <h1 className="max-w-full text-4xl font-bold break-words tracking-tight text-balance sm:text-5xl lg:text-6xl">
+            <h1 className="max-w-full text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
               {texts.title} <span className="text-amber-600 dark:text-amber-500">{texts.highlight}</span>
             </h1>
             <p className="mt-3 max-w-lg text-base text-pretty text-muted-foreground sm:mt-6 sm:text-lg">

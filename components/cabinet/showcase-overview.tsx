@@ -208,7 +208,7 @@ function ShowcaseSteps({ profile }: { profile: MyCreatorProfile }) {
                   {step.done ? <span className="sr-only"> (сделано)</span> : null}
                 </span>
                 {step.notes.map((note) => (
-                  <span key={note} className="text-sm break-words text-muted-foreground">
+                  <span key={note} className="text-sm text-muted-foreground">
                     {note}
                   </span>
                 ))}

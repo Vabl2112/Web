@@ -15,6 +15,7 @@ import { CheckboxField, SelectField, TextAreaField } from "@/components/cabinet/
 import { UploadButton } from "@/components/cabinet/upload-button"
 import { DraftNotice } from "@/components/draft-notice"
 import { EggImage } from "@/components/egg-image"
+import { LoadFailure } from "@/components/load-failure"
 import { ChosenPhotos, type PhotoPicker, usePhotoPicker } from "@/components/photo-picker"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -28,6 +29,7 @@ import { MAX_LISTING_PHOTOS, type MyListing, listingPhotosText, withOwnCategory 
 import { EMPTY_LISTING, type ListingValues, listingRequest, listingSchema, listingValuesOf } from "@/lib/cabinet-schemas"
 import { refreshCabinet, useCategories, useMyListings } from "@/lib/cabinet-hooks"
 import { type City, LISTING_TYPES, LISTING_TYPE_LABELS } from "@/lib/catalog"
+import { useCreationKey, withKey } from "@/lib/creation-key"
 import { formatListingPrice } from "@/lib/format"
 import { applyFieldErrors } from "@/lib/form-errors"
 import { useUnsavedWarning } from "@/lib/unsaved"
@@ -149,11 +151,12 @@ function ListingForm({ listing, onCreated, onSaved }: ListingFormProps) {
       await expectOk(api.DELETE("/v1/me/listings/{id}/photos/{photoId}", { params: { path: { id, photoId } } }))
     }
     for (const photo of picker.photos) {
-      await unwrap(api.POST("/v1/me/listings/{id}/photos", { params: { path: { id } }, body: { mediaId: photo.id } }))
+      await unwrap(api.POST("/v1/me/listings/{id}/photos", { params: { path: { id }, header: withKey(photo.id) }, body: { mediaId: photo.id } }))
       picker.remove(photo.id)
     }
   }
 
+  const creation = useCreationKey("listing:new")
   const save = handleSubmit(async (values) => {
     setFailure(null)
     const offered = offeredOptions(features)
@@ -165,7 +168,9 @@ function ListingForm({ listing, onCreated, onSaved }: ListingFormProps) {
           api.PUT("/v1/me/listings/{id}", { params: { path: { id: listing.id } }, body: listingRequest(values, listing.attributes, city?.id, options) }),
         )
       } else {
-        const created = await unwrap(api.POST("/v1/me/listings", { body: { ...listingRequest(values, undefined, city?.id, options), type: values.type } }))
+        const body = { ...listingRequest(values, undefined, city?.id, options), type: values.type }
+        const created = await unwrap(api.POST("/v1/me/listings", { params: { header: creation.header(body) }, body }))
+        creation.done()
         id = created.id
       }
       draft.drop()
@@ -329,7 +334,7 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
 }
 
 function ListingsBody() {
-  const { data, error, isLoading } = useMyListings()
+  const { data, error, isLoading, mutate } = useMyListings()
   /** The id of the listing in the form, or "new"; the listing itself is taken from the list, as it is stored now. */
   const [editing, setEditing] = useState<string | null>(null)
   const edited = data?.items.find((listing) => listing.id === editing) ?? null
@@ -342,7 +347,7 @@ function ListingsBody() {
         <Button onClick={() => setEditing("new")}>Добавить позицию</Button>
       </div>
       <p className="text-sm text-muted-foreground">Новые позиции и фото видны посетителям после проверки.</p>
-      {error ? <FormAlert message={errorTextOf(error)} /> : null}
+      {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
       {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {data && data.items.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Позиций пока нет.</p> : null}
       <ul className="flex flex-col gap-3">

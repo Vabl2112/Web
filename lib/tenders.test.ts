@@ -155,6 +155,7 @@ describe("the rest", () => {
     const problem = (code: string, status: number) => new ApiError(status, { code, status, title: code } as ConstructorParameters<typeof ApiError>[1])
     expect(tenderErrorText(problem("RATE_LIMITED", 429), "publish")).toContain("5 заявок")
     expect(tenderErrorText(problem("RATE_LIMITED", 429), "answer")).toContain("50 откликов")
+    expect(tenderErrorText(problem("NOT_FOUND", 404), "publish")).toContain("фото больше недоступно")
     expect(tenderErrorText(problem("OWN_TARGET", 422))).toBe("Это ваша заявка.")
     expect(tenderErrorText(problem("BID_GONE", 409))).toContain("изменил или отозвал")
   })

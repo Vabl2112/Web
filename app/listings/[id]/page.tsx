@@ -159,7 +159,7 @@ export default async function ListingPage({ params }: Props) {
             {attributes.length > 0 ? (
               <section className="rounded-2xl border border-border bg-card p-5">
                 <h2 className="mb-3 text-lg font-semibold text-foreground">Характеристики</h2>
-                <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-2 text-sm">
+                <dl className="grid grid-cols-[fit-content(50%)_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
                   {attributes.map(([name, value]) => (
                     <div key={name} className="contents">
                       <dt className="text-muted-foreground">{name}</dt>

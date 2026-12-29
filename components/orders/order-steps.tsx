@@ -123,7 +123,8 @@ function StepDialog({ order, action, form, onReceived, onClose }: StepDialogProp
       onClose()
     } catch (error) {
       setFailure(errorTextOf(error))
-      // The order may have moved on meanwhile (the other side answered): the buttons behind the dialog show what is possible now.
+      // The order may have moved on meanwhile (the other side answered, or this step arrived and only its answer was lost): the order behind
+      // the dialog shows what it is now.
       void refreshOrders()
     } finally {
       setBusy(false)

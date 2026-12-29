@@ -1,9 +1,9 @@
 "use client"
 
 import Link from "@/components/link"
-import { FormAlert } from "@/components/auth/form-alert"
 import { MoreButton } from "@/components/catalog/more-button"
 import { CityLink } from "@/components/city-link"
+import { LoadFailure } from "@/components/load-failure"
 import { OrderHints } from "@/components/orders/order-hints"
 import { OrderSummary } from "@/components/orders/order-summary"
 import { Button } from "@/components/ui/button"
@@ -34,8 +34,8 @@ function Empty({ role, state }: { role: OrderRole; state: OrderListState }) {
 }
 
 function OrderPages({ role, state }: { role: OrderRole; state: OrderListState }) {
-  const { items, error, isLoading, hasMore, loadingMore, loadMore } = useOrderList(role, state)
-  if (error && items.length === 0) return <FormAlert message={errorTextOf(error)} />
+  const { items, error, isLoading, hasMore, loadingMore, loadMore, reread } = useOrderList(role, state)
+  if (error && items.length === 0) return <LoadFailure message={errorTextOf(error)} onRetry={() => reread()} />
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   // The hints come together with the list: shown before it, they were pushed down by it.
   if (items.length === 0) {

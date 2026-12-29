@@ -12,6 +12,7 @@ import { CalculatorView } from "@/components/catalog/calculator-card"
 import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
 import { WithCode } from "@/components/early-part"
+import { LoadFailure } from "@/components/load-failure"
 import { useKeeping, useKeptDraft } from "@/hooks/use-draft"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
@@ -393,9 +394,9 @@ function EditorBody({ stored, category }: { stored: Calculator | undefined; cate
 }
 
 function CalculatorEditorLoader({ category }: { category: MyCreatorProfile["category"] }) {
-  const { calculator, isLoading, none, error } = useMyCalculator()
+  const { calculator, isLoading, none, error, change } = useMyCalculator()
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
-  if (error) return <FormAlert message={errorTextOf(error)} />
+  if (error) return <LoadFailure message={errorTextOf(error)} onRetry={() => change()} />
   if (!calculator && !none) return null
   return (
     <WithCode>
