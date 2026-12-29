@@ -22,6 +22,7 @@ function Report({ month, emptyOnly }: { month: string; emptyOnly: boolean }) {
   if (data.items.length === 0) return <p className="text-sm text-muted-foreground">За этот месяц таких запросов нет.</p>
   return (
     <Table
+      name="Запросы за месяц, таблица"
       head={["Запрос", "Где искали", "Поисков", "Без результата"]}
       rows={data.items.map((item) => [item.query, SEARCH_AREA_LABELS[item.area], String(item.searches), String(item.empty)])}
     />
@@ -45,7 +46,7 @@ export function SearchReportView() {
             type="month"
             value={value}
             onChange={(event) => setValue(event.target.value)}
-            className="rounded-md border border-border bg-background px-2 py-1"
+            className="rounded-md border border-border bg-background px-2 py-1 outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
           />
         </label>
         <label className="flex items-center gap-2 text-sm">

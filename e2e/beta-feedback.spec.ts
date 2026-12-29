@@ -68,7 +68,8 @@ test.describe("the feedback about the beta", () => {
   test("a signed-in person is not asked for an address", async ({ page }) => {
     const person = newPerson("beta")
     await registerConfirmed(person)
-    await signIn(page, person)
+    // Not the front page: it takes a signed-in person on to the feed, and a click made meanwhile is lost.
+    await signIn(page, person, "/cabinet/account")
     await page.getByRole("button", { name: "Отзыв о бете" }).click()
     const dialog = page.getByRole("dialog", { name: "Отзыв о бете" })
     await expect(dialog.getByLabel("Сообщение")).toBeVisible()

@@ -30,7 +30,7 @@ interface AuthSplitShellProps {
 export function AuthSplitShell({ pitch, pitchText, points, title, description, aside, panelSide = "left", children }: AuthSplitShellProps) {
   return (
     <div className="flex min-h-screen bg-background">
-      <div className={cn("relative hidden w-1/2 bg-panel lg:block", panelSide === "right" && "order-2")}>
+      <aside aria-label="О сайте" className={cn("relative hidden w-1/2 bg-panel lg:block", panelSide === "right" && "order-2")}>
         <div className="absolute inset-0 bg-gradient-to-br from-panel to-panel/80" />
         <div className="absolute inset-0 opacity-10">
           <svg aria-hidden className="size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
@@ -62,16 +62,16 @@ export function AuthSplitShell({ pitch, pitchText, points, title, description, a
             ))}
           </ul>
         </div>
-      </div>
+      </aside>
 
       {/* The bottom padding keeps the links to the documents clear of the floating «Отзыв о бете» button in the corner. */}
       <div className="flex w-full flex-col justify-between gap-8 px-6 pt-8 pb-16 lg:w-1/2 lg:px-16">
-        <div className="flex items-center justify-between gap-4">
+        <header className="flex items-center justify-between gap-4">
           <Link href="/" className="inline-flex items-center gap-2">
             <span className="text-2xl font-bold text-amber-500">EGG</span>
           </Link>
           {aside ? <div className="text-sm text-muted-foreground">{aside}</div> : null}
-        </div>
+        </header>
 
         <main className="mx-auto w-full max-w-md">
           <div className="mb-8">
@@ -81,7 +81,7 @@ export function AuthSplitShell({ pitch, pitchText, points, title, description, a
           {children}
         </main>
 
-        <div className="flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground">
+        <footer className="flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground">
           <Link href="/terms" className="hover:text-foreground">
             Условия использования
           </Link>
@@ -91,7 +91,7 @@ export function AuthSplitShell({ pitch, pitchText, points, title, description, a
           <Link href="/privacy" className="hover:text-foreground">
             Политика конфиденциальности
           </Link>
-        </div>
+        </footer>
       </div>
     </div>
   )

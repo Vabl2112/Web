@@ -50,6 +50,7 @@ function FeedbackForm({ asGuest, reason, onDone }: { asGuest: boolean; reason: R
   const [contact, setContact] = useState("")
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
+  const [wrong, setWrong] = useState<"text" | "contact" | null>(null)
   const [sent, setSent] = useState(false)
 
   if (sent) {
@@ -65,10 +66,16 @@ function FeedbackForm({ asGuest, reason, onDone }: { asGuest: boolean; reason: R
     )
   }
 
+  const refuse = (field: "text" | "contact", message: string) => {
+    setWrong(field)
+    setFailure(message)
+  }
+
   const send = async () => {
-    if (!text.trim()) return setFailure(reason === "support" ? "Напишите, что случилось." : "Напишите, что случилось или что улучшить.")
-    if (reason === "support" && asGuest && !contact.trim()) return setFailure("Укажите почту, на которую ответить.")
-    if (text.length > MAX_FEEDBACK_LENGTH) return setFailure(`Не длиннее ${MAX_FEEDBACK_LENGTH} символов.`)
+    if (!text.trim()) return refuse("text", reason === "support" ? "Напишите, что случилось." : "Напишите, что случилось или что улучшить.")
+    if (reason === "support" && asGuest && !contact.trim()) return refuse("contact", "Укажите почту, на которую ответить.")
+    if (text.length > MAX_FEEDBACK_LENGTH) return refuse("text", `Не длиннее ${MAX_FEEDBACK_LENGTH} символов.`)
+    setWrong(null)
     setBusy(true)
     setFailure(null)
     try {
@@ -89,26 +96,36 @@ function FeedbackForm({ asGuest, reason, onDone }: { asGuest: boolean; reason: R
         void send()
       }}
     >
-      {failure ? <FormAlert message={failure} /> : null}
+      {failure ? <FormAlert id="beta-feedback-failure" message={failure} /> : null}
       <Label htmlFor="beta-feedback-text">Сообщение</Label>
       <LimitedTextarea
         id="beta-feedback-text"
+        aria-invalid={wrong === "text" || undefined}
+        aria-describedby={wrong === "text" ? "beta-feedback-failure" : undefined}
         value={text}
         rows={5}
         limit={MAX_FEEDBACK_LENGTH}
         placeholder={WORDS[reason].placeholder}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setText(event.target.value)
+          setWrong(null)
+        }}
       />
       {asGuest ? (
         <>
           <Label htmlFor="beta-feedback-contact">{reason === "support" ? "Почта для ответа" : "Почта для ответа (необязательно)"}</Label>
           <Input
             id="beta-feedback-contact"
+            aria-invalid={wrong === "contact" || undefined}
+            aria-describedby={wrong === "contact" ? "beta-feedback-failure" : undefined}
             type="email"
             autoComplete="email"
             maxLength={254}
             value={contact}
-            onChange={(event) => setContact(event.target.value)}
+            onChange={(event) => {
+              setContact(event.target.value)
+              setWrong(null)
+            }}
           />
         </>
       ) : null}

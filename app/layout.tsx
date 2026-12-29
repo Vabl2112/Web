@@ -10,6 +10,7 @@ import { PushRenewal } from '@/components/push-renewal'
 import { ThemeProvider } from '@/components/theme-provider'
 import { ViewTracker } from '@/components/views/view-tracker'
 import { AccountWatch } from '@/components/auth/account-watch'
+import { FirstInvalid } from '@/components/first-invalid'
 import { KnownAtStart } from '@/components/known-at-start'
 import { SESSION_COOKIE, apiOfPerson, serverApi } from '@/lib/api/server'
 import { readCabinet } from '@/lib/cabinet-start'
@@ -99,6 +100,7 @@ export default async function RootLayout({
             <AccountWatch />
             <PushRenewal />
             <ApiNotices />
+            <FirstInvalid />
             <BetaFeedback />
             <ViewTracker />
             <NavigationProgress />

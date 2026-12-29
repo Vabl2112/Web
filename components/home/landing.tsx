@@ -487,7 +487,7 @@ export function Landing(props: LandingProps) {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main {...CONTENT_TARGET} className="scroll-mt-16 outline-none">
+      <main {...CONTENT_TARGET} className="outline-none">
         <LandingSections {...props} />
       </main>
       <Footer />

@@ -32,7 +32,8 @@ export function ShowcaseTabs({ tabs }: { tabs: ShowcaseTab[] }) {
       const id = tabOfAddress(ids.split(" "))
       if (id === null) return
       setChosen(id)
-      root.current?.scrollIntoView({ behavior: "smooth", block: "start" })
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      root.current?.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" })
     }
     open()
     window.addEventListener("hashchange", open)
@@ -58,7 +59,7 @@ export function ShowcaseTabs({ tabs }: { tabs: ShowcaseTab[] }) {
 
   if (tabs.length === 0) return null
   return (
-    <Tabs ref={root} value={current} onValueChange={choose} className="w-full scroll-mt-24">
+    <Tabs ref={root} value={current} onValueChange={choose} className="w-full scroll-mt-6">
       <TabsList className="flex h-auto w-full flex-nowrap justify-start gap-1 overflow-x-auto bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => (
           <TabsTrigger

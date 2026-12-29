@@ -55,12 +55,12 @@ function CityButton() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className={TRIGGER} aria-label={shown ? `Выбрать город, сейчас ${shown.name}` : "Выбрать город"}>
+        <Button variant="outline" size="sm" className={TRIGGER} aria-label={shown ? `${shown.name}, выбрать город` : "Все города, выбрать город"}>
           <MapPin className="size-4" />
           <span className="max-w-20 min-w-0 truncate max-[350px]:hidden sm:max-w-32">{shown?.name ?? <AllCities />}</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-72">
+      <PopoverContent align="start" aria-label="Выбор города" className="w-72">
         <CitySearch label="Город" onPick={choose} />
         {shown ? (
           <Button type="button" variant="link" className="mt-2 h-auto p-0" onClick={() => choose(null)}>

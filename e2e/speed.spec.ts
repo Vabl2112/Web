@@ -27,6 +27,8 @@ test("a list reads no page nobody asked for, and «Назад» gives back what 
   await expect(cards).toHaveCount(24)
   await page.getByRole("link", { name: "Показать ещё" }).click()
   await expect(cards).toHaveCount(30)
+  // The new cards stand before the button, so the first of them takes the focus (ADR 0074).
+  await expect(cards.nth(24).getByRole("link", { name: `${word} № 25`, exact: true })).toBeFocused()
   const last = page.getByRole("main").getByRole("link", { name: `${word} № 30`, exact: true })
   await last.scrollIntoViewIfNeeded()
   expect(pages, "the links are read on the click").toEqual([])

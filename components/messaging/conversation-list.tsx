@@ -50,7 +50,7 @@ export function ConversationList({ onOpen, activeId = null }: { onOpen(conversat
                 type="button"
                 onClick={() => onOpen(conversation.id)}
                 aria-current={conversation.id === activeId ? "true" : undefined}
-                className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-muted focus-visible:bg-muted focus-visible:outline-none aria-[current=true]:bg-muted"
+                className="flex w-full items-start gap-3 p-4 text-left transition-colors hover:bg-muted outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset aria-[current=true]:bg-muted"
               >
                 <div className="flex min-w-0 flex-1 flex-col gap-1">
                   <div className="flex items-baseline justify-between gap-2">

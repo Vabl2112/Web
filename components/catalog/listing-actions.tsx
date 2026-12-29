@@ -69,6 +69,7 @@ export function ListingBar({ creatorId, listing, pausedUntil, price }: MainActio
   return (
     <div
       data-testid="listing-bar"
+      data-bottom-bar
       className="sticky bottom-0 z-30 -mx-4 -mb-6 flex items-center gap-2 border-t border-border bg-background/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mb-8 lg:hidden"
     >
       <p className="min-w-0 flex-1 leading-tight font-bold">{price}</p>

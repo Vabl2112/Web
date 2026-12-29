@@ -11,11 +11,12 @@ export function Tile({ title, value, note }: { title: string; value: string; not
 
 /**
  * A plain table of numbers; a row is told apart by all of its cells, or by its key in [keys] when rows may repeat. A table wider than a
- * phone moves sideways in its own box instead of making the whole page wider than the screen.
+ * phone moves sideways in its own box instead of making the whole page wider than the screen; the box takes the focus, so that the arrows
+ * move it, and [name] says what it is.
  */
-export function Table({ head, rows, keys }: { head: string[]; rows: string[][]; keys?: string[] }) {
+export function Table({ name, head, rows, keys }: { name: string; head: string[]; rows: string[][]; keys?: string[] }) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div role="region" aria-label={name} tabIndex={0} className="w-full overflow-x-auto rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border text-left text-muted-foreground">

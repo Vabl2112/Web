@@ -28,7 +28,7 @@
   --destructive-foreground: oklch(0.57 0.245 27.325);
   --border: oklch(0.88 0.01 90);
   --input: oklch(0.92 0.01 90);
-  --ring: oklch(0.708 0 0);
+  --ring: oklch(0.269 0 0);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -72,7 +72,7 @@
   --destructive-foreground: oklch(0.72 0.17 22);
   --border: oklch(0.32 0.008 90);
   --input: oklch(0.36 0.008 90);
-  --ring: oklch(0.6 0.01 90);
+  --ring: oklch(0.8 0.01 90);
   --chart-1: oklch(0.68 0.19 44);
   --chart-2: oklch(0.66 0.11 184.7);
   --chart-3: oklch(0.6 0.09 227.392);
@@ -178,6 +178,30 @@
       min-height: 2.75rem;
       transform: translateY(-50%);
     }
+  }
+}
+
+/*
+ * What takes the focus, and the place a link leads to, stop below the header that stays on top and above the bar of a listing, not under them
+ * (ADR 0074): with Shift+Tab nearly every control of a long page went under the header, where nobody sees it.
+ */
+html {
+  scroll-padding-top: 4.5rem;
+}
+@media (width < 64rem) {
+  html:has([data-bottom-bar]) {
+    scroll-padding-bottom: 5rem;
+  }
+}
+
+/* Who has asked the system for less motion gets none. The circle of something that is loading still turns: it is what it says. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 

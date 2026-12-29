@@ -47,7 +47,8 @@ test("a person leaves feedback after the creator has answered, the stars show on
 
   // A guest sees the stars on the card, in the list ordered by rating, and the feedback of the tab.
   const guest = await browser.newPage()
-  await guest.goto("/creators?sort=RATING")
+  // Among those of a like name: a database that has seen many runs has a whole page of masters with more stars.
+  await guest.goto(`/creators?sort=RATING&q=${encodeURIComponent(creator.displayName)}`)
   await expect(guest.getByRole("combobox", { name: "Порядок мастеров" })).toContainText("По рейтингу")
   const card = guest.getByRole("article").filter({ hasText: creator.displayName })
   await expect(card).toContainText("(1 отзыв)")

@@ -49,6 +49,7 @@ function OrderNumbers() {
         <>
           <BarChart label="Заказы по месяцам" rows={rows} nameOf={(row) => row.month} series={ORDER_SERIES} />
           <Table
+            name="Заказы по месяцам, таблица"
             head={["Месяц создания", "Новые", "Взяты в работу", "Завершены", "Отклонены", "Без ответа", "Отменены", "Сумма завершённых"]}
             rows={rows.map((bucket) => [
               bucket.month,
@@ -79,6 +80,7 @@ function TenderNumbers() {
         <>
           <BarChart label="Биржа по месяцам" rows={rows} nameOf={(row) => row.month} series={TENDER_SERIES} />
           <Table
+            name="Биржа по месяцам, таблица"
             head={["Месяц создания", "Новые заявки", "С откликами", "Всего откликов", "Мастер выбран"]}
             rows={rows.map((bucket) => [bucket.month, String(bucket.newTenders), String(bucket.tendersWithBids), String(bucket.bids), String(bucket.chosenTenders)])}
           />
@@ -118,6 +120,7 @@ export function MetricsView() {
         <h2 className="text-xl font-semibold">Обращения по месяцам</h2>
         <BarChart label="Обращения по месяцам" rows={inquiryData} nameOf={(row) => row.month} series={INQUIRY_SERIES} />
         <Table
+          name="Обращения по месяцам, таблица"
           head={["Месяц", "Новые обращения", "С ответом", "Доля ответов", "За 72 часа", "Активных витрин"]}
           rows={inquiryData.map((bucket) => [
             bucket.month,
@@ -137,6 +140,7 @@ export function MetricsView() {
         <h2 className="text-xl font-semibold">Витрины по месяцам</h2>
         <BarChart label="Витрины по месяцам" rows={showcaseData} nameOf={(row) => row.month} series={SHOWCASE_SERIES} />
         <Table
+          name="Витрины по месяцам, таблица"
           head={["Месяц", "Опубликовано", "Активных витрин"]}
           rows={showcaseData.map((bucket) => [bucket.month, String(bucket.newlyPublished), String(bucket.activeShowcases)])}
         />
@@ -145,6 +149,7 @@ export function MetricsView() {
       <section className="flex flex-col gap-4">
         <h2 className="text-xl font-semibold">Витрины по статусам сейчас</h2>
         <Table
+          name="Витрины по статусам, таблица"
           head={["Статус", "Витрин"]}
           rows={showcases.data.byStatus.map((entry) => [SHOWCASE_STATUS_LABELS[entry.status], String(entry.count)])}
         />

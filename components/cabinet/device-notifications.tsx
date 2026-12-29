@@ -48,7 +48,7 @@ export function DeviceNotifications() {
   }
 
   return (
-    <section id={DEVICE_NOTIFICATIONS_ID} aria-labelledby={headingId} className="flex scroll-mt-24 flex-col gap-3">
+    <section id={DEVICE_NOTIFICATIONS_ID} aria-labelledby={headingId} className="flex scroll-mt-6 flex-col gap-3">
       <h2 id={headingId} className="text-lg font-semibold">
         Уведомления на это устройство
       </h2>

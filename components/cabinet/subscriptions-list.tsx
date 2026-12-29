@@ -32,6 +32,7 @@ function SubscriptionPages({ initial }: { initial: Page<CreatorSummary> }) {
   if (items.length === 0) return <NoSubscriptions />
   return (
     <div className="flex flex-col gap-6">
+      <h2 className="sr-only">Подписки</h2>
       <ul className="flex flex-col gap-4">
         {items.map((creator) => (
           <li key={creator.id}>

@@ -14,7 +14,7 @@ export function AuthShell({ title, description, children }: AuthShellProps) {
   return (
     <div className="min-h-screen bg-background">
       <Header />
-      <main {...CONTENT_TARGET} className="mx-auto flex w-full max-w-md scroll-mt-16 flex-col px-4 py-12 outline-none">
+      <main {...CONTENT_TARGET} className="mx-auto flex w-full max-w-md flex-col px-4 py-12 outline-none">
         <Card>
           <CardHeader>
             <CardTitle role="heading" aria-level={1} className="text-2xl">
