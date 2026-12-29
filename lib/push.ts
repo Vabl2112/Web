@@ -120,16 +120,29 @@ export const forgetRenewal = () => store("sessionStorage", PUSH_RENEWED_KEY, nul
  * the address. Returns whether there was something to do. A failure is not shown, the letters come anyway; the next tab tries again.
  */
 export async function renew(person: string): Promise<boolean> {
-  const wanted = canPush() && Notification.permission === "granted" && stored("localStorage", PUSH_OWNER_KEY) === person
+  const owner = stored("localStorage", PUSH_OWNER_KEY)
+  // The session of the owner may have ended by itself, without the way out that takes the notices along.
+  if (owner !== null && owner !== person) await closeAllNotices()
+  const wanted = canPush() && Notification.permission === "granted" && owner === person
   if (!wanted || stored("sessionStorage", PUSH_RENEWED_KEY) === person) return false
   store("sessionStorage", PUSH_RENEWED_KEY, person)
   await subscribe(false).catch(forgetRenewal)
   return true
 }
 
+async function closeShown(which?: GetNotificationOptions) {
+  if (!canPush() || Notification.permission !== "granted") return
+  const registration = await navigator.serviceWorker.getRegistration("/")
+  for (const notice of (await registration?.getNotifications(which)) ?? []) notice.close()
+}
+
 /** Takes the notices about [tag] from the screen of the device: the person sees the thing itself. */
 export async function closeNotices(tag: string) {
-  if (!canPush() || Notification.permission !== "granted" || stored("localStorage", PUSH_OWNER_KEY) === null) return
-  const registration = await navigator.serviceWorker.getRegistration("/")
-  for (const notice of (await registration?.getNotifications({ tag })) ?? []) notice.close()
+  if (stored("localStorage", PUSH_OWNER_KEY) !== null) await closeShown({ tag })
 }
+
+/**
+ * Takes all the notices of the site from the screen of the device: they name the people whom the person who has left deals with, and the
+ * next one at a shared computer would read them. A browser that fails here must hold nobody back.
+ */
+export const closeAllNotices = () => closeShown().catch(() => undefined)

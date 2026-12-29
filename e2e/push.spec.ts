@@ -1,5 +1,5 @@
 import { devices } from "@playwright/test"
-import { PushService } from "./support/push"
+import { PushService, SHOWN_KEY } from "./support/push"
 import { type Page, expect, test } from "./support/test"
 import { Api, newPerson, prepareCreator, pushIsOn, registerConfirmed, signIn } from "./support/world"
 
@@ -70,9 +70,12 @@ test("[AC-83] a master switches the notifications on, gets the first one and one
 
   // The end of the session ends the subscription; the same person gets it back with the next login, without a question.
   const before = device.messages.length
+  await page.evaluate(([key, tag]) => localStorage.setItem(key!, JSON.stringify(["greeting", tag])), [SHOWN_KEY, notice.tag])
   await page.getByRole("button", { name: "Меню аккаунта" }).click()
   await page.getByRole("menuitem", { name: "Выйти" }).click()
   await expect(page.getByRole("link", { name: "Войти" }).first()).toBeVisible()
+  // ADR 0071: the notices on the screen name the people the master deals with, and the next one at the computer must not read them.
+  expect(await page.evaluate((key) => localStorage.getItem(key), SHOWN_KEY)).toBe("[]")
   const renewed = page.waitForResponse((response) => response.url().endsWith("/v1/me/push-subscription") && response.status() === 204)
   await signIn(page, creator.person, "/cabinet/account")
   await renewed

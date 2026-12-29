@@ -11,6 +11,7 @@ import { forgetReturnTo } from "@/lib/auth/return-to"
 import { tellOtherTabs } from "@/lib/auth/tabs"
 import { forgetDrafts } from "@/lib/drafts"
 import { forgetGrownLists } from "@/lib/grown-lists"
+import { closeAllNotices } from "@/lib/push"
 import { SESSION } from "@/lib/reads"
 
 export type Account = components["schemas"]["Account"]
@@ -64,7 +65,7 @@ async function leaveTo(path: string) {
   tellOtherTabs("signed-out")
   forgetReturnTo()
   forgetDrafts()
-  await forgetEverything()
+  await Promise.all([forgetEverything(), closeAllNotices()])
   window.location.assign(path)
 }
 
