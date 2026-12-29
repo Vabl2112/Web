@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import { EggImage } from "@/components/egg-image"
 import { ImageViewer } from "@/components/image-viewer"
+import { quoted } from "@/lib/format"
 import type { ImageRef } from "@/lib/image-srcset"
 import { cn } from "@/lib/utils"
 
@@ -38,7 +39,7 @@ export function ListingPhotos({ photos, title }: { photos: ImageRef[]; title: st
                 at === 0 ? "rounded-l-2xl lg:aspect-auto" : "lg:aspect-square",
                 at === photos.length - 1 && "rounded-r-2xl",
               )}
-              aria-label={at === 0 ? `Открыть фото «${title}» на весь экран` : `Открыть фото ${at + 1} из ${photos.length}`}
+              aria-label={at === 0 ? `Открыть фото ${quoted(title)} на весь экран` : `Открыть фото ${at + 1} из ${photos.length}`}
               onClick={() => setOpen(at)}
             >
               <EggImage

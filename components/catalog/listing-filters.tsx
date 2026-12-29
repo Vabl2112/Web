@@ -4,6 +4,7 @@ import { Check, ChevronDown, ChevronRight, X } from "lucide-react"
 import { CityFilter } from "@/components/catalog/city-filter"
 import { PriceFilter } from "@/components/catalog/price-filter"
 import { type CatalogQuery, type Category, type CategoryFeature, LISTING_TYPES, type ListingFacets, catalogHref, chosenCategory, toggleOption, withLinkedCategory } from "@/lib/catalog"
+import { quoted } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
 const BASE = "/listings"
@@ -309,7 +310,7 @@ export function activeChipsOf(categories: Category[], query: CatalogQuery): Acti
   if (query.inStock) chips.push({ key: "inStock", label: "В наличии", without: { ...query, inStock: undefined } })
   if (query.verified) chips.push({ key: "verified", label: "Проверенные мастера", without: { ...query, verified: undefined } })
   if (query.cityId) chips.push({ key: "city", label: query.cityName ?? "Город", without: { ...query, cityId: undefined, cityName: undefined } })
-  if (query.q) chips.push({ key: "q", label: `«${query.q}»`, without: { ...query, q: undefined } })
+  if (query.q) chips.push({ key: "q", label: quoted(query.q), without: { ...query, q: undefined } })
   return chips
 }
 

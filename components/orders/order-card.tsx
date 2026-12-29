@@ -80,7 +80,7 @@ export function OrderCard({ id }: { id: string }) {
         {terms.length > 0 ? (
           <>
             <dt className="text-muted-foreground">Условия</dt>
-            <dd>{terms.join(" · ")}</dd>
+            <dd className="first-letter:uppercase">{terms.join(" · ")}</dd>
           </>
         ) : null}
       </dl>

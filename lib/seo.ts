@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { type CatalogQuery, type Category, catalogPath, chosenCategory } from "@/lib/catalog"
+import { quoted } from "@/lib/format"
 import { OPEN_GRAPH } from "@/lib/site"
 
 /** How long the text under a link in a search is at most: search engines cut a longer one. */
@@ -54,7 +55,7 @@ const SECTION_TEXTS: Record<SectionPath, SectionTexts> = {
   "/creators": {
     title: "Мастера: витрины с работами, ценами и отзывами",
     heading: "Мастера",
-    description: "Найдите своего мастера: смотрите работы и отзывы.",
+    description: "Найдите мастера по работам, ценам и отзывам.",
   },
   "/listings": {
     title: "Услуги и товары мастеров: готовые вещи и работы на заказ",
@@ -72,17 +73,17 @@ const CATEGORY_TEXTS: Record<SectionPath, (name: string) => SectionTexts> = {
   "/creators": (name) => ({
     title: `${name}: мастера, работы и отзывы`,
     heading: `${name}: мастера`,
-    description: `Мастера в категории «${name}»: посмотрите работы, цены и отзывы на витринах и договоритесь напрямую.`,
+    description: `Мастера в категории ${quoted(name)}: посмотрите работы, цены и отзывы на витринах и договоритесь напрямую.`,
   }),
   "/listings": (name) => ({
     title: `${name}: услуги, готовые вещи и работы на заказ`,
     heading: `${name}: услуги и товары`,
-    description: `Услуги, готовые вещи и работы на заказ в категории «${name}» напрямую от мастеров: с ценами, фотографиями и отзывами.`,
+    description: `Услуги, готовые вещи и работы на заказ в категории ${quoted(name)} напрямую от мастеров: с ценами, фотографиями и отзывами.`,
   }),
   "/gallery": (name) => ({
     title: `${name}: фото работ мастеров`,
     heading: `${name}: фото работ`,
-    description: `Фотографии работ в категории «${name}». Нажмите на работу, чтобы рассмотреть её крупно и перейти на витрину автора.`,
+    description: `Фотографии работ в категории ${quoted(name)}. Нажмите на работу, чтобы рассмотреть её крупно и перейти на витрину автора.`,
   }),
 }
 

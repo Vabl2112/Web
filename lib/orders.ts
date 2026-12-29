@@ -182,9 +182,13 @@ export interface OrderEvent {
   note?: string
 }
 
-/** What an order is called on its own page: who started it, or that it comes from the board (ADR 0047). */
-export function orderTitleOf(order: Pick<Order, "initiator" | "tenderId">): string {
+/**
+ * What an order is called on its own page: who started it, or that it comes from the board (ADR 0047). Once both sides have agreed it is
+ * no request any more: «Запрос заказа» beside «Получен» contradicts itself (ADR 0078).
+ */
+export function orderTitleOf(order: Pick<Order, "initiator" | "tenderId" | "acceptedAt">): string {
   if (order.tenderId) return "Заказ по заявке"
+  if (order.acceptedAt) return "Заказ"
   return order.initiator === "BUYER" ? "Запрос заказа" : "Предложение заказа"
 }
 
@@ -192,7 +196,7 @@ export function orderTitleOf(order: Pick<Order, "initiator" | "tenderId">): stri
  * What the order is about, for a list: the listing, or the title of the request of the board, which is the first line of the text of such
  * an order (ADR 0047). [text] is what is left to say below it.
  */
-export function orderSubjectOf(order: Pick<Order, "initiator" | "tenderId" | "listing" | "text">): { title: string; text: string } {
+export function orderSubjectOf(order: Pick<Order, "initiator" | "tenderId" | "acceptedAt" | "listing" | "text">): { title: string; text: string } {
   if (order.listing) return { title: order.listing.title, text: order.text }
   if (!order.tenderId) return { title: orderTitleOf(order), text: order.text }
   const [title, ...rest] = order.text.split("\n")

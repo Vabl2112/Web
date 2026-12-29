@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
+import { Trash2 } from "lucide-react"
 import { useForm } from "react-hook-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { ReviewBadge } from "@/components/cabinet/badges"
@@ -145,22 +146,27 @@ function WorkTile({ item, index, count, busy, onMove, onRemove }: WorkTileProps)
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-border p-3">
       <EggImage image={item.image} alt={item.title ?? ""} sizes="(min-width: 768px) 25vw, 50vw" className="aspect-square w-full rounded-lg object-cover" />
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-col items-start gap-2">
         <ReviewBadge status={item.reviewStatus} />
-        <span className="truncate text-sm">{item.title ?? item.category.name}</span>
+        <span className="max-w-full truncate text-sm">{item.title ?? item.category.name}</span>
       </div>
       {item.rejectionReason ? <p className="text-sm text-destructive">{item.rejectionReason}</p> : null}
-      <div className="flex flex-wrap gap-1">
-        <Button type="button" variant="outline" size="sm" disabled={busy || index === 0} aria-label="Поднять выше" onClick={() => onMove(index, index - 1)}>
-          ←
-        </Button>
-        <Button type="button" variant="outline" size="sm" disabled={busy || index === count - 1} aria-label="Опустить ниже" onClick={() => onMove(index, index + 1)}>
-          →
-        </Button>
-        <EditWorkButton item={item} disabled={busy} />
-        <Button type="button" variant="ghost" size="sm" className="ml-auto" disabled={busy} onClick={onRemove}>
-          Удалить
-        </Button>
+      {/* Two rows at the bottom of the tile, so that the buttons of a row stand at one height however long the titles are (ADR 0078). */}
+      <div className="mt-auto flex flex-col gap-1">
+        <div className="flex gap-1">
+          <Button type="button" variant="outline" size="sm" className="flex-1" disabled={busy || index === 0} aria-label="Поднять выше" onClick={() => onMove(index, index - 1)}>
+            ←
+          </Button>
+          <Button type="button" variant="outline" size="sm" className="flex-1" disabled={busy || index === count - 1} aria-label="Опустить ниже" onClick={() => onMove(index, index + 1)}>
+            →
+          </Button>
+        </div>
+        <div className="flex gap-1">
+          <EditWorkButton item={item} disabled={busy} className="min-w-0 flex-1" />
+          <Button type="button" variant="ghost" size="sm" aria-label="Удалить" title="Удалить" disabled={busy} onClick={onRemove}>
+            <Trash2 aria-hidden className="size-4" />
+          </Button>
+        </div>
       </div>
     </li>
   )

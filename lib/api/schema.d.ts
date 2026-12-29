@@ -3370,10 +3370,12 @@ export interface components {
         CityList: {
             items: components["schemas"]["City"][];
         };
+        /** @description The maker of a listing. `avatar` is omitted while the showcase has no approved one. */
         CreatorRef: {
             /** Format: uuid */
             id: string;
             displayName: string;
+            avatar?: components["schemas"]["ImageRef"];
         };
         /**
          * @default NEWEST

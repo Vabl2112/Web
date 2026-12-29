@@ -30,16 +30,9 @@ function FeedPlace({ item, cityId }: { item: FeedItem; cityId?: string }) {
       return item.post ? (
         <PostCard
           post={item.post}
-          aside={
-            item.recommended ? (
-              <div className="flex shrink-0 flex-col items-end gap-1">
-                <span className="text-xs text-muted-foreground">Рекомендация</span>
-                {/* Why it is recommended (ADR 0032): the categories one follows, writes to or orders from, else the city. */}
-                {item.reason ? <span className="text-[11px] text-muted-foreground">{REASON_LABELS[item.reason]}</span> : null}
-                <SubscribeButton creatorId={item.post.creatorId} initialCount={0} initialSubscribed={false} compact />
-              </div>
-            ) : null
-          }
+          // Why it is recommended (ADR 0032): the categories one follows, writes to or orders from, else the city.
+          note={item.recommended ? (item.reason ? REASON_LABELS[item.reason] : "Рекомендация") : undefined}
+          aside={item.recommended ? <SubscribeButton creatorId={item.post.creatorId} initialCount={0} initialSubscribed={false} compact /> : null}
         />
       ) : null
     case "LISTINGS":

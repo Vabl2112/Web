@@ -28,7 +28,7 @@ import { creatorKey, refreshAdmin } from "@/lib/admin-hooks"
 import { type ReviewStatus, suspensionText } from "@/lib/cabinet"
 import type { Calculator } from "@/lib/calculator"
 import { LISTING_TYPE_LABELS } from "@/lib/catalog"
-import { formatListingPrice } from "@/lib/format"
+import { formatListingPrice, quoted } from "@/lib/format"
 import { quickReviewsText } from "@/lib/metrics"
 import {
   type AdminCreatorView,
@@ -435,7 +435,7 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
     switch (dialog.kind) {
       case "reject":
         await unwrap(api.POST("/v1/admin/creators/{id}/reject", { ...path, body: { reason } }))
-        await goOn(`Витрина «${name}» отклонена.`)
+        await goOn(`Витрина ${quoted(name)} отклонена.`)
         break
       case "suspend":
         await unwrap(api.POST("/v1/admin/creators/{id}/suspend", { ...path, body: { reason } }))
@@ -484,7 +484,7 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
         <div className="flex flex-wrap items-center gap-2">
           {main === "showcase" ? (
             <>
-              <Button disabled={busy} onClick={() => void approve(`Витрина «${name}» одобрена.`, () => unwrap(api.POST("/v1/admin/creators/{id}/approve", { ...path, body: { revision } })))}>
+              <Button disabled={busy} onClick={() => void approve(`Витрина ${quoted(name)} одобрена.`, () => unwrap(api.POST("/v1/admin/creators/{id}/approve", { ...path, body: { revision } })))}>
                 Одобрить витрину
               </Button>
               <Button variant="destructive" disabled={busy} onClick={() => setDialog({ kind: "reject" })}>
@@ -493,12 +493,12 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
             </>
           ) : null}
           {main === "content" ? (
-            <Button disabled={busy} onClick={() => void approve(`Материалы витрины «${name}» одобрены.`, () => approveContent())}>
+            <Button disabled={busy} onClick={() => void approve(`Материалы витрины ${quoted(name)} одобрены.`, () => approveContent())}>
               Одобрить всё ожидающее ({pendingRefsOf(view).length})
             </Button>
           ) : null}
           {main === "text" ? (
-            <Button disabled={busy} onClick={() => void approve(`Текст витрины «${name}» проверен.`, () => approveContent())}>
+            <Button disabled={busy} onClick={() => void approve(`Текст витрины ${quoted(name)} проверен.`, () => approveContent())}>
               Текст в порядке
             </Button>
           ) : null}

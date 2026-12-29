@@ -124,13 +124,14 @@ function Settings({ account }: { account: Account }) {
   const dangerId = useId()
   return (
     <div className="flex max-w-xl flex-col gap-8">
+      <h2 className="-mb-2 text-2xl font-semibold">Настройки</h2>
       <AccountSettings account={account} />
       <DeviceNotifications />
       <NotificationSettings />
       <section aria-labelledby={dangerId} className="flex flex-col gap-3 rounded-2xl border border-destructive/40 p-5">
-        <h2 id={dangerId} className="text-lg font-semibold">
+        <h3 id={dangerId} className="text-lg font-semibold">
           Удаление аккаунта
-        </h2>
+        </h3>
         <p className="text-sm text-muted-foreground">
           Если вы больше не хотите пользоваться EGG, аккаунт можно удалить. Что при этом произойдёт, вы увидите перед подтверждением.
         </p>

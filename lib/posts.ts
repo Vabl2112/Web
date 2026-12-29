@@ -1,6 +1,6 @@
 import type { components } from "@/lib/api/schema"
 import { imageFileProblem } from "@/lib/media"
-import { pluralRu } from "@/lib/format"
+import { pluralRu, quoted } from "@/lib/format"
 
 type Schemas = components["schemas"]
 export type Post = Schemas["Post"]
@@ -56,7 +56,7 @@ export function previewOfText(text: string, length = POST_PREVIEW_LENGTH): { sho
 /** The first message about a post starts with its beginning, as a message about a listing names the listing. */
 export function postMessagePrefill(text: string | undefined): string {
   if (!text) return "Здравствуйте! Пишу по поводу вашего поста."
-  return `Здравствуйте! Пишу по поводу вашего поста «${previewOfText(text.replace(/\s+/g, " "), POST_QUOTE_LENGTH).shown}».`
+  return `Здравствуйте! Пишу по поводу вашего поста ${quoted(previewOfText(text.replace(/\s+/g, " "), POST_QUOTE_LENGTH).shown)}.`
 }
 
 export const subscribersText = (count: number) => `${count} ${pluralRu(count, ["подписчик", "подписчика", "подписчиков"])}`

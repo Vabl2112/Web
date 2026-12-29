@@ -1,12 +1,13 @@
 import type { ReactNode } from "react"
 import Link from "@/components/link"
-import { BadgeCheck, Hammer, MapPin, Package, Sparkles, Truck, type LucideIcon } from "lucide-react"
+import { BadgeCheck, MapPin, Truck } from "lucide-react"
+import { NoPhoto } from "@/components/catalog/no-photo"
 import { RatingCompact } from "@/components/catalog/rating-stars"
 import { EggImage } from "@/components/egg-image"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { initialsOf } from "@/lib/auth/initials"
-import { LISTING_TYPE_LABELS, type ListingSummary, type ListingType } from "@/lib/catalog"
+import { LISTING_TYPE_LABELS, type ListingSummary } from "@/lib/catalog"
 import { formatListingPrice } from "@/lib/format"
 import { cn } from "@/lib/utils"
 
@@ -22,22 +23,18 @@ interface ListingCardProps {
   first?: boolean
 }
 
-/** What stands in place of the photo of a listing that has none: the sign of its type. */
-const TYPE_ICONS: Record<ListingType, LucideIcon> = { SERVICE: Sparkles, READY_PRODUCT: Package, MADE_TO_ORDER: Hammer }
-
 function placeOf(listing: ListingSummary): string {
   return [listing.city?.name, listing.deliveryAvailable ? "доставка" : null].filter(Boolean).join(" · ")
 }
 
 function Photo({ listing, sizes, first, className }: { listing: ListingSummary; sizes: string; first?: boolean; className?: string }) {
-  const Icon = TYPE_ICONS[listing.type]
   return (
     <div className={cn("relative aspect-square shrink-0 overflow-hidden bg-muted", className)}>
       <Link href={`/listings/${listing.id}`} tabIndex={-1} aria-hidden className="flex size-full items-center justify-center">
         {listing.photo ? (
           <EggImage image={listing.photo} alt="" sizes={sizes} priority={first} className="size-full object-cover transition-transform duration-300 group-hover:scale-105" />
         ) : (
-          <Icon aria-hidden className="size-10 text-muted-foreground/50" />
+          <NoPhoto type={listing.type} className="size-full" />
         )}
       </Link>
       <Badge variant="secondary" className="pointer-events-none absolute top-3 left-3">
@@ -47,12 +44,15 @@ function Photo({ listing, sizes, first, className }: { listing: ListingSummary; 
   )
 }
 
-/** The link itself is cut to two lines, not the heading around it: the hidden rest of a long title would lie over the button below. */
+/**
+ * The text inside the link is cut to two lines, not the heading around it: the hidden rest of a long title would lie over the button below.
+ * The link keeps the height of a fingertip when the title is one short word (ADR 0078).
+ */
 function Title({ listing, className }: { listing: ListingSummary; className?: string }) {
   return (
     <h3 className={cn("leading-snug font-semibold text-foreground", className)}>
-      <Link href={`/listings/${listing.id}`} className="line-clamp-2 transition-colors hover:text-foreground/80">
-        {listing.title}
+      <Link href={`/listings/${listing.id}`} className="touch-area block transition-colors hover:text-foreground/80">
+        <span className="line-clamp-2">{listing.title}</span>
       </Link>
     </h3>
   )
@@ -105,7 +105,11 @@ function Maker({ listing, className }: { listing: ListingSummary; className?: st
   return (
     <Link href={`/creators/${listing.creator.id}`} className={cn("touch-area flex items-center gap-2 transition-opacity hover:opacity-80", className)}>
       <Avatar className="size-6">
-        <AvatarFallback className="text-[11px]">{initialsOf(listing.creator.displayName)}</AvatarFallback>
+        {listing.creator.avatar ? (
+          <EggImage image={listing.creator.avatar} alt="" sizes="24px" className="size-full object-cover" />
+        ) : (
+          <AvatarFallback className="text-[11px]">{initialsOf(listing.creator.displayName)}</AvatarFallback>
+        )}
       </Avatar>
       <span className="min-w-0 truncate text-sm text-muted-foreground">{listing.creator.displayName}</span>
     </Link>

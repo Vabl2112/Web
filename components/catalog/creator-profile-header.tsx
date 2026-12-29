@@ -40,12 +40,12 @@ export function CreatorProfileHeader({
           image={creator.avatar}
           alt=""
           sizes="176px"
-          className="size-16 shrink-0 rounded-full object-cover shadow-lg ring-4 ring-background sm:row-span-2 sm:size-36 lg:size-44"
+          className="size-16 shrink-0 rounded-full object-cover shadow-lg ring-4 ring-background sm:row-span-3 sm:size-36 lg:size-44"
         />
       ) : (
         <span
           aria-hidden
-          className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted text-2xl font-semibold text-muted-foreground shadow-lg ring-4 ring-background sm:row-span-2 sm:size-36 sm:text-5xl lg:size-44"
+          className="flex size-16 shrink-0 items-center justify-center rounded-full bg-muted text-2xl font-semibold text-muted-foreground shadow-lg ring-4 ring-background sm:row-span-3 sm:size-36 sm:text-5xl lg:size-44"
         >
           {initialsOf(creator.displayName)}
         </span>
@@ -82,8 +82,9 @@ export function CreatorProfileHeader({
         ) : null}
         {creator.bio ? <ClampedText text={creator.bio} className="max-w-lg whitespace-pre-line wrap-anywhere text-muted-foreground" /> : null}
         {creator.ordersPausedUntil ? <PauseNote until={creator.ordersPausedUntil} /> : null}
-        {children}
       </div>
+      {/* On a computer the buttons go under the tags too: beside them they took three rows (ADR 0078). */}
+      {children ? <div className="col-span-2 flex min-w-0 flex-col gap-3 sm:col-span-1 sm:col-start-2 sm:gap-4 lg:col-span-2">{children}</div> : null}
       {place || creator.tags.length > 0 ? (
         <div className="col-span-2 flex min-w-0 flex-col items-start gap-4 sm:col-span-1 sm:col-start-2 lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:items-end">
           {place ? (

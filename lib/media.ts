@@ -1,6 +1,7 @@
 import { api } from "@/lib/api/client"
 import { unwrap } from "@/lib/api/answers"
 import type { components } from "@/lib/api/schema"
+import { quoted } from "@/lib/format"
 
 export type MediaUpload = components["schemas"]["MediaUpload"]
 
@@ -55,7 +56,7 @@ export function chooseImages<F extends { name: string; size: number; type: strin
 ): { fitting: F[]; note: string | null } {
   const wrong = files.flatMap((file) => {
     const problem = imageFileProblem(file)
-    return problem === null ? [] : [files.length === 1 ? problem : `«${file.name}» не добавлен. ${problem}`]
+    return problem === null ? [] : [files.length === 1 ? problem : `${quoted(file.name)} не добавлен. ${problem}`]
   })
   const good = files.filter((file) => imageFileProblem(file) === null)
   const fitting = good.slice(0, Math.max(0, max - already))

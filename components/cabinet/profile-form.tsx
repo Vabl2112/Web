@@ -146,6 +146,7 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
+      <h2 className="text-2xl font-semibold">Профиль</h2>
       <Avatar profile={profile} onChange={(file) => void changeAvatar(file)} onError={fail} busy={uploading} />
       <form onSubmit={save} noValidate className="flex flex-col gap-4">
         {failure ? <FormAlert message={failure} /> : null}

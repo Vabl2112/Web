@@ -30,7 +30,7 @@ import { EMPTY_LISTING, type ListingValues, listingRequest, listingSchema, listi
 import { refreshCabinet, useCategories, useMyListings } from "@/lib/cabinet-hooks"
 import { type City, LISTING_TYPES, LISTING_TYPE_LABELS } from "@/lib/catalog"
 import { useCreationKey, withKey } from "@/lib/creation-key"
-import { formatListingPrice } from "@/lib/format"
+import { formatListingPrice, quoted } from "@/lib/format"
 import { applyFieldErrors } from "@/lib/form-errors"
 import { useUnsavedWarning } from "@/lib/unsaved"
 
@@ -279,7 +279,7 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
     })
 
   const remove = () => {
-    if (!window.confirm(`Удалить позицию «${listing.title}»?`)) return
+    if (!window.confirm(`Удалить позицию ${quoted(listing.title)}?`)) return
     void run(() => expectOk(api.DELETE("/v1/me/listings/{id}", { params: { path: { id: listing.id } } })))
   }
 
@@ -288,7 +288,7 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-border p-3">
       <div className="flex gap-3">
-        <button type="button" onClick={onEdit} aria-label={`Изменить «${listing.title}»`} tabIndex={-1} className="size-16 shrink-0 cursor-pointer sm:size-20">
+        <button type="button" onClick={onEdit} aria-label={`Изменить ${quoted(listing.title)}`} tabIndex={-1} className="size-16 shrink-0 cursor-pointer sm:size-20">
           {cover ? (
             <EggImage image={cover.image} alt="" sizes="80px" className="size-full rounded-lg object-cover" />
           ) : (

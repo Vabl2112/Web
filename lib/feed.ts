@@ -8,8 +8,8 @@ export type RecommendationReason = Schemas["RecommendationReason"]
 
 /** Why the feed recommends a post, said under the mark «Рекомендация» (ADR 0032). */
 export const REASON_LABELS: Record<RecommendationReason, string> = {
-  INTERESTS: "По вашим интересам",
-  CITY: "В вашем городе",
+  INTERESTS: "Рекомендация по вашим интересам",
+  CITY: "Рекомендация в вашем городе",
 }
 
 /** How many places of the feed one page holds; posts and rails count alike (ADR 0025). */

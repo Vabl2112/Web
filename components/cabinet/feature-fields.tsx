@@ -26,7 +26,7 @@ function ManyOptions({ feature, chosen, onToggle }: { feature: CategoryFeature; 
             <input
               id={`${id}-${option.id}`}
               type="checkbox"
-              className="size-4 accent-foreground"
+              className="size-4 shrink-0 accent-foreground"
               checked={chosen.includes(option.id)}
               onChange={() => onToggle(option.id)}
             />

@@ -3,6 +3,7 @@
 import { ConfirmAddress } from "@/components/auth/confirm-address"
 import { MessageComposer } from "@/components/messaging/message-composer"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { quoted } from "@/lib/format"
 import type { MessageContent } from "@/lib/messaging"
 
 interface WriteDialogProps {
@@ -25,7 +26,7 @@ export function WriteDialog({ open, onOpenChange, creatorId, about, prefill, ema
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Написать мастеру</DialogTitle>
-          <DialogDescription>{about ? `Вы спрашиваете о позиции «${about}».` : "Расскажите, что вас интересует."}</DialogDescription>
+          <DialogDescription>{about ? `Вы спрашиваете о позиции ${quoted(about)}.` : "Расскажите, что вас интересует."}</DialogDescription>
         </DialogHeader>
         {emailVerified ? (
           <MessageComposer

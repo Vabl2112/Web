@@ -161,6 +161,9 @@ describe("orders", () => {
     expect(historyOf(chosen).map((event) => event.label)).toEqual(["Покупатель выбрал отклик мастера"])
     expect(orderTitleOf(order)).toBe("Запрос заказа")
     expect(orderTitleOf({ initiator: "CREATOR" })).toBe("Предложение заказа")
+    // Once both sides have agreed it is no request any more (ADR 0078).
+    expect(orderTitleOf({ initiator: "BUYER", acceptedAt: order.createdAt })).toBe("Заказ")
+    expect(orderTitleOf({ initiator: "CREATOR", acceptedAt: order.createdAt })).toBe("Заказ")
   })
 
   it("names an order in a list by its listing, by the title of the request of the board, or by who started it", () => {

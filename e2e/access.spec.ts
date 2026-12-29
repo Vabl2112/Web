@@ -1,5 +1,5 @@
 import { type Page, expect, test } from "./support/test"
-import { newPerson, prepareCreator, registerConfirmed, signIn } from "./support/world"
+import { newPerson, prepareCreator, publishCreator, registerConfirmed, signIn } from "./support/world"
 
 // ADR 0061: a keyboard, a finger and a bad network.
 
@@ -96,7 +96,14 @@ test.describe("on a phone", () => {
 
   test("the controls are as large as a fingertip", async ({ page, browserName }) => {
     test.skip(browserName === "firefox", "Firefox does not emulate a phone")
-    const creator = await prepareCreator("access-touch", { publish: true })
+    const creator = await prepareCreator("access-touch")
+    // A title of one short word is one line, which is the smallest link of a card (ADR 0078).
+    const { items } = await creator.api.ok<{ items: { category: { id: string } }[] }>(creator.api.get("/me/listings"))
+    await creator.api.ok(
+      creator.api.post("/me/listings", { type: "SERVICE", title: "Урок", description: "Занятие.", categoryId: items[0]!.category.id, deliveryAvailable: false }),
+      201,
+    )
+    await publishCreator(creator)
     for (const path of ["/", "/creators", "/listings", "/search", `/creators/${creator.creatorId}`]) {
       await page.goto(path)
       await expect(page.getByRole("contentinfo")).toBeVisible()

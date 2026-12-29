@@ -74,6 +74,8 @@ test("a buyer orders a listing, the master names a price, the buyer agrees, the 
   await buyerPage.getByRole("button", { name: "Получил" }).click()
   await buyerPage.getByRole("dialog", { name: "Всё получили?" }).getByRole("button", { name: "Получил" }).click()
   await expect(buyerPage.getByText("Получен").first()).toBeVisible()
+  // A finished order is no request any more (ADR 0078).
+  await expect(buyerPage.getByRole("heading", { name: "Заказ", exact: true })).toBeVisible()
   await expect(buyerPage.getByRole("region", { name: "История заказа" })).toContainText("Покупатель согласился, заказ в работе")
   await expect(buyerPage.getByText(/Оценк[аи] покупател/)).toHaveCount(0)
 

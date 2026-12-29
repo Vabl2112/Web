@@ -41,7 +41,7 @@ const COLLAGE = [
 const REASON_ICONS = [Users, ImageIcon, Star, BadgeCheck]
 
 /** The place of a row of suggestions between the sections of the landing. */
-const SUGGESTION_ROW = "mx-auto max-w-6xl px-4 py-8"
+const SUGGESTION_ROW = "mx-auto max-w-7xl px-4 py-8"
 
 interface LandingProps {
   /** The newest works of the gallery: the collage takes the first ones, the preview of the gallery the next ones. */
