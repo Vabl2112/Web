@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { VerifiedBadge } from "@/components/catalog/verified-badge"
+import { LoadFailure } from "@/components/load-failure"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
@@ -534,13 +535,13 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
 
 /** The card of one showcase for the moderator: the preview as a visitor would see it, with what still waits for approval next to it. */
 export function ModerationReview({ creatorId, queue }: { creatorId: string; queue?: ModerationQueueState }) {
-  const { data, error, isLoading } = useGet(creatorKey(creatorId), () => api.GET("/v1/admin/creators/{id}", { params: { path: { id: creatorId } } }), {
+  const { data, error, isLoading, mutate } = useGet(creatorKey(creatorId), () => api.GET("/v1/admin/creators/{id}", { params: { path: { id: creatorId } } }), {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
   })
   if (error?.status === 403) return <NoAccess />
   if (error?.status === 404) return <FormAlert message="Витрина не найдена." />
-  if (error) return <FormAlert message={errorTextOf(error)} />
+  if (error) return <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} />
   if (isLoading || !data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   return <Review view={data} queue={queue ?? queueOf(data)} />
 }

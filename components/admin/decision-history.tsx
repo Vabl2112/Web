@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { FormAlert } from "@/components/auth/form-alert"
+import { LoadFailure } from "@/components/load-failure"
 import { Button } from "@/components/ui/button"
 import { decisionsKey } from "@/lib/admin-hooks"
 import { api } from "@/lib/api/client"
@@ -26,13 +26,13 @@ function Decision({ decision }: { decision: AdminDecision }) {
 /** What was decided about a person (ADR 0066): their showcase, account, requests, reviews and the complaints about them. */
 export function DecisionHistory({ userId }: { userId: string }) {
   const [limit, setLimit] = useState(LATEST_DECISIONS)
-  const { data, error } = useGet(decisionsKey(userId, limit), () => api.GET("/v1/admin/users/{id}/decisions", { params: { path: { id: userId }, query: { limit } } }), {
+  const { data, error, mutate } = useGet(decisionsKey(userId, limit), () => api.GET("/v1/admin/users/{id}/decisions", { params: { path: { id: userId }, query: { limit } } }), {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
     keepPreviousData: true,
   })
   if (error?.status === 404) return <p className="text-sm text-muted-foreground">Аккаунт удалён, истории больше нет.</p>
-  if (error) return <FormAlert message={errorTextOf(error)} />
+  if (error) return <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} />
   if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   if (data.items.length === 0) return <p className="text-sm text-muted-foreground">Решений ещё не было.</p>
   return (

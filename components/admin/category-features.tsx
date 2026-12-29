@@ -3,6 +3,7 @@
 import { type FormEvent, type ReactNode, useState } from "react"
 import { ArrowDown, ArrowUp, Archive, ArchiveRestore, Pencil, Plus } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
+import { LoadFailure } from "@/components/load-failure"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -281,13 +282,13 @@ function AddFeature({ categoryId, categoryName }: { categoryId: string; category
  * an archived feature or option is no longer offered, but stays on the listings that have it.
  */
 export function CategoryFeatures({ categoryId, categoryName }: { categoryId: string; categoryName: string }) {
-  const { data, error } = useGet(KEY, () => api.GET("/v1/admin/category-features"), QUIET)
+  const { data, error, mutate } = useGet(KEY, () => api.GET("/v1/admin/category-features"), QUIET)
   const category = data?.items.find((candidate) => candidate.id === categoryId)
   const features = [...(category?.features ?? [])].sort((a, b) => a.position - b.position)
   return (
     <section className="flex flex-col gap-3" aria-label={`Характеристики: ${categoryName}`}>
       <h2 className="font-semibold">Характеристики позиций</h2>
-      {error ? <FormAlert message={fieldTextOf(error)} /> : null}
+      {error ? <LoadFailure message={fieldTextOf(error)} onRetry={() => mutate()} /> : null}
       {!data && !error ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {features.length > 0 ? (
         <ul className="flex flex-col gap-3">

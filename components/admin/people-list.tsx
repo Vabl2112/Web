@@ -9,6 +9,7 @@ import { ReasonDialog } from "@/components/admin/reason-dialog"
 import { FormAlert } from "@/components/auth/form-alert"
 import { ShowcaseStatusBadge } from "@/components/cabinet/badges"
 import { EmptyState, MoreButton } from "@/components/catalog/more-button"
+import { LoadFailure } from "@/components/load-failure"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -172,7 +173,7 @@ export function PeopleList() {
         {tooShortText(text)}
       </p>
       {failure ? <FormAlert message={failure} /> : null}
-      {error && !data ? <FormAlert message={errorTextOf(error)} /> : null}
+      {error && !data ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
       {isLoading && !data ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {data && people.length === 0 ? <EmptyState>{nobodyText(query, suspendedOnly)}</EmptyState> : null}
       {people.length > 0 ? (

@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test"
 import { solidPng } from "./support/image"
 import { expect, test } from "./support/test"
-import { Api, adminApi, boardIsOn, newPerson, ordersAreOn, prepareCreator, registerConfirmed, seenBy, signIn } from "./support/world"
+import { ADMIN, Api, adminApi, boardIsOn, messagingIsOn, newPerson, ordersAreOn, prepareCreator, registerConfirmed, seenBy, signIn } from "./support/world"
 
 // What a person sees and what is made when the connection breaks (ADR 0076).
 const NO_CONNECTION = "Нет связи с сайтом. Проверьте интернет и попробуйте ещё раз."
@@ -153,7 +153,7 @@ test("a name, a text or an address without a space does not widen a page", async
   }
 })
 
-test("a list that could not be read says why and is read again by its button", async ({ page }) => {
+test("a list that could not be read says why and is read again by its button", async ({ page, browser }) => {
   const buyer = newPerson("unread")
   await registerConfirmed(buyer)
   await signIn(page, buyer, "/cabinet/account")
@@ -170,4 +170,22 @@ test("a list that could not be read says why and is read again by its button", a
     await expect(page.getByRole("main").getByRole("alert")).toHaveCount(0)
     await expect(page.getByRole("main")).toContainText(there)
   }
+  if (await messagingIsOn()) {
+    await page.route(/\/api\/v1\/conversations/, (route) => route.abort("internetdisconnected"))
+    await page.getByRole("button", { name: /^Сообщения/ }).first().click()
+    const chat = page.getByRole("dialog", { name: "Сообщения" })
+    await expect(chat.getByRole("alert")).toHaveText(NO_CONNECTION)
+    await page.unroute(/\/api\/v1\/conversations/)
+    await chat.getByRole("button", { name: "Повторить" }).click()
+    await expect(chat.getByRole("alert")).toHaveCount(0)
+  }
+  const admin = await (await browser.newContext({ locale: "ru-RU" })).newPage()
+  await signIn(admin, ADMIN, "/admin")
+  await admin.route(/\/api\/v1\/admin\/moderation\/queue/, (route) => route.abort("internetdisconnected"))
+  await admin.goto("/admin/moderation")
+  await expect(admin.getByRole("main").getByRole("alert")).toHaveText(NO_CONNECTION)
+  await admin.unroute(/\/api\/v1\/admin\/moderation\/queue/)
+  await admin.getByRole("main").getByRole("button", { name: "Повторить" }).click()
+  await expect(admin.getByRole("main").getByRole("alert")).toHaveCount(0)
+  await admin.context().close()
 })

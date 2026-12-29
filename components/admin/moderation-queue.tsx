@@ -1,11 +1,11 @@
 "use client"
 
 import Link from "@/components/link"
-import { FormAlert } from "@/components/auth/form-alert"
 import { NoAccess } from "@/components/admin/no-access"
 import { WaitingCount } from "@/components/waiting-count"
 import { ShowcaseStatusBadge } from "@/components/cabinet/badges"
 import { Chip } from "@/components/catalog/filters"
+import { LoadFailure } from "@/components/load-failure"
 import { Badge } from "@/components/ui/badge"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
@@ -32,7 +32,7 @@ const QUEUE_PAGE = 60
 export function ModerationQueue({ state }: { state: ModerationQueueState }) {
   const now = useNow()
   const { data: counters } = useModerationCounters()
-  const { data, error, isLoading } = useGet(queueKey(state), () => api.GET("/v1/admin/moderation/queue", { params: { query: { state, limit: QUEUE_PAGE } } }), {
+  const { data, error, isLoading, mutate } = useGet(queueKey(state), () => api.GET("/v1/admin/moderation/queue", { params: { query: { state, limit: QUEUE_PAGE } } }), {
     shouldRetryOnError: false,
     revalidateOnFocus: true,
   })
@@ -51,7 +51,7 @@ export function ModerationQueue({ state }: { state: ModerationQueueState }) {
           </Chip>
         ))}
       </nav>
-      {error ? <FormAlert message={errorTextOf(error)} /> : null}
+      {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
       {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {oldest ? (
         <p className={cn("text-sm", isOverdue(oldest, now) ? "font-medium text-destructive" : "text-muted-foreground")}>

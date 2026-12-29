@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { NoAccess } from "@/components/admin/no-access"
-import { FormAlert } from "@/components/auth/form-alert"
+import { LoadFailure } from "@/components/load-failure"
 import { Table } from "@/components/number-blocks"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
@@ -14,10 +14,10 @@ const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
 const REPORT_LIMIT = 200
 
 function Report({ month, emptyOnly }: { month: string; emptyOnly: boolean }) {
-  const { data, error } = useGet(`${ADMIN_PREFIX}search-${month}-${emptyOnly}`, () =>
+  const { data, error, mutate } = useGet(`${ADMIN_PREFIX}search-${month}-${emptyOnly}`, () =>
     api.GET("/v1/admin/search-report", { params: { query: { month, emptyOnly, limit: REPORT_LIMIT } } }), QUIET)
   if (error?.status === 403) return <NoAccess />
-  if (error) return <FormAlert message={errorTextOf(error)} />
+  if (error) return <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} />
   if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   if (data.items.length === 0) return <p className="text-sm text-muted-foreground">За этот месяц таких запросов нет.</p>
   return (
