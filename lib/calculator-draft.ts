@@ -3,7 +3,9 @@ import { type Calculator, type CalculatorParameter, type CalculatorRate, Formula
 export const MAX_PARAMETERS = 8
 export const MAX_RATES = 8
 export const MAX_OPTIONS = 12
-export const CURRENCIES = ["RUB", "KZT", "BYN", "USD", "EUR"] as const
+
+/** Everything on the site is in rubles, and so is a calculator: one that was made in another currency becomes one in rubles when it is saved (ADR 0077). */
+export const inRubles = (calculator: Calculator): Calculator => ({ ...calculator, currency: "RUB" })
 
 export function newSlider(id: string): CalculatorParameter {
   return { id, label: "Новый вопрос", kind: "SLIDER", min: 1, max: 10, step: 1, defaultValue: 1 }

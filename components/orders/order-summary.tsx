@@ -7,7 +7,7 @@ import { OrderSteps } from "@/components/orders/order-steps"
 import { Badge } from "@/components/ui/badge"
 import { formatPrice } from "@/lib/format"
 import { counterpartName } from "@/lib/messaging"
-import { type Order, type OrderState, STATE_LABELS, formatOrderDate, formatOrderMoment, isOverdue, orderSubjectOf, waitingText } from "@/lib/orders"
+import { type Order, type OrderState, STATE_LABELS, formatOrderDate, formatOrderMoment, isOverdue, orderSubjectOf, waitingText, waitsForMe } from "@/lib/orders"
 import { useTimeZone } from "@/lib/use-time-zone"
 
 const VARIANTS = {
@@ -20,8 +20,14 @@ const VARIANTS = {
   EXPIRED: "secondary",
 } as const satisfies Record<OrderState, string>
 
+/** The state of an order as it is: what an administrator sees. */
 export function OrderStateBadge({ state }: { state: OrderState }) {
   return <Badge variant={VARIANTS[state]}>{STATE_LABELS[state]}</Badge>
+}
+
+/** The state for a side of the order: «Ждёт вас» when the next step is theirs, the same words in the chat, in the list and on the page (ADR 0077). */
+export function OrderBadge({ order }: { order: Order }) {
+  return waitsForMe(order) ? <Badge>Ждёт вас</Badge> : <OrderStateBadge state={order.state} />
 }
 
 /** «Срок прошёл» next to the state of an order in work whose date is behind (ADR 0064). */
@@ -60,7 +66,7 @@ export function OrderSummary({ order, href }: OrderSummaryProps) {
   return (
     <article className="flex flex-col gap-2 rounded-lg border border-border p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <OrderStateBadge state={order.state} />
+        <OrderBadge order={order} />
         <OverdueBadge order={order} />
         <h3 className="min-w-0 font-semibold">
           {href ? (

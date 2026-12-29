@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import Link from "@/components/link"
-import { BadgeCheck, Hammer, MapPin, Package, Sparkles, type LucideIcon } from "lucide-react"
+import { BadgeCheck, Hammer, MapPin, Package, Sparkles, Truck, type LucideIcon } from "lucide-react"
 import { RatingCompact } from "@/components/catalog/rating-stars"
 import { EggImage } from "@/components/egg-image"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -80,13 +80,14 @@ function MakerFacts({ listing }: { listing: ListingSummary }) {
 /** The category (and the subcategory) and where the listing is: the city, the delivery, a ready product out of stock. */
 function Details({ listing }: { listing: ListingSummary }) {
   const place = placeOf(listing)
+  const PlaceIcon = listing.city ? MapPin : Truck
   return (
     <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
       <span>{listing.subcategory ? `${listing.category.name} · ${listing.subcategory.name}` : listing.category.name}</span>
       {listing.inStock === false ? <span className="text-amber-700 dark:text-amber-400">Нет в наличии</span> : null}
       {place ? (
         <span className="flex items-center gap-1">
-          <MapPin aria-hidden className="size-3.5" />
+          <PlaceIcon aria-hidden className="size-3.5" />
           {place}
         </span>
       ) : null}

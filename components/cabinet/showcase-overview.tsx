@@ -22,6 +22,7 @@ import { MISSING_REQUIREMENTS, type MyCreatorProfile, canSubmit, countedForMinim
 import { refreshCabinet, useChecklist, useMyListings, useMyPortfolio, useMyProfile, useMyStatistics } from "@/lib/cabinet-hooks"
 import { placeOf } from "@/lib/catalog"
 import { useFeatures } from "@/lib/features"
+import { formatCount } from "@/lib/format"
 import { useInboxSummary } from "@/lib/messaging-hooks"
 import { waitingOrdersOf } from "@/lib/orders"
 import { useOrderCounters } from "@/lib/orders-hooks"
@@ -119,9 +120,9 @@ function Summary() {
       <div className="grid min-h-28 grid-cols-2 gap-3 md:grid-cols-3">
         {statistics && totals ? (
           <>
-            <Tile title="Просмотры" value={String(totals.views)} note={comparisonOf(totals.views, statistics.previous.views)} />
-            <Tile title="Нажали «Написать»" value={String(totals.writes)} note={comparisonOf(totals.writes, statistics.previous.writes)} />
-            <Tile title="Подписчики" value={String(statistics.subscribers)} />
+            <Tile title="Просмотры" value={formatCount(totals.views)} note={comparisonOf(totals.views, statistics.previous.views)} />
+            <Tile title="Нажали «Написать»" value={formatCount(totals.writes)} note={comparisonOf(totals.writes, statistics.previous.writes)} />
+            <Tile title="Подписчики" value={formatCount(statistics.subscribers)} />
           </>
         ) : null}
       </div>

@@ -7,7 +7,6 @@ import { TextField } from "@/components/auth/text-field"
 import { type Errors, FormulaField, ParameterEditor, RatesEditor } from "@/components/cabinet/calculator-fields"
 import { TemplatePicker } from "@/components/cabinet/calculator-templates"
 import { CreatorGate } from "@/components/cabinet/creator-gate"
-import { SelectField } from "@/components/cabinet/fields"
 import { CalculatorView } from "@/components/catalog/calculator-card"
 import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
@@ -19,7 +18,7 @@ import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf, fieldErrorsOf } from "@/lib/api/errors"
 import type { components } from "@/lib/api/schema"
 import { type Calculator, type CalculatorParameter, formatWhole, initialAnswers, priceOf } from "@/lib/calculator"
-import { CURRENCIES, MAX_PARAMETERS, emptyNumbers, formulaProblem, freeId, newChoice, newRate, newSlider, unusedNames } from "@/lib/calculator-draft"
+import { MAX_PARAMETERS, emptyNumbers, formulaProblem, freeId, inRubles, newChoice, newRate, newSlider, unusedNames } from "@/lib/calculator-draft"
 import { type OfferedTemplate, offeredTemplates } from "@/lib/calculator-templates"
 import { refreshCabinet, useCategories, useMyCalculator } from "@/lib/cabinet-hooks"
 import { useUnsavedWarning } from "@/lib/unsaved"
@@ -46,7 +45,7 @@ interface DraftFormProps {
 
 /** The form of the calculator. Its parent gives it a new `key` when the draft is replaced as a whole. */
 function DraftForm({ initial, published, exampleSums, focusFirst, onChange, onSaved, onRemoved }: DraftFormProps) {
-  const [draft, setDraft] = useState(initial)
+  const [draft, setDraft] = useState(() => inRubles(initial))
   const [errors, setErrors] = useState<Errors>({})
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -175,15 +174,7 @@ function DraftForm({ initial, published, exampleSums, focusFirst, onChange, onSa
           <h3 id="calculator-questions" className="text-lg font-semibold">
             Вопросы посетителю
           </h3>
-          <div className="grid gap-4 sm:grid-cols-[1fr_10rem]">
-            <TextField label="Заголовок" value={draft.title} maxLength={80} error={errors.title} onChange={(event) => edit({ title: event.target.value })} />
-            <SelectField
-              label="Валюта"
-              value={draft.currency}
-              options={CURRENCIES.map((code) => ({ value: code, label: code }))}
-              onChange={(event) => edit({ currency: event.target.value })}
-            />
-          </div>
+          <TextField label="Заголовок" value={draft.title} maxLength={80} error={errors.title} onChange={(event) => edit({ title: event.target.value })} />
           {draft.parameters.map((parameter, index) => (
             <ParameterEditor
               key={`${removals}-${index}`}

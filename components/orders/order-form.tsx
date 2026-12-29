@@ -1,6 +1,6 @@
 "use client"
 
-import { type ComponentProps, type ReactNode, useState } from "react"
+import { type ComponentProps, type ReactNode, useRef, useState } from "react"
 import Link from "@/components/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { ConfirmAddress } from "@/components/auth/confirm-address"
@@ -230,14 +230,30 @@ export function OrderButton({ creatorId, listing, again, label = "Заказат
 }
 
 /** The form of a new order inside the chat window: the buyer asks the master of the conversation, the master offers to the buyer. */
-export function ChatOrderDialog({ target, open, onClose }: { target: Target; open: boolean; onClose(): void }) {
+interface ChatOrderDialogProps {
+  target: Target
+  open: boolean
+  onClose(): void
+  /** Takes the focus after an order is sent: the button that opened the form is gone while the order waits (ADR 0077). */
+  onSentFocus(): void
+}
+
+export function ChatOrderDialog({ target, open, onClose, onSentFocus }: ChatOrderDialogProps) {
+  const sent = useRef(false)
   const offer = target.kind === "offer"
   // The chat does not know that the master is on a pause (ADR 0065): said here, before the wishes are written.
   const { data: showcase } = useShowcaseNow(open && target.kind === "request" ? target.creatorId : null)
   const pausedUntil = showcase?.ordersPausedUntil
   return (
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : onClose())}>
-      <DialogContent>
+      <DialogContent
+        onCloseAutoFocus={(event) => {
+          if (!sent.current) return
+          sent.current = false
+          event.preventDefault()
+          onSentFocus()
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{offer ? "Предложить заказ" : "Оформить заказ"}</DialogTitle>
           <DialogDescription>
@@ -250,7 +266,15 @@ export function ChatOrderDialog({ target, open, onClose }: { target: Target; ope
             <p className="text-muted-foreground">Написать мастеру можно и сейчас, прямо в этой переписке.</p>
           </div>
         ) : null}
-        {open && !pausedUntil ? <OrderForm target={target} onDone={onClose} /> : null}
+        {open && !pausedUntil ? (
+          <OrderForm
+            target={target}
+            onDone={() => {
+              sent.current = true
+              onClose()
+            }}
+          />
+        ) : null}
       </DialogContent>
     </Dialog>
   )

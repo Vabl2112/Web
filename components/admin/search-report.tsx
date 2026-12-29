@@ -8,6 +8,7 @@ import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
 import { ADMIN_PREFIX } from "@/lib/admin-hooks"
+import { formatCount } from "@/lib/format"
 import { SEARCH_AREA_LABELS, monthParamOf, monthValueOf } from "@/lib/statistics"
 
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
@@ -22,9 +23,10 @@ function Report({ month, emptyOnly }: { month: string; emptyOnly: boolean }) {
   if (data.items.length === 0) return <p className="text-sm text-muted-foreground">За этот месяц таких запросов нет.</p>
   return (
     <Table
+      words
       name="Запросы за месяц, таблица"
       head={["Запрос", "Где искали", "Поисков", "Без результата"]}
-      rows={data.items.map((item) => [item.query, SEARCH_AREA_LABELS[item.area], String(item.searches), String(item.empty)])}
+      rows={data.items.map((item) => [item.query, SEARCH_AREA_LABELS[item.area], formatCount(item.searches), formatCount(item.empty)])}
     />
   )
 }

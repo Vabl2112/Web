@@ -1,5 +1,5 @@
 import type { CatalogStats } from "@/lib/catalog"
-import { formatAverage, pluralRu } from "@/lib/format"
+import { formatAverage, formatCount, pluralRu } from "@/lib/format"
 
 /** One of the big numbers under the opening block of the landing: the number as written and what it counts. */
 export interface StatItem {
@@ -13,11 +13,6 @@ export const MANY_MASTERS = 50
 /** Whether the numbers are still too small to be the headline of the front page. */
 export function isModest(stats: Pick<CatalogStats, "creators">): boolean {
   return stats.creators < MANY_MASTERS
-}
-
-/** A whole number with the Russian grouping of thousands (`12 345`), the space a plain one so that it reads and compares the same. */
-export function formatCount(count: number): string {
-  return count.toLocaleString("ru-RU").replace(/\s/g, " ")
 }
 
 /**

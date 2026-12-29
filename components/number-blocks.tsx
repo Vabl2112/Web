@@ -12,9 +12,10 @@ export function Tile({ title, value, note }: { title: string; value: string; not
 /**
  * A plain table of numbers; a row is told apart by all of its cells, or by its key in [keys] when rows may repeat. A table wider than a
  * phone moves sideways in its own box instead of making the whole page wider than the screen; the box takes the focus, so that the arrows
- * move it, and [name] says what it is.
+ * move it, and [name] says what it is. With [words] the first column holds what people typed: a long word there breaks instead of pushing
+ * the numbers off the screen (ADR 0077).
  */
-export function Table({ name, head, rows, keys }: { name: string; head: string[]; rows: string[][]; keys?: string[] }) {
+export function Table({ name, head, rows, keys, words = false }: { name: string; head: string[]; rows: string[][]; keys?: string[]; words?: boolean }) {
   return (
     <div role="region" aria-label={name} tabIndex={0} className="w-full overflow-x-auto rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
       <table className="w-full text-sm">
@@ -31,7 +32,7 @@ export function Table({ name, head, rows, keys }: { name: string; head: string[]
           {rows.map((row, at) => (
             <tr key={keys?.[at] ?? row.join("\u0000")} className="border-b border-border/50">
               {row.map((cell, index) => (
-                <td key={head[index]} className="py-2 pr-4">
+                <td key={head[index]} className={words && index === 0 ? "min-w-40 py-2 pr-4 wrap-anywhere" : "py-2 pr-4"}>
                   {cell}
                 </td>
               ))}

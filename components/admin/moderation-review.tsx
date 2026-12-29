@@ -4,7 +4,7 @@ import { useState } from "react"
 import Link from "@/components/link"
 import { useRouter } from "next/navigation"
 import { ChevronDown } from "lucide-react"
-import { DecisionHistory } from "@/components/admin/decision-history"
+import { EarlierDecisions } from "@/components/admin/decision-history"
 import { useDecisionNotice } from "@/components/admin/decision-notice"
 import { NoAccess } from "@/components/admin/no-access"
 import { ReasonDialog } from "@/components/admin/reason-dialog"
@@ -505,14 +505,7 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
           <MoreActions view={view} busy={busy} act={(decision) => void act(decision)} ask={setDialog} />
         </div>
       </section>
-      {owner.status === "DELETED" ? null : (
-        <section aria-labelledby="decisions" className="flex flex-col gap-3 rounded-xl border border-border p-4">
-          <h2 id="decisions" className="font-semibold">
-            Что решали раньше
-          </h2>
-          <DecisionHistory userId={owner.id} />
-        </section>
-      )}
+      {owner.status === "DELETED" ? null : <EarlierDecisions userId={owner.id} />}
       <ReviewBody
         view={view}
         controls={{

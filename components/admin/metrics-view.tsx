@@ -11,7 +11,7 @@ import { errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
 import { ADMIN_PREFIX } from "@/lib/admin-hooks"
 import { SHOWCASE_STATUS_LABELS } from "@/lib/cabinet"
-import { formatPrice } from "@/lib/format"
+import { formatCount, formatPrice } from "@/lib/format"
 import { byMonth, formatRate, latestOf, monthLabel } from "@/lib/metrics"
 
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
@@ -54,12 +54,12 @@ function OrderNumbers() {
             head={["Месяц создания", "Новые", "Взяты в работу", "Завершены", "Отклонены", "Без ответа", "Отменены", "Сумма завершённых"]}
             rows={rows.map((bucket) => [
               bucket.month,
-              String(bucket.newOrders),
-              String(bucket.acceptedOrders),
-              String(bucket.completedOrders),
-              String(bucket.declinedOrders),
-              String(bucket.expiredOrders),
-              String(bucket.cancelledOrders),
+              formatCount(bucket.newOrders),
+              formatCount(bucket.acceptedOrders),
+              formatCount(bucket.completedOrders),
+              formatCount(bucket.declinedOrders),
+              formatCount(bucket.expiredOrders),
+              formatCount(bucket.cancelledOrders),
               formatPrice(bucket.completedAmountMinor, CURRENCY),
             ])}
           />
@@ -83,7 +83,7 @@ function TenderNumbers() {
           <Table
             name="Биржа по месяцам, таблица"
             head={["Месяц создания", "Новые заявки", "С откликами", "Всего откликов", "Мастер выбран"]}
-            rows={rows.map((bucket) => [bucket.month, String(bucket.newTenders), String(bucket.tendersWithBids), String(bucket.bids), String(bucket.chosenTenders)])}
+            rows={rows.map((bucket) => [bucket.month, formatCount(bucket.newTenders), formatCount(bucket.tendersWithBids), formatCount(bucket.bids), formatCount(bucket.chosenTenders)])}
           />
         </>
       ) : null}
@@ -111,8 +111,8 @@ export function MetricsView() {
   return (
     <div className="flex flex-col gap-10">
       <section aria-label="Сводка" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Tile title="Активных витрин" value={String(lastShowcase?.activeShowcases ?? 0)} />
-        <Tile title="Новых обращений за последний месяц" value={String(lastInquiry?.newConversations ?? 0)} />
+        <Tile title="Активных витрин" value={formatCount(lastShowcase?.activeShowcases ?? 0)} />
+        <Tile title="Новых обращений за последний месяц" value={formatCount(lastInquiry?.newConversations ?? 0)} />
         <Tile title="Доля обращений с ответом" value={formatRate(lastInquiry?.replyRate)} note="сообщение мастера или шаг по заказу" />
         <Tile title="Ответили за 72 часа" value={formatRate(lastInquiry?.replyRateIn72h)} note="из тех, у кого срок вышел или ответ успел" />
       </section>
@@ -125,11 +125,11 @@ export function MetricsView() {
           head={["Месяц", "Новые обращения", "С ответом", "Доля ответов", "За 72 часа", "Активных витрин"]}
           rows={inquiryData.map((bucket) => [
             bucket.month,
-            String(bucket.newConversations),
-            String(bucket.conversationsWithCreatorReply),
+            formatCount(bucket.newConversations),
+            formatCount(bucket.conversationsWithCreatorReply),
             formatRate(bucket.replyRate),
             formatRate(bucket.replyRateIn72h),
-            String(bucket.activeShowcases),
+            formatCount(bucket.activeShowcases),
           ])}
         />
       </section>
@@ -143,7 +143,7 @@ export function MetricsView() {
         <Table
           name="Витрины по месяцам, таблица"
           head={["Месяц", "Опубликовано", "Активных витрин"]}
-          rows={showcaseData.map((bucket) => [bucket.month, String(bucket.newlyPublished), String(bucket.activeShowcases)])}
+          rows={showcaseData.map((bucket) => [bucket.month, formatCount(bucket.newlyPublished), formatCount(bucket.activeShowcases)])}
         />
       </section>
 
@@ -152,7 +152,7 @@ export function MetricsView() {
         <Table
           name="Витрины по статусам, таблица"
           head={["Статус", "Витрин"]}
-          rows={showcases.data.byStatus.map((entry) => [SHOWCASE_STATUS_LABELS[entry.status], String(entry.count)])}
+          rows={showcases.data.byStatus.map((entry) => [SHOWCASE_STATUS_LABELS[entry.status], formatCount(entry.count)])}
         />
       </section>
 

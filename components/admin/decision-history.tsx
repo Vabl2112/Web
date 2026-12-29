@@ -23,14 +23,32 @@ function Decision({ decision }: { decision: AdminDecision }) {
   )
 }
 
-/** What was decided about a person (ADR 0066): their showcase, account, requests, reviews and the complaints about them. */
-export function DecisionHistory({ userId }: { userId: string }) {
-  const [limit, setLimit] = useState(LATEST_DECISIONS)
-  const { data, error, mutate } = useGet(decisionsKey(userId, limit), () => api.GET("/v1/admin/users/{id}/decisions", { params: { path: { id: userId }, query: { limit } } }), {
+function useDecisions(userId: string, limit: number) {
+  return useGet(decisionsKey(userId, limit), () => api.GET("/v1/admin/users/{id}/decisions", { params: { path: { id: userId }, query: { limit } } }), {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
     keepPreviousData: true,
   })
+}
+
+/** The same as a block of the page of a showcase; not there for a new one, about which nothing was decided yet (ADR 0077). */
+export function EarlierDecisions({ userId }: { userId: string }) {
+  const { data, error } = useDecisions(userId, LATEST_DECISIONS)
+  if (!error && !data?.items.length) return null
+  return (
+    <section aria-labelledby="decisions" className="flex flex-col gap-3 rounded-xl border border-border p-4">
+      <h2 id="decisions" className="font-semibold">
+        Что решали раньше
+      </h2>
+      <DecisionHistory userId={userId} />
+    </section>
+  )
+}
+
+/** What was decided about a person (ADR 0066): their showcase, account, requests, reviews and the complaints about them. */
+export function DecisionHistory({ userId }: { userId: string }) {
+  const [limit, setLimit] = useState(LATEST_DECISIONS)
+  const { data, error, mutate } = useDecisions(userId, limit)
   if (error?.status === 404) return <p className="text-sm text-muted-foreground">Аккаунт удалён, истории больше нет.</p>
   if (error) return <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} />
   if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>

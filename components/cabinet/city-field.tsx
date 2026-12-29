@@ -8,11 +8,20 @@ interface CityFieldProps {
   value: City | null
   /** A city is chosen, or `null`: the person took the city away (a showcase or a listing may have none). */
   onChange(city: City | null): void
+  /** What it means that no city is chosen. */
+  hint?: string
 }
 
 /** The city of a showcase or a listing: the chosen one with buttons to change or remove it, or the search. The city is optional. */
-export function CityField({ value, onChange }: CityFieldProps) {
-  if (value === null) return <CitySearch onPick={onChange} />
+export function CityField({ value, onChange, hint }: CityFieldProps) {
+  if (value === null) {
+    return (
+      <div className="flex flex-col gap-2">
+        <CitySearch onPick={onChange} />
+        {hint ? <p className="text-sm text-muted-foreground">{hint}</p> : null}
+      </div>
+    )
+  }
   return <ChosenCity city={value} onChange={onChange} />
 }
 

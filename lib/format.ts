@@ -43,9 +43,14 @@ export function pluralRu(count: number, forms: readonly [string, string, string]
   return last >= 2 && last <= 4 ? forms[1] : forms[2]
 }
 
-export const feedbackCountText = (count: number) => `${count} ${pluralRu(count, ["отзыв", "отзыва", "отзывов"])}`
-export const worksCountText = (count: number) => `${count} ${pluralRu(count, ["работа", "работы", "работ"])}`
-export const listingCountText = (count: number) => `${count} ${pluralRu(count, ["позиция", "позиции", "позиций"])}`
+/** A whole number with the Russian grouping of thousands (`12 345`), the space a plain one so that it reads and compares the same. */
+export function formatCount(count: number): string {
+  return count.toLocaleString("ru-RU").replace(/\s/g, " ")
+}
+
+export const feedbackCountText = (count: number) => `${formatCount(count)} ${pluralRu(count, ["отзыв", "отзыва", "отзывов"])}`
+export const worksCountText = (count: number) => `${formatCount(count)} ${pluralRu(count, ["работа", "работы", "работ"])}`
+export const listingCountText = (count: number) => `${formatCount(count)} ${pluralRu(count, ["позиция", "позиции", "позиций"])}`
 
 /** The years of experience from the year the creator started; a year in the future (a clock that is off) is no years. */
 export function experienceYears(sinceYear: number, now: Date = new Date()): number {
