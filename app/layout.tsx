@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
 import { cookies, headers } from 'next/headers'
 import { ApiNotices } from '@/components/api-notices'
@@ -15,6 +15,7 @@ import { SESSION_COOKIE, apiOfPerson, serverApi } from '@/lib/api/server'
 import { readCabinet } from '@/lib/cabinet-start'
 import { metrikaId } from '@/lib/metrika-server'
 import { OPEN_GRAPH, siteOrigin } from '@/lib/site'
+import { THEME_COLORS } from '@/lib/theme'
 import { CABINET_HEADER, NONCE_HEADER, SESSION_MARKER_COOKIE } from '@/proxy'
 import './globals.css'
 
@@ -23,6 +24,13 @@ const geist = Geist({ subsets: ["latin", "cyrillic"] });
 // Only the calculator of the cabinet writes in it, so it loads where it is used. The class of its own would make it the font of the page:
 // Safari reads the file for that alone, though every text stands in the other one.
 const geistMono = Geist_Mono({ subsets: ["latin"], preload: false, variable: "--font-geist-mono" });
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: THEME_COLORS.light },
+    { media: '(prefers-color-scheme: dark)', color: THEME_COLORS.dark },
+  ],
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
