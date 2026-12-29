@@ -96,7 +96,8 @@ jobs:
           if [ "$ACTION" = rollback ]; then
             ssh_vm bash /opt/egg/deploy/rollback.sh || status=$?
           else
-            ssh_vm "docker pull -q '$backend' > /dev/null && docker run --rm --entrypoint cat '$backend' /app/deploy/deploy.sh | bash -s -- '$web' '$backend'" || status=$?
+            # pipefail: without it an image that does not start gives an empty script, and an empty script succeeds.
+            ssh_vm "set -o pipefail; docker pull -q '$backend' > /dev/null && docker run --rm --entrypoint cat '$backend' /app/deploy/deploy.sh | bash -s -- '$web' '$backend'" || status=$?
           fi
           ssh_vm docker logout ghcr.io || true
           exit "$status"
