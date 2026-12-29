@@ -30,14 +30,15 @@ const COLUMNS = [
 /**
  * The footer of the first front page: the brand with a line about EGG and the columns of links. The first one also had an address, a
  * phone, social links and a subscription form that were only drawn; only the pages that exist are here. On a phone the columns stand two
- * in a row: it used to be almost as high as the screen (ADR 0061). Nothing is said twice (ADR 0077).
+ * in a row: it used to be almost as high as the screen (ADR 0061). The second one is wider there, for the longest word, and the third takes
+ * the whole row (ADR 0079). Nothing is said twice (ADR 0077).
  */
 export function Footer({ signedIn = false }: { signedIn?: boolean }) {
   const columns = signedIn ? COLUMNS.filter((column) => column.title !== "Аккаунт") : COLUMNS
   return (
     <footer className="border-t border-border bg-card pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto max-w-7xl px-4 pt-6 pb-6 sm:pt-12 sm:pb-10">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:gap-8 lg:grid-cols-5">
+        <div className="grid grid-cols-[4fr_5fr] gap-x-4 gap-y-5 sm:grid-cols-2 sm:gap-8 lg:grid-cols-5">
           <div className="max-sm:hidden lg:col-span-2">
             <Link href="/" className="inline-block">
               <span className="text-3xl font-bold text-amber-500">EGG</span>
@@ -47,7 +48,7 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
             </p>
           </div>
           {columns.map((column) => (
-            <nav key={column.title} aria-label={column.title}>
+            <nav key={column.title} aria-label={column.title} className="max-sm:last:even:col-span-2">
               <h2 className="mb-1 font-semibold sm:mb-4">{column.title}</h2>
               <ul className="sm:space-y-1">
                 {column.links.map((link) => (

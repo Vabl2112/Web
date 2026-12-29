@@ -17,6 +17,7 @@ import { DraftNotice } from "@/components/draft-notice"
 import { EggImage } from "@/components/egg-image"
 import { LoadFailure } from "@/components/load-failure"
 import { ChosenPhotos, type PhotoPicker, usePhotoPicker } from "@/components/photo-picker"
+import { useQuestion } from "@/components/question"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -254,6 +255,7 @@ function ListingForm({ showcase, listing, onCreated, onSaved }: ListingFormProps
 /** One listing in a few lines (ADR 0061): seven of them used to take almost six screens of a phone. The photos are in the form. */
 function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void }) {
   const [busy, setBusy] = useState(false)
+  const [ask, question] = useQuestion()
   const [failure, setFailure] = useState<string | null>(null)
 
   const run = async (action: () => Promise<unknown>) => {
@@ -278,8 +280,9 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
       await unwrap(api.PUT("/v1/me/listings/{id}", { ...path, body: listingRequest({ ...listingValuesOf(stored), hidden }, stored.attributes, stored.city?.id, options) }))
     })
 
-  const remove = () => {
-    if (!window.confirm(`Удалить позицию ${quoted(listing.title)}?`)) return
+  const remove = async () => {
+    const text = `Вернуть её будет нельзя.${listing.status === "HIDDEN" ? "" : " Чтобы убрать позицию на время, скройте её."}`
+    if (!(await ask({ title: `Удалить позицию ${quoted(listing.title)}?`, text, yes: "Удалить", danger: true }))) return
     void run(() => expectOk(api.DELETE("/v1/me/listings/{id}", { params: { path: { id: listing.id } } })))
   }
 
@@ -287,7 +290,8 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
   const hidden = listing.status === "HIDDEN"
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-border p-3">
-      <div className="flex gap-3">
+      {/* On the narrowest phones the buttons go under the words: beside them a word had no room and was broken (ADR 0079). */}
+      <div className="flex gap-3 max-[359px]:flex-wrap">
         <button type="button" onClick={onEdit} aria-label={`Изменить ${quoted(listing.title)}`} tabIndex={-1} className="size-16 shrink-0 cursor-pointer sm:size-20">
           {cover ? (
             <EggImage image={cover.image} alt="" sizes="80px" className="size-full rounded-lg object-cover" />
@@ -307,7 +311,7 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
             {hidden ? <Badge variant="secondary">Скрыта</Badge> : null}
           </div>
         </div>
-        <div className="flex shrink-0 flex-col gap-1 sm:flex-row sm:items-start">
+        <div className="flex shrink-0 flex-col gap-1 max-[359px]:w-full max-[359px]:flex-row sm:flex-row sm:items-start">
           <Button type="button" variant="outline" size="sm" className="max-sm:h-10" onClick={onEdit}>
             Изменить
           </Button>
@@ -331,6 +335,7 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
       </div>
       {listing.rejectionReason ? <FormAlert message={`Отклонено: ${listing.rejectionReason}`} /> : null}
       {failure ? <FormAlert message={failure} /> : null}
+      {question}
     </li>
   )
 }

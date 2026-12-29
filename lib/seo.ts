@@ -45,7 +45,10 @@ interface SectionTexts {
   title: string
   /** The title on the page. */
   heading: string
+  /** What a search shows under the title. */
   description: string
+  /** The line under the title on the page: two lines of a narrow phone at most, so that nothing of it is cut (ADR 0079). */
+  lead: string
 }
 
 /** The name of a section in the breadcrumbs. */
@@ -55,17 +58,20 @@ const SECTION_TEXTS: Record<SectionPath, SectionTexts> = {
   "/creators": {
     title: "Мастера: витрины с работами, ценами и отзывами",
     heading: "Мастера",
-    description: "Найдите мастера по работам, ценам и отзывам.",
+    description: "Найдите мастера по работам, ценам и отзывам: посмотрите витрины и договоритесь о заказе напрямую.",
+    lead: "Найдите мастера по работам, ценам и отзывам.",
   },
   "/listings": {
     title: "Услуги и товары мастеров: готовые вещи и работы на заказ",
     heading: "Услуги и товары",
-    description: "Услуги, готовые вещи и работы на заказ напрямую от мастеров.",
+    description: "Услуги, готовые вещи и работы на заказ напрямую от мастеров: с ценами, фотографиями и отзывами.",
+    lead: "Услуги, готовые вещи и работы на заказ напрямую от мастеров.",
   },
   "/gallery": {
     title: "Фотогалерея: работы мастеров",
     heading: "Фотогалерея",
     description: "Найдите вдохновение среди работ мастеров. Нажмите на работу, чтобы рассмотреть её крупно и перейти на витрину автора.",
+    lead: "Найдите идею среди работ мастеров и перейдите к автору.",
   },
 }
 
@@ -74,16 +80,19 @@ const CATEGORY_TEXTS: Record<SectionPath, (name: string) => SectionTexts> = {
     title: `${name}: мастера, работы и отзывы`,
     heading: `${name}: мастера`,
     description: `Мастера в категории ${quoted(name)}: посмотрите работы, цены и отзывы на витринах и договоритесь напрямую.`,
+    lead: SECTION_TEXTS["/creators"].lead,
   }),
   "/listings": (name) => ({
     title: `${name}: услуги, готовые вещи и работы на заказ`,
     heading: `${name}: услуги и товары`,
     description: `Услуги, готовые вещи и работы на заказ в категории ${quoted(name)} напрямую от мастеров: с ценами, фотографиями и отзывами.`,
+    lead: SECTION_TEXTS["/listings"].lead,
   }),
   "/gallery": (name) => ({
     title: `${name}: фото работ мастеров`,
     heading: `${name}: фото работ`,
     description: `Фотографии работ в категории ${quoted(name)}. Нажмите на работу, чтобы рассмотреть её крупно и перейти на витрину автора.`,
+    lead: SECTION_TEXTS["/gallery"].lead,
   }),
 }
 

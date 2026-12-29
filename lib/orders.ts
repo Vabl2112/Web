@@ -26,7 +26,7 @@ export const STATE_LABELS: Record<OrderState, string> = {
   EXPIRED: "Без ответа",
 }
 
-export const ROLE_TABS: Record<OrderRole, string> = { BUYER: "Я заказал", CREATOR: "Мне заказали" }
+export const ROLE_TABS: Record<OrderRole, string> = { BUYER: "Мои покупки", CREATOR: "Мне заказали" }
 export const LIST_TABS: Record<OrderListState, string> = { ACTIVE: "Активные", CLOSED: "Завершённые" }
 
 /**
@@ -44,13 +44,13 @@ export function actionLabel(action: OrderAction, order: Pick<Order, "state" | "p
   switch (action) {
     case "ACCEPT":
       if (order.myRole === "CREATOR") return "Назвать цену"
-      return order.proposedAt ? "Согласен" : "Принять"
+      return order.proposedAt ? "Согласиться" : "Принять"
     case "DECLINE":
       return order.proposedAt ? "Отказаться" : "Отклонить"
     case "MARK_READY":
       return "Готово"
     case "COMPLETE":
-      return "Получил"
+      return "Получено"
     default:
       return order.state === "REQUESTED" ? "Отозвать" : "Отменить"
   }
@@ -237,12 +237,12 @@ export function waitingText(order: Pick<Order, "state" | "actions" | "myRole" | 
   switch (order.state) {
     case "REQUESTED":
       if (order.proposedAt) return order.myRole === "BUYER" ? `Мастер назвал цену. Ждёт вашего согласия${deadline}.` : `Ждёт согласия покупателя${deadline}.`
-      return order.actions.includes("ACCEPT") ? `Ждёт вашего ответа${deadline}.` : `Ждёт ответа другой стороны${deadline}.`
+      return order.actions.includes("ACCEPT") ? `Ждёт вашего ответа${deadline}.` : `Ждёт ответа ${order.myRole === "BUYER" ? "мастера" : "покупателя"}${deadline}.`
     case "ACCEPTED":
       return order.myRole === "CREATOR" ? "Отметьте «Готово», когда работа будет сделана." : "Мастер работает над заказом."
     case "READY":
       return order.myRole === "BUYER"
-        ? `Подтвердите получение. Без ответа заказ завершится сам${deadline}.`
+        ? `Подтвердите получение. Без ответа заказ завершится сам${order.autoCloseAt ? ` ${formatOrderMoment(order.autoCloseAt, timeZone)}` : ""}.`
         : `Ждёт, когда покупатель подтвердит получение${deadline}.`
     default:
       return null

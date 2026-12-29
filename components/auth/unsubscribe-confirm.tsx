@@ -13,7 +13,7 @@ type Category = components["schemas"]["EmailCategory"]
 /** How each category of letters is called in a sentence. */
 export const CATEGORY_LABELS: Record<Category, string> = {
   NEW_MESSAGE: "письма о новых сообщениях",
-  ORDER_UPDATE: "письма о заказах и заявках",
+  ORDER_UPDATE: "письма о заказах, заявках и отзывах",
   NEW_TENDERS: "сводку новых заявок",
 }
 

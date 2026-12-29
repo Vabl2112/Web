@@ -7,6 +7,7 @@ import { FormAlert } from "@/components/auth/form-alert"
 import { ComplaintButton } from "@/components/complaint-button"
 import { LoadFailure } from "@/components/load-failure"
 import { PhotoTiles } from "@/components/photo-tiles"
+import { useQuestion } from "@/components/question"
 import { BidList } from "@/components/tenders/bid-list"
 import { BidPanel } from "@/components/tenders/bid-panel"
 import { TenderStateBadge, buyerText } from "@/components/tenders/tender-summary"
@@ -47,10 +48,11 @@ function factsOf(tender: Tender, timeZone: string | undefined): [string, string]
 /** "Закрыть заявку": for the author who has changed their mind or found a master elsewhere. */
 function CloseButton({ tender }: { tender: Tender }) {
   const [busy, setBusy] = useState(false)
+  const [ask, question] = useQuestion()
   const [failure, setFailure] = useState<string | null>(null)
 
   const close = async () => {
-    if (!window.confirm("Закрыть заявку? Мастера больше не смогут откликнуться, открыть её снова нельзя.")) return
+    if (!(await ask({ title: "Закрыть заявку?", text: "Мастера больше не смогут откликнуться, открыть её снова нельзя.", yes: "Закрыть" }))) return
     setBusy(true)
     setFailure(null)
     try {
@@ -65,6 +67,7 @@ function CloseButton({ tender }: { tender: Tender }) {
   return (
     <>
       {failure ? <FormAlert message={failure} /> : null}
+      {question}
       <Button type="button" variant="outline" className="w-fit" disabled={busy} onClick={() => void close()}>
         Закрыть заявку
       </Button>

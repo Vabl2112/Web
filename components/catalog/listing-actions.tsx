@@ -73,10 +73,11 @@ export function ListingBar({ creatorId, listing, pausedUntil, price }: MainActio
       data-bottom-bar
       className="sticky bottom-0 z-30 -mx-4 -mb-6 flex items-center gap-2 border-t border-border bg-background/95 px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur sm:-mb-8 lg:hidden"
     >
-      {/* The words «По договорённости» are wider than a price and get a smaller size, to stay in one line. */}
-      <p className={cn("min-w-0 flex-1 leading-tight font-bold", !/\d/.test(price) && "text-sm")}>{price}</p>
+      {/* The words «По договорённости» are wider than a price and get a smaller size. The narrowest phones have no room for them beside the
+          buttons, and they stand under the title anyway; a long price gets smaller there (ADR 0079). */}
+      <p className={cn("min-w-0 flex-1 leading-tight font-bold", !/\d/.test(price) ? "text-sm max-[359px]:sr-only" : price.length > 8 && "max-[359px]:text-xs")}>{price}</p>
       {/* «Заказать» stands at the edge, where the thumb is; in the order of the page it comes first all the same. */}
-      <div className="flex min-h-11 shrink-0 flex-row-reverse items-center gap-2 [&>*]:h-11">
+      <div className="ml-auto flex min-h-11 shrink-0 flex-row-reverse items-center gap-2 [&>*]:h-11">
         {wide ? null : <MainActions creatorId={creatorId} listing={listing} pausedUntil={pausedUntil} />}
       </div>
     </div>

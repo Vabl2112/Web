@@ -3,6 +3,7 @@
 import { useId, useState } from "react"
 import { FormAlert } from "@/components/auth/form-alert"
 import { LimitedTextarea } from "@/components/limited-textarea"
+import { useQuestion } from "@/components/question"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { useDraft } from "@/hooks/use-draft"
@@ -89,10 +90,11 @@ function ReplyForm({ feedback, onDone, onChanged }: { feedback: Feedback; onDone
 export function ReplyControls({ feedback, onChanged }: { feedback: Feedback; onChanged(): void }) {
   const [writing, setWriting] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [ask, question] = useQuestion()
   const [failure, setFailure] = useState<string | null>(null)
 
   const remove = async () => {
-    if (!window.confirm("Убрать ваш ответ на этот отзыв?")) return
+    if (!(await ask({ title: "Убрать ваш ответ?", text: "Посетители витрины его больше не увидят. Ответить можно будет снова.", yes: "Убрать" }))) return
     setBusy(true)
     setFailure(null)
     try {
@@ -109,6 +111,7 @@ export function ReplyControls({ feedback, onChanged }: { feedback: Feedback; onC
   return (
     <>
       {failure ? <FormAlert message={failure} /> : null}
+      {question}
       <Button type="button" variant="outline" size="sm" onClick={() => setWriting(true)}>
         {feedback.reply ? "Изменить ответ" : "Ответить"}
       </Button>

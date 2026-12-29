@@ -21,7 +21,7 @@ export function PageShell({ title, description, way, children }: PageShellProps)
         <div>
           {way}
           <h1 className="text-2xl font-bold text-balance text-foreground sm:text-3xl">{title}</h1>
-          {description ? <p className="mt-1 text-muted-foreground max-sm:line-clamp-2 max-sm:text-sm">{description}</p> : null}
+          {description ? <p className="mt-1 text-muted-foreground max-sm:text-sm">{description}</p> : null}
         </div>
         {children}
       </main>
@@ -38,9 +38,9 @@ interface SectionShellProps {
 
 /** The frame of a page of a section: the title and the words of the section, or of the category it shows, and the way back from there. */
 export async function SectionShell({ section, categories, query, children }: SectionShellProps) {
-  const { heading, description } = sectionTexts(section, categories, query)
+  const { heading, lead } = sectionTexts(section, categories, query)
   return (
-    <PageShell title={heading} description={description} way={<Breadcrumbs origin={await siteOrigin()} crumbs={sectionCrumbs(section, categories, query)} />}>
+    <PageShell title={heading} description={lead} way={<Breadcrumbs origin={await siteOrigin()} crumbs={sectionCrumbs(section, categories, query)} />}>
       {children}
     </PageShell>
   )

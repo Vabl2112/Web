@@ -147,7 +147,7 @@ export function Header() {
                     <Avatar aria-hidden className="size-9">
                       <AvatarFallback>{initialsOf(account.name)}</AvatarFallback>
                     </Avatar>
-                    <span className="max-w-32 truncate text-sm font-medium max-lg:sr-only">{account.name}</span>
+                    <span className="max-w-32 truncate text-sm font-medium max-xl:sr-only">{account.name}</span>
                     <ChevronDown aria-hidden className="size-4 text-muted-foreground" />
                   </Button>
                 </DropdownMenuTrigger>

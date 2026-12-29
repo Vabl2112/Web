@@ -84,7 +84,7 @@ export default async function CreatorPage({ params }: Props) {
         <section className="border-b border-border">
           <CreatorProfileHeader creator={creator} categoryHref={allOfCategory}>
             {/* One row on a phone: «Поделиться» stands in the corner there, under the flag of a complaint. */}
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-3 lg:gap-2">
               <WriteButton creatorId={id} prominent className="max-sm:h-11 max-sm:min-w-20 max-sm:flex-1 max-sm:px-2 max-sm:py-2 max-sm:text-sm" />
               <SubscribeButton creatorId={id} initialCount={creator.subscribersCount} />
               {creator.calculator ? (
@@ -97,8 +97,8 @@ export default async function CreatorPage({ params }: Props) {
                 </Button>
               ) : null}
               <ShareButton path={`/creators/${id}`} title={creator.displayName} label="Поделиться" iconOnPhone className="max-sm:absolute max-sm:top-11 max-sm:right-0 max-sm:size-11 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:dark:bg-transparent max-sm:text-muted-foreground max-sm:shadow-none" />
+              <ComplaintButton targetKind="CREATOR" targetId={id} iconOnly="phone" className="max-sm:absolute max-sm:top-0 max-sm:right-0" />
             </div>
-            <ComplaintButton targetKind="CREATOR" targetId={id} iconOnly="phone" className="max-sm:absolute max-sm:top-0 max-sm:right-0" />
           </CreatorProfileHeader>
         </section>
         <section className="pt-3 sm:pt-6">
