@@ -21,7 +21,7 @@ export function PageShell({ title, description, way, children }: PageShellProps)
         <div>
           {way}
           <h1 className="text-2xl font-bold text-balance text-foreground sm:text-3xl">{title}</h1>
-          {description ? <p className="mt-1 text-muted-foreground max-sm:line-clamp-1 max-sm:text-sm">{description}</p> : null}
+          {description ? <p className="mt-1 text-muted-foreground max-sm:line-clamp-2 max-sm:text-sm">{description}</p> : null}
         </div>
         {children}
       </main>

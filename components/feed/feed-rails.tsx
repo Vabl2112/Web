@@ -1,6 +1,7 @@
 import Link from "@/components/link"
 import { CheckCircle2 } from "lucide-react"
 import { CityLink } from "@/components/city-link"
+import { NoPhoto } from "@/components/catalog/no-photo"
 import { SubscribeButton } from "@/components/catalog/subscribe-button"
 import { EggImage } from "@/components/egg-image"
 import { initialsOf } from "@/lib/auth/initials"
@@ -124,7 +125,7 @@ export function ListingsRail({ listings, cityId, head }: { listings: ListingSumm
               {listing.photo ? (
                 <EggImage image={listing.photo} alt="" sizes="160px" className="aspect-[5/4] w-full bg-muted object-cover" />
               ) : (
-                <span aria-hidden className="aspect-[5/4] w-full bg-muted" />
+                <NoPhoto type={listing.type} className="aspect-[5/4] w-full" iconClassName="size-8" />
               )}
               <span className="flex flex-col gap-0.5 p-2">
                 <span className="line-clamp-2 text-xs font-medium">{listing.title}</span>

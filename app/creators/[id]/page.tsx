@@ -96,7 +96,7 @@ export default async function CreatorPage({ params }: Props) {
                   </a>
                 </Button>
               ) : null}
-              <ShareButton path={`/creators/${id}`} title={creator.displayName} label="Поделиться" iconOnPhone className="max-sm:absolute max-sm:top-11 max-sm:right-0 max-sm:size-11 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:text-muted-foreground max-sm:shadow-none" />
+              <ShareButton path={`/creators/${id}`} title={creator.displayName} label="Поделиться" iconOnPhone className="max-sm:absolute max-sm:top-11 max-sm:right-0 max-sm:size-11 max-sm:border-0 max-sm:bg-transparent max-sm:p-0 max-sm:dark:bg-transparent max-sm:text-muted-foreground max-sm:shadow-none" />
             </div>
             <ComplaintButton targetKind="CREATOR" targetId={id} iconOnly="phone" className="max-sm:absolute max-sm:top-0 max-sm:right-0" />
           </CreatorProfileHeader>

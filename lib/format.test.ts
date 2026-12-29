@@ -9,12 +9,21 @@ import {
   formatPrice,
   formatPriceFrom,
   pluralRu,
+  quoted,
   readyPriceOf,
   worksCountText,
 } from "./format"
 
 // Intl puts a no-break space between the digits and before the sign; the tests compare with a plain one.
 const plain = (text: string) => text.replace(/\s/g, " ")
+
+describe("quoted", () => {
+  it("puts the words between «…» and gives their own quotes the other form (ADR 0078)", () => {
+    expect(quoted("Кружка")).toBe("«Кружка»")
+    expect(quoted("Студия «Глина и огонь»")).toBe("«Студия „Глина и огонь“»")
+    expect(quoted('Кружка "Утро"')).toBe('«Кружка "Утро"»')
+  })
+})
 
 describe("formatPrice", () => {
   it("shows kopecks as rubles, with the fraction only when there is one", () => {

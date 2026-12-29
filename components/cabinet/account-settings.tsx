@@ -435,9 +435,9 @@ export function AccountSettings({ account }: { account: Account }) {
   const headingId = useId()
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="text-lg font-semibold">
+      <h3 id={headingId} className="text-lg font-semibold">
         Данные аккаунта
-      </h2>
+      </h3>
       <div className="divide-y rounded-2xl border">
         <NameSetting account={account} />
         <EmailSetting account={account} />

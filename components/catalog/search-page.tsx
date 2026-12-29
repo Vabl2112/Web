@@ -7,7 +7,7 @@ import { TenderInvite } from "@/components/tenders/tender-invite"
 import { unwrap } from "@/lib/api/answers"
 import { serverApi } from "@/lib/api/server"
 import { type CatalogQuery, catalogHref, creatorsApiQuery, listingsApiQuery, parseCatalogQuery } from "@/lib/catalog"
-import { listingCountText } from "@/lib/format"
+import { listingCountText, quoted } from "@/lib/format"
 import { SEARCH_HINT, SEARCH_PATH } from "@/lib/search"
 import type { SearchParams } from "@/lib/search-params"
 import { pageMetadata } from "@/lib/seo"
@@ -32,7 +32,7 @@ async function Results({ query }: { query: CatalogQuery & { q: string } }) {
     return (
       <>
         <Nothing
-          text={`По запросу «${query.q}»${query.cityName ? ` в городе ${query.cityName}` : ""} ничего не нашлось. Попробуйте другое слово или посмотрите всё.`}
+          text={`По запросу ${quoted(query.q)}${query.cityName ? ` в городе ${query.cityName}` : ""} ничего не нашлось. Попробуйте другое слово или посмотрите всё.`}
           ways={[...(query.cityId ? [everywhere] : []), { href: "/creators", label: "Все мастера" }, { href: "/listings", label: "Все услуги и товары" }]}
         />
         <TenderInvite />

@@ -69,9 +69,9 @@ export function NotificationSettings() {
 
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-3">
-      <h2 id={headingId} className="text-lg font-semibold">
+      <h3 id={headingId} className="text-lg font-semibold">
         Уведомления на почту
-      </h2>
+      </h3>
       {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => change()} /> : null}
       {failure ? <FormAlert message={failure} /> : null}
       {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}

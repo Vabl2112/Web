@@ -264,7 +264,7 @@ function AddFeature({ categoryId, categoryName }: { categoryId: string; category
           <label key={type} className="flex items-center gap-2">
             <input
               type="checkbox"
-              className="size-4 accent-foreground"
+              className="size-4 shrink-0 accent-foreground"
               checked={types.includes(type)}
               onChange={() => setTypes(types.includes(type) ? types.filter((other) => other !== type) : [...types, type])}
             />

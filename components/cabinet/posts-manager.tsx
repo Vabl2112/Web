@@ -50,7 +50,7 @@ function ListingChoice({ listings, chosen, onChange }: { listings: MyListing[]; 
           <label key={listing.id} className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
-              className="size-4 accent-foreground"
+              className="size-4 shrink-0 accent-foreground"
               checked={checked}
               disabled={!checked && chosen.length >= MAX_POST_LISTINGS}
               onChange={() => onChange(toggleListing(chosen, listing.id))}

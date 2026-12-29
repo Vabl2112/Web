@@ -5,6 +5,7 @@ import { SelectField } from "@/components/cabinet/fields"
 import { Button } from "@/components/ui/button"
 import { type Calculator, type CalculatorParameter, type CalculatorRate, currencySign } from "@/lib/calculator"
 import { MAX_OPTIONS, MAX_RATES, outlineOf, unusedNames, withKind } from "@/lib/calculator-draft"
+import { quoted } from "@/lib/format"
 
 /** The messages of the fields of the calculator, by the name the server gives a field. */
 export type Errors = Record<string, string>
@@ -92,7 +93,7 @@ export function RatesEditor({ draft, errors, onChange, onAdd }: RatesEditorProps
               variant="ghost"
               size="icon"
               className="mt-5.5"
-              aria-label={`Убрать цену «${rate.label || index + 1}»`}
+              aria-label={`Убрать цену ${quoted(rate.label || String(index + 1))}`}
               onClick={() => onChange(rates.filter((_, i) => i !== index))}
             >
               <Trash2 className="size-4" />

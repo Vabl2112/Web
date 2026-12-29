@@ -6481,6 +6481,7 @@ components:
             $ref: '#/components/schemas/City'
     CreatorRef:
       type: object
+      description: The maker of a listing. `avatar` is omitted while the showcase has no approved one.
       required: [id, displayName]
       properties:
         id:
@@ -6488,6 +6489,8 @@ components:
           format: uuid
         displayName:
           type: string
+        avatar:
+          $ref: '#/components/schemas/ImageRef'
     CreatorSort:
       type: string
       enum: [NEWEST, RATING, RELEVANCE]

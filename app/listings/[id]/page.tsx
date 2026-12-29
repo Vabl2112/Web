@@ -7,6 +7,7 @@ import { ListingActions, ListingBar } from "@/components/catalog/listing-actions
 import { RecentlyViewed } from "@/components/catalog/recently-viewed"
 import { ListingsRail } from "@/components/feed/feed-rails"
 import { ListingPhotos } from "@/components/catalog/listing-photos"
+import { EggImage } from "@/components/egg-image"
 import { JsonLd } from "@/components/json-ld"
 import { SiteFrame } from "@/components/site-frame"
 import { ViewBeacon } from "@/components/views/view-tracker"
@@ -134,7 +135,11 @@ export default async function ListingPage({ params }: Props) {
               className="group flex items-center gap-3 rounded-2xl border border-border bg-card p-4 transition-all hover:shadow-lg"
             >
               <Avatar className="size-10">
-                <AvatarFallback>{initialsOf(listing.creator.displayName)}</AvatarFallback>
+                {listing.creator.avatar ? (
+                  <EggImage image={listing.creator.avatar} alt="" sizes="40px" className="size-full object-cover" />
+                ) : (
+                  <AvatarFallback>{initialsOf(listing.creator.displayName)}</AvatarFallback>
+                )}
               </Avatar>
               <span className="flex min-w-0 flex-col">
                 <span className="truncate font-semibold text-foreground">{listing.creator.displayName}</span>

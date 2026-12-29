@@ -12,6 +12,12 @@ const eslintConfig = defineConfig([
     rules: { "no-restricted-imports": ["error", { paths: [{ name: "next/link", message: "Use Link of @/components/link." }] }] },
   },
   {
+    // The words of people between «…» may have quotes of their own (ADR 0078).
+    files: ["app/**/*.{ts,tsx}", "components/**/*.{ts,tsx}", "lib/**/*.{ts,tsx}"],
+    ignores: ["lib/format.ts"],
+    rules: { "no-restricted-syntax": ["error", { selector: "TemplateElement[value.raw=/«$/]", message: "Use quoted() of @/lib/format." }] },
+  },
+  {
     // Node scripts and configuration files run outside the browser.
     files: ["scripts/**/*.mjs", "*.config.mjs"],
     languageOptions: { globals: { process: "readonly", console: "readonly" } },

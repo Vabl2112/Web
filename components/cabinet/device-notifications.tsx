@@ -49,9 +49,9 @@ export function DeviceNotifications() {
 
   return (
     <section id={DEVICE_NOTIFICATIONS_ID} aria-labelledby={headingId} className="flex scroll-mt-6 flex-col gap-3">
-      <h2 id={headingId} className="text-lg font-semibold">
+      <h3 id={headingId} className="text-lg font-semibold">
         Уведомления на это устройство
-      </h2>
+      </h3>
       {failure ? <FormAlert message={failure} /> : null}
       {!device ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {device?.state === "home-screen" ? <HomeScreenSteps /> : null}

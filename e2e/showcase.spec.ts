@@ -1,5 +1,6 @@
 import { expect, test } from "./support/test"
-import { BASE_URL, ordersAreOn, prepareCreator, signIn } from "./support/world"
+import { solidPng } from "./support/image"
+import { BASE_URL, ordersAreOn, prepareCreator, publishCreator, signIn } from "./support/world"
 
 // The showcase after its publication (ADR 0065): the pause of orders and the link to share.
 
@@ -39,6 +40,42 @@ test("a master on a pause stays in the catalog, takes no orders and can be writt
   await expect(guest.getByRole("link", { name: "Заказать" }).first()).toBeVisible()
   await expect(guest.getByText(note)).toHaveCount(0)
   await guest.context().close()
+  await creator.api.dispose()
+})
+
+test("the picture of the master stands on the cards and on the page of a listing (ADR 0078)", async ({ page }) => {
+  const creator = await prepareCreator("face")
+  type Mine = { displayName: string; bio: string; category: { id: string }; tags: string[]; city: { id: string } }
+  const mine = await creator.api.ok<Mine>(creator.api.get("/me/creator-profile"))
+  const avatarMediaId = await creator.api.upload(solidPng("face", [160, 60, 20]))
+  await creator.api.ok(
+    creator.api.put("/me/creator-profile", { displayName: mine.displayName, bio: mine.bio, categoryId: mine.category.id, tags: mine.tags, cityId: mine.city.id, avatarMediaId }),
+  )
+  await publishCreator(creator)
+  const { items } = await creator.api.ok<{ items: { id: string }[] }>(creator.api.get("/me/listings"))
+
+  await page.goto(`/listings?q=${encodeURIComponent(creator.person.name.split(" ").pop()!)}`)
+  const card = page.getByRole("article").filter({ hasText: creator.listingTitle })
+  await expect(card.getByRole("link", { name: creator.displayName }).locator("img")).toBeVisible()
+  await page.goto(`/listings/${items[0]!.id}`)
+  await expect(page.getByRole("link", { name: new RegExp(`${creator.displayName}\\s*Открыть витрину`) }).locator("img")).toBeVisible()
+  await creator.api.dispose()
+})
+
+test("a click on a tab of a showcase draws no ring of the keyboard, the keys still do (ADR 0078)", async ({ page }) => {
+  const creator = await prepareCreator("ring", { publish: true })
+  await page.goto(`/creators/${creator.creatorId}`)
+  const listings = page.getByRole("tab", { name: "Услуги и товары" })
+  const ringOf = (name: string) => page.getByRole("tab", { name }).evaluate((tab) => tab.matches(":focus-visible"))
+  await expect(async () => {
+    await listings.click()
+    await expect(listings).toHaveAttribute("aria-selected", "true", { timeout: 1000 })
+  }).toPass()
+  await expect(listings).toBeFocused()
+  expect(await ringOf("Услуги и товары")).toBe(false)
+  await page.keyboard.press("ArrowLeft")
+  await expect(page.getByRole("tab", { name: "Портфолио" })).toBeFocused()
+  expect(await ringOf("Портфолио")).toBe(true)
   await creator.api.dispose()
 })
 

@@ -173,7 +173,7 @@ test("a list that could not be read says why and is read again by its button", a
   await registerConfirmed(buyer)
   await signIn(page, buyer, "/cabinet/account")
   for (const [link, path, there] of [
-    ["Подписки", "/me/subscriptions", /подпис/i],
+    ["Подписки", "/me/subscriptions", /ни на кого не подписаны/],
     ["Лента", "/feed", /./],
   ] as const) {
     const address = new RegExp(`/api/v1${path}`)

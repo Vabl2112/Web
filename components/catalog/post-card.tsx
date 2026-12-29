@@ -3,6 +3,7 @@
 import { type ReactNode, useState } from "react"
 import Link from "@/components/link"
 import { ChevronLeft, ChevronRight } from "lucide-react"
+import { NoPhoto } from "@/components/catalog/no-photo"
 import { ComplaintButton } from "@/components/complaint-button"
 import { EggImage } from "@/components/egg-image"
 import { ImageViewer } from "@/components/image-viewer"
@@ -86,19 +87,23 @@ function PostText({ text }: { text: string }) {
 
 interface PostCardProps {
   post: Post
-  /** What stands on the right of the author: in the feed the mark of a recommendation and "Подписаться". */
+  /** The line of the feed above the post: why it is recommended. */
+  note?: string
+  /** What stands on the right of the author: in the feed "Подписаться" of a recommendation. */
   aside?: ReactNode
 }
 
 /**
  * A post as the public sees it (ADR 0025): the author with the date, the photos, the text, the listings it points at (only those that
- * are public now) and "Написать", whose first message starts with the beginning of the post. No likes, no comments.
+ * are public now) and "Написать", whose first message starts with the beginning of the post. No likes, no comments. The flag of a complaint
+ * stands at the bottom, so that the name of the master has room on a phone (ADR 0078).
  */
-export function PostCard({ post, aside }: PostCardProps) {
+export function PostCard({ post, note, aside }: PostCardProps) {
   // A post counts as seen once half of it was on the screen (ADR 0032): in the feed and on a showcase.
   const seen = usePostImpression<HTMLElement>(post.id)
   return (
     <article ref={seen} className="flex flex-col overflow-hidden rounded-xl border border-border bg-card" aria-label={`Пост ${post.author.displayName}`}>
+      {note ? <p className="border-b border-border px-3 py-2 text-xs text-muted-foreground">{note}</p> : null}
       <header className="flex items-center gap-3 p-3">
         <Link href={`/creators/${post.creatorId}`} className="flex min-w-0 flex-1 items-center gap-3">
           {post.author.avatar ? (
@@ -109,14 +114,14 @@ export function PostCard({ post, aside }: PostCardProps) {
             </span>
           )}
           <span className="flex min-w-0 flex-col">
-            <span className="truncate font-semibold">{post.author.displayName}</span>
+            {/* Two lines: names of studios often begin alike, and «Студия кер…» names nobody (ADR 0078). */}
+            <span className="line-clamp-2 leading-snug font-semibold text-balance">{post.author.displayName}</span>
             <time dateTime={post.publishedAt} className="text-xs text-muted-foreground">
               {postDateText(post.publishedAt)}
             </time>
           </span>
         </Link>
         {aside}
-        <ComplaintButton targetKind="POST" targetId={post.id} iconOnly />
       </header>
       <Carousel photos={post.photos} />
       <div className="flex flex-col gap-3 p-3">
@@ -129,7 +134,7 @@ export function PostCard({ post, aside }: PostCardProps) {
                   {listing.photo ? (
                     <EggImage image={listing.photo} alt="" sizes="48px" className="size-12 shrink-0 rounded-md object-cover" />
                   ) : (
-                    <span aria-hidden className="size-12 shrink-0 rounded-md bg-muted" />
+                    <NoPhoto type={listing.type} className="size-12 shrink-0 rounded-md" iconClassName="size-5" />
                   )}
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate text-sm font-medium">{listing.title}</span>
@@ -140,7 +145,10 @@ export function PostCard({ post, aside }: PostCardProps) {
             ))}
           </ul>
         ) : null}
-        <WriteButton creatorId={post.creatorId} prefill={postMessagePrefill(post.text)} variant="outline" />
+        <div className="flex items-center gap-2">
+          <WriteButton creatorId={post.creatorId} prefill={postMessagePrefill(post.text)} variant="outline" />
+          <ComplaintButton targetKind="POST" targetId={post.id} iconOnly className="ml-auto" />
+        </div>
       </div>
     </article>
   )

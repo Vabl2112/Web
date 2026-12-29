@@ -93,7 +93,7 @@ export function CheckboxField({ label, ...props }: Omit<ComponentProps<"input">,
   const id = useId()
   return (
     <div className="flex items-center gap-2">
-      <input id={id} type="checkbox" className="size-4 accent-foreground" {...props} />
+      <input id={id} type="checkbox" className="size-4 shrink-0 accent-foreground" {...props} />
       <Label htmlFor={id} className="font-normal">
         {label}
       </Label>

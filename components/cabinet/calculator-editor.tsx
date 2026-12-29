@@ -21,6 +21,7 @@ import { type Calculator, type CalculatorParameter, formatWhole, initialAnswers,
 import { MAX_PARAMETERS, emptyNumbers, formulaProblem, freeId, inRubles, newChoice, newRate, newSlider, unusedNames } from "@/lib/calculator-draft"
 import { type OfferedTemplate, offeredTemplates } from "@/lib/calculator-templates"
 import { refreshCabinet, useCategories, useMyCalculator } from "@/lib/cabinet-hooks"
+import { quoted } from "@/lib/format"
 import { useUnsavedWarning } from "@/lib/unsaved"
 
 type MyCreatorProfile = components["schemas"]["MyCreatorProfile"]
@@ -312,7 +313,7 @@ function EditorBody({ stored, category }: { stored: Calculator | undefined; cate
     replace(
       { calculator, exampleSums: sumsOf(calculator) },
       draft,
-      `Шаблон «${name}» готов. Цены в нём для примера: поставьте свои и проверьте вопросы.${published ? " Пока вы не сохраните, посетители видят прежний калькулятор." : ""}`,
+      `Шаблон ${quoted(name)} готов. Цены в нём для примера: поставьте свои и проверьте вопросы.${published ? " Пока вы не сохраните, посетители видят прежний калькулятор." : ""}`,
     )
   const saved = async (calculator: Calculator) => {
     setPublished(calculator)
@@ -337,8 +338,8 @@ function EditorBody({ stored, category }: { stored: Calculator | undefined; cate
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-4">
         <div>
-          <h2 className="text-xl font-semibold">Калькулятор цены</h2>
-          <p className="mt-1 max-w-2xl text-muted-foreground">
+          <h2 className="text-2xl font-semibold">Калькулятор цены</h2>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Посетители отвечают на ваши вопросы и сразу видят примерную стоимость. Калькулятор показывается на вкладке вашей витрины.
             {draft && !published ? " Пока он не сохранён, посетители его не видят." : ""}
           </p>

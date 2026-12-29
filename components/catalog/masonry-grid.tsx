@@ -2,6 +2,7 @@ import Link from "@/components/link"
 import { EggImage } from "@/components/egg-image"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { initialsOf } from "@/lib/auth/initials"
+import { quoted } from "@/lib/format"
 import type { ImageRef } from "@/lib/image-srcset"
 import { plainClick } from "@/lib/plain-click"
 import { cn } from "@/lib/utils"
@@ -111,7 +112,7 @@ export function MasonryGrid({ tiles, onOpen, first = false }: { tiles: MasonryTi
             ) : onOpen ? (
               <button
                 type="button"
-                aria-label={tile.title ? `Открыть работу «${tile.title}»` : "Открыть работу"}
+                aria-label={tile.title ? `Открыть работу ${quoted(tile.title)}` : "Открыть работу"}
                 className={`${TILE} w-full cursor-zoom-in text-left`}
                 onClick={() => onOpen(index)}
               >

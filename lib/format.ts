@@ -1,3 +1,11 @@
+/**
+ * The words of a person between «…». The same marks inside them become „…“, as «Кружка „Утро“»: names of studios and of works often have
+ * quotes of their own, and «Кружка «Утро»» reads as a mistake (ADR 0078).
+ */
+export function quoted(words: string): string {
+  return `«${words.replace(/«/g, "„").replace(/»/g, "“")}»`
+}
+
 /** What is shown instead of a price when the creator has not named one (OD-20). */
 export const BY_AGREEMENT = "По договорённости"
 

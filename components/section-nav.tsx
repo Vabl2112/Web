@@ -41,11 +41,17 @@ export function SectionNav({ label, items, children, tail = [] }: SectionNavProp
   const pathname = usePathname()
   const row = useRef<HTMLElement>(null)
   useEffect(() => {
-    const current = row.current?.querySelector('[aria-current="page"]')
-    if (!row.current || !current) return
-    const outer = row.current.getBoundingClientRect()
-    const inner = current.getBoundingClientRect()
-    row.current.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2
+    const nav = row.current
+    const current = nav?.querySelector('[aria-current="page"]')
+    if (!nav || !current) return
+    // The counts beside the names come later and make the row longer: it is brought to its place again then (ADR 0078).
+    const observer = new ResizeObserver(() => {
+      const outer = nav.getBoundingClientRect()
+      const inner = current.getBoundingClientRect()
+      nav.scrollLeft += inner.left - outer.left - (outer.width - inner.width) / 2
+    })
+    for (const tab of nav.children) observer.observe(tab)
+    return () => observer.disconnect()
   }, [pathname])
   const link = (item: SectionNavItem) => {
     const active = item.exact ? pathname === item.href : pathname.startsWith(item.href)

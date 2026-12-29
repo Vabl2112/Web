@@ -97,11 +97,11 @@ function EditWorkForm({ item, onDone }: { item: MyPortfolioItem; onDone(): void 
 }
 
 /** "Изменить" on the tile of a work: a window with the category, the subcategory and the title (`updateMyPortfolioItem`). */
-export function EditWorkButton({ item, disabled }: { item: MyPortfolioItem; disabled: boolean }) {
+export function EditWorkButton({ item, disabled, className }: { item: MyPortfolioItem; disabled: boolean; className?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button type="button" variant="outline" size="sm" disabled={disabled} onClick={() => setOpen(true)}>
+      <Button type="button" variant="outline" size="sm" className={className} disabled={disabled} onClick={() => setOpen(true)}>
         Изменить
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

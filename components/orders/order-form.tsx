@@ -20,6 +20,7 @@ import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
 import { useCreationKey } from "@/lib/creation-key"
 import { useFeatures } from "@/lib/features"
+import { quoted } from "@/lib/format"
 import { refreshInbox } from "@/lib/messaging-hooks"
 import { MAX_ORDER_TEXT, type Order, dateOrNothing, orderDateProblem, orderTextProblem, requiredPrice } from "@/lib/orders"
 import { refreshOrders, useShowcaseNow } from "@/lib/orders-hooks"
@@ -207,7 +208,7 @@ export function OrderButton({ creatorId, listing, again, label = "Заказат
           <DialogHeader>
             <DialogTitle>Заказать у мастера</DialogTitle>
             <DialogDescription>
-              {listing ? `Заказ позиции «${listing.title}». ` : ""}
+              {listing ? `Заказ позиции ${quoted(listing.title)}. ` : ""}
               {listing?.readyPrice
                 ? `Если мастер подтвердит цену витрины, ${listing.readyPrice}, заказ сразу пойдёт в работу. Другую цену он сначала предложит вам.`
                 : "Мастер назовёт цену и срок, а вы согласитесь или откажетесь."}

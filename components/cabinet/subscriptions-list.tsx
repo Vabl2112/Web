@@ -32,7 +32,6 @@ function SubscriptionPages({ initial }: { initial: Page<CreatorSummary> }) {
   if (items.length === 0) return <NoSubscriptions />
   return (
     <div className="flex flex-col gap-6">
-      <h2 className="sr-only">Подписки</h2>
       <ul className="flex flex-col gap-4">
         {items.map((creator) => (
           <li key={creator.id}>
@@ -45,11 +44,20 @@ function SubscriptionPages({ initial }: { initial: Page<CreatorSummary> }) {
   )
 }
 
-/** "Подписки" of the cabinet, for a buyer and a master alike: the showcases the person follows (ADR 0025), the newest published first. */
-export function SubscriptionsList() {
+function Subscriptions() {
   const { data, error, mutate } = useKnown(MY_SUBSCRIPTIONS)
   if (error) return <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} />
   if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   // A first page read anew (the person followed somebody elsewhere) starts the list again.
   return <SubscriptionPages key={data.items.map((creator) => creator.id).join(" ")} initial={data} />
+}
+
+/** "Подписки" of the cabinet, for a buyer and a master alike: the showcases the person follows (ADR 0025), the newest published first. */
+export function SubscriptionsList() {
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-2xl font-semibold">Подписки</h2>
+      <Subscriptions />
+    </section>
+  )
 }
