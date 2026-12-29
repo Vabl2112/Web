@@ -90,6 +90,9 @@ export class PushService {
   }
 }
 
+/** Where the browser of a spec keeps the tags of the notices that are on its screen: one without a window shows none of its own. */
+export const SHOWN_KEY = "e2e.push.shown"
+
 /** Runs in every page before its own scripts; what the person has chosen lives as long as the browser. */
 function browserWithPush(facts: { endpoint: string; keys: { p256dh: string; auth: string } }) {
   const GRANTED = "e2e.push.granted"
@@ -128,5 +131,10 @@ function browserWithPush(facts: { endpoint: string; keys: { p256dh: string; auth
   if (!("PushManager" in window)) Object.defineProperty(window, "PushManager", { value: class {}, configurable: true })
   if ("ServiceWorkerRegistration" in window) {
     Object.defineProperty(ServiceWorkerRegistration.prototype, "pushManager", { get: () => pushManager, configurable: true })
+    const shown = () => JSON.parse(localStorage.getItem("e2e.push.shown") ?? "[]") as string[]
+    ServiceWorkerRegistration.prototype.getNotifications = async ({ tag }: GetNotificationOptions = {}) =>
+      shown()
+        .filter((of) => !tag || of === tag)
+        .map((of) => ({ close: () => localStorage.setItem("e2e.push.shown", JSON.stringify(shown().filter((left) => left !== of))) }) as Notification)
   }
 }
