@@ -14,6 +14,7 @@ import { EggImage } from "@/components/egg-image"
 import { Button } from "@/components/ui/button"
 import { EarlyPart } from "@/components/early-part"
 import { LoadFailure } from "@/components/load-failure"
+import { useQuestion } from "@/components/question"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
@@ -144,7 +145,7 @@ interface WorkTileProps {
 
 function WorkTile({ item, index, count, busy, onMove, onRemove }: WorkTileProps) {
   return (
-    <li className="flex flex-col gap-2 rounded-xl border border-border p-3">
+    <li className="flex flex-col gap-2 rounded-xl border border-border p-2 min-[360px]:p-3">
       <EggImage image={item.image} alt={item.title ?? ""} sizes="(min-width: 768px) 25vw, 50vw" className="aspect-square w-full rounded-lg object-cover" />
       <div className="flex min-w-0 flex-col items-start gap-2">
         <ReviewBadge status={item.reviewStatus} />
@@ -162,7 +163,7 @@ function WorkTile({ item, index, count, busy, onMove, onRemove }: WorkTileProps)
           </Button>
         </div>
         <div className="flex gap-1">
-          <EditWorkButton item={item} disabled={busy} className="min-w-0 flex-1" />
+          <EditWorkButton item={item} disabled={busy} className="min-w-0 flex-1 max-sm:px-2" />
           <Button type="button" variant="ghost" size="sm" aria-label="Удалить" title="Удалить" disabled={busy} onClick={onRemove}>
             <Trash2 aria-hidden className="size-4" />
           </Button>
@@ -176,6 +177,7 @@ function PortfolioBody({ categoryId, published }: { categoryId?: string; publish
   const { data, error, isLoading, mutate } = useMyPortfolio()
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [ask, question] = useQuestion()
   const items = [...(data?.items ?? [])].sort((a, b) => a.position - b.position)
 
   const run = async (action: () => Promise<void>) => {
@@ -197,8 +199,8 @@ function PortfolioBody({ categoryId, published }: { categoryId?: string; publish
     void run(() => expectOk(api.PUT("/v1/me/portfolio-items/order", { body: { itemIds: order } })))
   }
 
-  const remove = (item: MyPortfolioItem) => {
-    if (!window.confirm("Удалить эту работу?")) return
+  const remove = async (item: MyPortfolioItem) => {
+    if (!(await ask({ title: "Удалить эту работу?", text: "Она пропадёт из портфолио, вернуть её будет нельзя.", yes: "Удалить", danger: true }))) return
     void run(() => expectOk(api.DELETE("/v1/me/portfolio-items/{id}", { params: { path: { id: item.id } } })))
   }
 
@@ -210,11 +212,12 @@ function PortfolioBody({ categoryId, published }: { categoryId?: string; publish
       </p>
       {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
       {failure ? <FormAlert message={failure} /> : null}
+      {question}
       {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {data && items.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Работ пока нет.</p> : null}
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {items.map((item, index) => (
-          <WorkTile key={item.id} item={item} index={index} count={items.length} busy={busy} onMove={move} onRemove={() => remove(item)} />
+          <WorkTile key={item.id} item={item} index={index} count={items.length} busy={busy} onMove={move} onRemove={() => void remove(item)} />
         ))}
       </ul>
       <EarlyPart>

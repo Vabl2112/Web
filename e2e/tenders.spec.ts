@@ -173,14 +173,20 @@ test("an answer that has changed is not chosen by mistake, and a master takes an
   await mine.getByLabel("Цена, ₽").fill("11000")
   await mine.getByRole("button", { name: "Сохранить отклик" }).click()
   await expect(mine).toContainText(/11[\s  ]000/)
-  masterPage.once("dialog", (question) => void question.accept())
   await mine.getByRole("button", { name: "Отозвать" }).click()
+  await masterPage.getByRole("alertdialog", { name: "Отозвать отклик?" }).getByRole("button", { name: "Отозвать" }).click()
   await expect(mine.getByRole("button", { name: "Откликнуться" })).toBeVisible()
 
   // The author closes the request: it leaves the board and the master who has no answer cannot open it.
   await buyerPage.reload()
-  buyerPage.once("dialog", (question) => void question.accept())
+  // The window asks first; «Отмена» has the focus and changes nothing (ADR 0079).
   await buyerPage.getByRole("button", { name: "Закрыть заявку" }).click()
+  const sure = buyerPage.getByRole("alertdialog", { name: "Закрыть заявку?" })
+  await expect(sure.getByRole("button", { name: "Отмена" })).toBeFocused()
+  await sure.getByRole("button", { name: "Отмена" }).click()
+  await expect(sure).toBeHidden()
+  await buyerPage.getByRole("button", { name: "Закрыть заявку" }).click()
+  await sure.getByRole("button", { name: "Закрыть" }).click()
   await expect(buyerPage.getByText("Вы закрыли заявку.")).toBeVisible()
   await masterPage.reload()
   await expect(masterPage.getByText("Заявка не найдена или уже закрыта.")).toBeVisible()

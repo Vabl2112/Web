@@ -123,7 +123,7 @@ function ComplaintItem({ complaint }: { complaint: AdminComplaint }) {
       <p className="font-medium">{REASON_LABELS[complaint.reason]}</p>
       {complaint.text ? <p className="whitespace-pre-line text-sm">{complaint.text}</p> : null}
       <div className="flex flex-col gap-0.5 text-sm text-muted-foreground">
-        <Person label="Пожаловался" person={complaint.reporter} />
+        <Person label="Автор жалобы" person={complaint.reporter} />
         <Person label="На кого" person={complaint.accused} />
       </div>
       {complaint.feedback ? (

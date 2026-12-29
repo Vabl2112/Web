@@ -24,7 +24,7 @@ test("a buyer orders a listing, the master names a price, the buyer agrees, the 
   await form.getByLabel("Что нужно сделать").fill("Две кружки в синей глазури.")
   await form.getByRole("button", { name: "Отправить запрос" }).click()
   const chat = buyerPage.getByRole("dialog", { name: "Сообщения" })
-  await expect(chat.getByRole("region", { name: "Заказы" })).toContainText("Ждёт ответа другой стороны")
+  await expect(chat.getByRole("region", { name: "Заказы" })).toContainText("Ждёт ответа мастера")
   await expect(chat.getByRole("list", { name: "Переписка" }).getByText("Две кружки в синей глазури.", { exact: false })).toBeVisible()
 
   // The master finds it in the cabinet and names a price; the order waits for the buyer now.
@@ -50,7 +50,7 @@ test("a buyer orders a listing, the master names a price, the buyer agrees, the 
   await expect(waiting).toContainText("Мастер назвал цену. Ждёт вашего согласия")
   await expect(waiting).toContainText(/3[\s  ]500/)
   await expect(waiting.getByRole("button", { name: "Отказаться" })).toBeVisible()
-  await waiting.getByRole("button", { name: "Согласен" }).click()
+  await waiting.getByRole("button", { name: "Согласиться" }).click()
   await expect(waiting).toContainText("В работе")
   await creatorPage.reload()
   await expect(order).toContainText("В работе")
@@ -71,8 +71,8 @@ test("a buyer orders a listing, the master names a price, the buyer agrees, the 
   const mine = buyerPage.getByRole("article").filter({ hasText: creator.displayName })
   await mine.getByRole("link").first().click()
   await expect(buyerPage).toHaveURL(/\/cabinet\/orders\/[0-9a-f-]+$/)
-  await buyerPage.getByRole("button", { name: "Получил" }).click()
-  await buyerPage.getByRole("dialog", { name: "Всё получили?" }).getByRole("button", { name: "Получил" }).click()
+  await buyerPage.getByRole("button", { name: "Получено" }).click()
+  await buyerPage.getByRole("dialog", { name: "Всё получили?" }).getByRole("button", { name: "Получено" }).click()
   await expect(buyerPage.getByText("Получен").first()).toBeVisible()
   // A finished order is no request any more (ADR 0078).
   await expect(buyerPage.getByRole("heading", { name: "Заказ", exact: true })).toBeVisible()
@@ -90,14 +90,14 @@ test("a buyer orders a listing, the master names a price, the buyer agrees, the 
   await expect(form).toContainText(/Если мастер подтвердит цену витрины, 2[\s\u00a0\u202f]500/)
   await expect(form.getByLabel("Что нужно сделать")).toHaveValue("Две кружки в синей глазури.")
   await form.getByRole("button", { name: "Отправить запрос" }).click()
-  await expect(chat.getByRole("region", { name: "Заказы" })).toContainText("Ждёт ответа другой стороны")
+  await expect(chat.getByRole("region", { name: "Заказы" })).toContainText("Ждёт ответа мастера")
 
   await buyerPage.goto("/cabinet/orders?state=CLOSED")
   await expect(buyerPage.getByRole("article").filter({ hasText: creator.displayName })).toContainText("Получен")
 })
 
 // From the list the step leads to the page of the order: the finished order leaves the list, and the rating is asked for on its page.
-test("«Получил» in the list opens the order; an order of a removed listing is made again without it (ADR 0064)", async ({ browser }) => {
+test("«Получено» in the list opens the order; an order of a removed listing is made again without it (ADR 0064)", async ({ browser }) => {
   test.skip(!(await ordersAreOn()), "orders are off in this backend")
   const creator = await prepareCreator("again")
   const buyer = newPerson("again-buyer")
@@ -117,14 +117,14 @@ test("«Получил» in the list opens the order; an order of a removed list
 
   const page = await (await browser.newContext()).newPage()
   await signIn(page, buyer, "/cabinet/orders")
-  await page.getByRole("article").filter({ hasText: creator.displayName }).getByRole("button", { name: "Получил" }).click()
-  await page.getByRole("dialog", { name: "Всё получили?" }).getByRole("button", { name: "Получил" }).click()
+  await page.getByRole("article").filter({ hasText: creator.displayName }).getByRole("button", { name: "Получено" }).click()
+  await page.getByRole("dialog", { name: "Всё получили?" }).getByRole("button", { name: "Получено" }).click()
   await expect(page).toHaveURL(new RegExp(`/cabinet/orders/${order.id}$`))
   await expect(page.getByText("Этой позиции больше нет на витрине", { exact: false })).toBeVisible()
   await page.getByRole("button", { name: "Заказать снова" }).click()
   const form = page.getByRole("dialog", { name: "Заказать у мастера" })
   await form.getByRole("button", { name: "Отправить запрос" }).click()
-  await expect(page.getByRole("dialog", { name: "Сообщения" }).getByRole("region", { name: "Заказы" })).toContainText("Ждёт ответа другой стороны")
+  await expect(page.getByRole("dialog", { name: "Сообщения" }).getByRole("region", { name: "Заказы" })).toContainText("Ждёт ответа мастера")
   await buyerApi.dispose()
 })
 
@@ -215,7 +215,7 @@ test("the orders that wait for a master who also buys are told by side (ADR 0068
   await expect(page.getByRole("navigation", { name: "Разделы кабинета" }).getByRole("link", { name: /^Заказы/ })).toContainText("1")
   await waiting.getByRole("link", { name: "Ваши заказы ждут ответа" }).click()
   await expect(page.getByRole("article").filter({ hasText: other.displayName })).toContainText("Ждёт вашего согласия")
-  await expect(page.getByRole("navigation", { name: "Чьи заказы" }).getByRole("link", { name: /Я заказал/ })).toContainText("1")
+  await expect(page.getByRole("navigation", { name: "Чьи заказы" }).getByRole("link", { name: /Мои покупки/ })).toContainText("1")
   await page.getByRole("button", { name: /^Уведомления, новых: \d/ }).click()
   await expect(page.getByRole("link", { name: "Ваши заказы ждут ответа: 1" })).toHaveAttribute("href", /role=BUYER/)
 })

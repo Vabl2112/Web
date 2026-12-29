@@ -57,12 +57,12 @@ describe("orders", () => {
     expect(actionLabel("CANCEL", order)).toBe("Отозвать")
     expect(actionLabel("CANCEL", { state: "ACCEPTED" })).toBe("Отменить")
     expect(actionLabel("MARK_READY", order)).toBe("Готово")
-    expect(actionLabel("COMPLETE", order)).toBe("Получил")
+    expect(actionLabel("COMPLETE", order)).toBe("Получено")
   })
 
   it("lets the buyer agree to the price of the master or refuse it (ADR 0063)", () => {
     const proposed: Order = { ...order, myRole: "BUYER", priceMinor: 350000, proposedAt: "2026-12-08T11:00:00Z" }
-    expect(actionLabel("ACCEPT", proposed)).toBe("Согласен")
+    expect(actionLabel("ACCEPT", proposed)).toBe("Согласиться")
     expect(actionLabel("DECLINE", proposed)).toBe("Отказаться")
     expect(stepFormOf("ACCEPT", proposed)).toBe("none")
     expect(waitingText(proposed)).toBe("Мастер назвал цену. Ждёт вашего согласия.")
@@ -175,7 +175,8 @@ describe("orders", () => {
 
   it("says what the order waits for, from the caller's side", () => {
     expect(waitingText(order)).toBe("Ждёт вашего ответа.")
-    expect(waitingText({ ...order, actions: ["CANCEL"] })).toBe("Ждёт ответа другой стороны.")
+    expect(waitingText({ ...order, actions: ["CANCEL"] })).toBe("Ждёт ответа покупателя.")
+    expect(waitingText({ ...order, myRole: "BUYER", actions: ["CANCEL"] })).toBe("Ждёт ответа мастера.")
     expect(waitingText({ ...order, state: "READY", myRole: "BUYER", actions: ["COMPLETE", "CANCEL"] })).toContain("Подтвердите получение")
     expect(waitingText({ ...order, state: "COMPLETED", actions: [] })).toBeNull()
   })

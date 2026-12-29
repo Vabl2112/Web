@@ -52,10 +52,10 @@ export function RatingLine({ rating }: { rating?: Rating }) {
 export function RatingCompact({ rating, className }: { rating?: Rating; className?: string }) {
   if (rating === undefined) return null
   return (
-    <p className={cn("flex items-center gap-1", className)}>
+    <p className={cn("flex flex-wrap items-center gap-x-1", className)}>
       <Star aria-hidden className="size-4 fill-amber-400 text-amber-400" />
-      <span className="font-medium">{formatAverage(rating.average)}</span>
-      <span className="text-muted-foreground">({feedbackCountText(rating.count)})</span>
+      <span className="font-medium whitespace-nowrap">{formatAverage(rating.average)}</span>
+      <span className="whitespace-nowrap text-muted-foreground">({feedbackCountText(rating.count)})</span>
     </p>
   )
 }

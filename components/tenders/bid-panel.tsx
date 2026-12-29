@@ -6,6 +6,7 @@ import { TextField } from "@/components/auth/text-field"
 import { TextAreaField } from "@/components/cabinet/fields"
 import { DraftNotice } from "@/components/draft-notice"
 import { EarlyPart } from "@/components/early-part"
+import { useQuestion } from "@/components/question"
 import { Button } from "@/components/ui/button"
 import { useDraft } from "@/hooks/use-draft"
 import { expectOk } from "@/lib/api/answers"
@@ -79,13 +80,14 @@ function BidFields({ tender, onDone, onCancel }: { tender: Tender; onDone(): voi
 export function BidPanel({ tender }: { tender: Tender }) {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [ask, question] = useQuestion()
   const [failure, setFailure] = useState<string | null>(null)
   const mine = tender.myBid
   const open = tender.state === "OPEN"
   if (!mine && !open) return null
 
   const withdraw = async () => {
-    if (!window.confirm("Отозвать отклик? Покупатель его больше не увидит.")) return
+    if (!(await ask({ title: "Отозвать отклик?", text: "Покупатель его больше не увидит. Пока заявка открыта, можно откликнуться снова.", yes: "Отозвать" }))) return
     setBusy(true)
     setFailure(null)
     try {
@@ -100,6 +102,7 @@ export function BidPanel({ tender }: { tender: Tender }) {
   return (
     <section aria-label="Мой отклик" className="flex max-w-xl flex-col gap-4 rounded-xl border border-border p-4">
       <h3 className="font-semibold">{mine ? "Ваш отклик" : "Откликнуться на заявку"}</h3>
+      {question}
       {failure ? <FormAlert message={failure} /> : null}
       {open && (editing || !mine) ? (
         <EarlyPart>

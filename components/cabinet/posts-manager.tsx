@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EarlyPart } from "@/components/early-part"
 import { LoadFailure } from "@/components/load-failure"
+import { useQuestion } from "@/components/question"
 import { useDraft } from "@/hooks/use-draft"
 import { useUnsavedWarning } from "@/lib/unsaved"
 import { expectOk, unwrap } from "@/lib/api/answers"
@@ -270,10 +271,11 @@ function PostsBody() {
   const listings = useMyListings().data?.items ?? []
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [ask, question] = useQuestion()
   const posts = data?.items ?? []
 
   const remove = async (post: MyPost) => {
-    if (busy || !window.confirm("Удалить этот пост? Его нельзя будет вернуть.")) return
+    if (busy || !(await ask({ title: "Удалить этот пост?", text: "Вернуть его будет нельзя.", yes: "Удалить", danger: true }))) return
     setBusy(true)
     setFailure(null)
     try {
@@ -293,6 +295,7 @@ function PostsBody() {
       </p>
       {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
       {failure ? <FormAlert message={failure} /> : null}
+      {question}
       <EarlyPart>
         <NewPost listings={listings} />
       </EarlyPart>

@@ -115,7 +115,7 @@ function CategoryCard({ category, first, last }: { category: AdminCategory; firs
   return (
     <details className={cn("group rounded-2xl border border-border bg-card", category.hidden && "bg-muted/40")}>
       <summary className="flex cursor-pointer list-none items-center gap-2 p-4 [&::-webkit-details-marker]:hidden">
-        <span className={cn("min-w-0 text-lg font-semibold", category.hidden && "text-muted-foreground")}>{category.name}</span>
+        <span className={cn("min-w-0 font-semibold sm:text-lg", category.hidden && "text-muted-foreground")}>{category.name}</span>
         {category.hidden ? <Badge variant="outline">скрыта</Badge> : null}
         <span className="ml-auto shrink-0 text-sm text-muted-foreground">
           {shown === 0 ? "без подкатегорий" : `${shown} ${pluralRu(shown, ["подкатегория", "подкатегории", "подкатегорий"])}`}
@@ -133,8 +133,8 @@ function CategoryCard({ category, first, last }: { category: AdminCategory; firs
           {category.children.length > 0 ? (
             <ul className="flex flex-col divide-y divide-border rounded-lg border border-border">
               {category.children.map((child, index) => (
-                <li key={child.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
-                  <span className={cn(child.hidden && "text-muted-foreground")}>{child.name}</span>
+                <li key={child.id} className="flex flex-wrap items-center gap-x-2 px-3 py-1.5 text-sm">
+                  <span className={cn("min-w-0 break-words", child.hidden && "text-muted-foreground")}>{child.name}</span>
                   {child.hidden ? <Badge variant="outline">скрыта</Badge> : null}
                   <NodeActions node={child} first={index === 0} last={index === category.children.length - 1} change={change} />
                 </li>

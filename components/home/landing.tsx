@@ -104,12 +104,12 @@ function Stats({ items, modest }: { items: StatItem[]; modest: boolean }) {
     )
   }
   return (
-    <dl className="mt-8 grid grid-cols-2 gap-6 sm:mt-12 sm:grid-cols-4 sm:gap-8">
+    <dl className="mt-8 grid grid-cols-2 gap-6 sm:mt-12 sm:grid-cols-4 sm:gap-8 lg:gap-4 xl:gap-8">
       {items.map((item) => (
         // The number stands above its label; packed to the end, which is the top here, the numbers stay in line when a label wraps.
         <div key={item.label} className="flex flex-col-reverse justify-end">
           <dt className="text-sm text-muted-foreground">{item.label}</dt>
-          <dd className="text-2xl font-bold text-foreground sm:text-3xl">{item.value}</dd>
+          <dd className="text-2xl font-bold whitespace-nowrap text-foreground sm:text-3xl lg:text-2xl xl:text-3xl">{item.value}</dd>
         </div>
       ))}
     </dl>
@@ -399,7 +399,7 @@ function Invitation() {
     <section className="py-16 sm:py-24">
       <div className="mx-auto max-w-7xl px-4">
         <div className="rounded-3xl bg-panel px-6 py-16 text-center text-panel-foreground sm:px-12">
-          <h2 className="text-3xl font-bold sm:text-4xl">Присоединяйтесь к EGG</h2>
+          <h2 className="text-3xl font-bold max-[359px]:text-2xl sm:text-4xl">Присоединяйтесь к EGG</h2>
           <p className="mx-auto mt-4 max-w-xl text-panel-foreground/70">
             Зарегистрируйтесь и откройте для себя мир творчества: находите уникальные работы, договаривайтесь с мастерами об услугах или начните
             показывать свои изделия.

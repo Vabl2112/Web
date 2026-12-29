@@ -65,9 +65,9 @@ function wordsOf(order: Order, action: OrderAction, form: AskingForm): { title: 
     return { title: "Назвать цену", description }
   }
   if (form === "reason") {
-    return { title: order.proposedAt ? "Отказаться от заказа" : "Отклонить заказ", description: "Можно коротко объяснить почему — другая сторона это увидит." }
+    return { title: order.proposedAt ? "Отказаться от заказа" : "Отклонить заказ", description: `Можно коротко объяснить почему — ${order.myRole === "BUYER" ? "мастер" : "покупатель"} это увидит.` }
   }
-  return { title: "Отменить заказ", description: "Заказ уже в работе, поэтому причина обязательна. Другая сторона её увидит." }
+  return { title: "Отменить заказ", description: `Заказ уже в работе, поэтому причина обязательна. ${order.myRole === "BUYER" ? "Мастер" : "Покупатель"} её увидит.` }
 }
 
 const BLANK = { price: "", dueDate: "", reason: "" }
@@ -180,13 +180,13 @@ function StepDialog({ order, action, form, onReceived, onClose }: StepDialogProp
 interface OrderStepsProps {
   order: Order
   size?: "sm" | "default"
-  /** The buyer has pressed «Получил» in a list: the way to the page of the order, where the rating is asked for (ADR 0064). */
+  /** The buyer has pressed «Получено» in a list: the way to the page of the order, where the rating is asked for (ADR 0064). */
   onReceived?: () => void
 }
 
 /**
  * The buttons of the steps that are the caller's now (`Order.actions`). A step that needs a price or a reason asks in a dialog, and so do
- * «Готово» and «Получил», which cannot be taken back (ADR 0061).
+ * «Готово» and «Получено», which cannot be taken back (ADR 0061).
  */
 export function OrderSteps({ order, size = "sm", onReceived }: OrderStepsProps) {
   const [asking, setAsking] = useState<OrderAction | null>(null)
