@@ -19,6 +19,8 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  // Nobody needs to know from every page what it is made with; nginx hides its version for the same reason.
+  poweredByHeader: false,
   output: "standalone",
   experimental: {
     // An upload may be 10 MB and the proxy of Next cuts a body at 10 MB by default (spike S5: 9.9 MB passes, 10.5 MB gets 413).
