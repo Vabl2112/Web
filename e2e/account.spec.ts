@@ -182,6 +182,7 @@ test.describe("deleting the account", () => {
 
     await page.getByRole("button", { name: "Удалить аккаунт" }).click()
     await expect(page.getByRole("dialog").getByText("Витрина будет снята с публикации.")).toBeVisible()
+    await expect(page.getByRole("dialog").getByText(/тексты витрины, её позиции, работы и посты сотрутся/)).toBeVisible()
     await page.getByRole("dialog").getByRole("checkbox").check()
     await page.getByRole("dialog").getByRole("button", { name: "Удалить навсегда" }).click()
     await expect(page).toHaveURL(/\/account-deleted$/)
