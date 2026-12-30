@@ -16,7 +16,7 @@ import { useSeenNotices } from "@/hooks/use-push"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
-import { type Message, type MessageContent, counterpartName, formatMessageTime, lastIncomingSeqOf, removedPhotosText } from "@/lib/messaging"
+import { type Message, type MessageContent, counterpartName, formatMessageMoment, lastIncomingSeqOf, removedPhotosText } from "@/lib/messaging"
 import { refreshInbox, useConversation, useMessages } from "@/lib/messaging-hooks"
 import { cn } from "@/lib/utils"
 
@@ -97,8 +97,9 @@ function useThreadScroll(messages: Message[]) {
   return box
 }
 
-/** The narrowest shape of a single photo: a taller one is cut in the bubble and whole in the viewer. */
+/** The shapes a single photo may have in the bubble: a taller or a wider one is cut there and whole in the viewer. */
 const TALLEST_PHOTO = 3 / 4
+const WIDEST_PHOTO = 3
 
 /** The photos of a message: one keeps its shape, several stand as squares in two columns (ADR 0052). */
 function BubblePhotos({ photos }: { photos: NonNullable<Message["photos"]> }) {
@@ -110,7 +111,7 @@ function BubblePhotos({ photos }: { photos: NonNullable<Message["photos"]> }) {
       label="Фото в сообщении"
       sizes={single ? "240px" : "120px"}
       className={cn("my-1 w-60 max-w-full", single ? "grid-cols-1" : "grid-cols-2")}
-      tileStyle={single ? { aspectRatio: Math.max(only.width / only.height, TALLEST_PHOTO) } : undefined}
+      tileStyle={single ? { aspectRatio: Math.min(WIDEST_PHOTO, Math.max(only.width / only.height, TALLEST_PHOTO)) } : undefined}
     />
   )
 }
@@ -127,7 +128,7 @@ function Bubble({ message, onNavigate }: { message: Message; onNavigate(): void 
       {message.removedPhotos ? <p className="text-sm italic opacity-70">{removedPhotosText(message.removedPhotos)}</p> : null}
       {message.text !== "" ? <p className="whitespace-pre-wrap">{message.text}</p> : null}
       <time dateTime={message.createdAt} className="mt-1 block text-xs opacity-70">
-        {formatMessageTime(message.createdAt)}
+        {formatMessageMoment(message.createdAt)}
       </time>
     </li>
   )

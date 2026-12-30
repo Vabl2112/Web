@@ -1,5 +1,5 @@
 import type { Features } from "@/lib/features"
-import { SITE_TIME_ZONE } from "@/lib/posts"
+import { SITE_TIME_ZONE } from "@/lib/format"
 
 /** The answer of a master to a feedback is up to 1000 characters (ADR 0063). */
 export const MAX_REPLY_TEXT = 1000

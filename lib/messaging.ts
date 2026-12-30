@@ -1,4 +1,5 @@
 import type { components } from "@/lib/api/schema"
+import { needsYear } from "@/lib/format"
 
 type Schemas = components["schemas"]
 export type Conversation = Schemas["Conversation"]
@@ -96,12 +97,24 @@ export function messageSnippet({ text, photos = [], removedPhotos = 0 }: Pick<Me
   return removedPhotosText(removedPhotos)
 }
 
-/** The time of a message in a list: only the hour for today, the day and the month for an earlier one. */
+const hourOf = (date: Date, timeZone?: string) => new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone }).format(date)
+
+/** The day of a message, `null` for today; the year only where the day alone would mean another one. */
+function earlierDayOf(date: Date, now: Date, timeZone?: string): string | null {
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone })
+  if (day.format(date) === day.format(now)) return null
+  return new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", ...(needsYear(date, now) ? { year: "numeric" } : {}), timeZone }).format(date)
+}
+
+/** The time of a conversation in the list: only the hour for today, the day for an earlier one. */
 export function formatMessageTime(iso: string, now: Date = new Date(), timeZone?: string): string {
   const date = new Date(iso)
-  const sameDay = (a: Date, b: Date) =>
-    new Intl.DateTimeFormat("en-CA", { timeZone }).format(a) === new Intl.DateTimeFormat("en-CA", { timeZone }).format(b)
-  return sameDay(date, now)
-    ? new Intl.DateTimeFormat("ru-RU", { hour: "2-digit", minute: "2-digit", timeZone }).format(date)
-    : new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone }).format(date)
+  return earlierDayOf(date, now, timeZone) ?? hourOf(date, timeZone)
+}
+
+/** The time of a message in the conversation: always the hour, and the day before it for an earlier one. */
+export function formatMessageMoment(iso: string, now: Date = new Date(), timeZone?: string): string {
+  const date = new Date(iso)
+  const day = earlierDayOf(date, now, timeZone)
+  return day ? `${day}, ${hourOf(date, timeZone)}` : hourOf(date, timeZone)
 }

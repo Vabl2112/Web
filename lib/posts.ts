@@ -1,6 +1,6 @@
 import type { components } from "@/lib/api/schema"
 import { imageFileProblem } from "@/lib/media"
-import { pluralRu, quoted } from "@/lib/format"
+import { SITE_TIME_ZONE, pluralRu, quoted } from "@/lib/format"
 
 type Schemas = components["schemas"]
 export type Post = Schemas["Post"]
@@ -60,9 +60,6 @@ export function postMessagePrefill(text: string | undefined): string {
 }
 
 export const subscribersText = (count: number) => `${count} ${pluralRu(count, ["подписчик", "подписчика", "подписчиков"])}`
-
-/** One time zone for the days on the public pages: the server and the browser both write them and have to write the same day. */
-export const SITE_TIME_ZONE = "Europe/Moscow"
 
 /** The date of a post for a person: "4 декабря" this year, "4 декабря 2025 г." before. */
 export function postDateText(iso: string, now: Date = new Date()): string {

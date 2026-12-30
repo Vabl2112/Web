@@ -1,6 +1,6 @@
 import type { components } from "@/lib/api/schema"
 import { MAX_PRICE_MINOR, TOO_MUCH, minorOfRubles } from "@/lib/cabinet"
-import { formatAverage, pluralRu } from "@/lib/format"
+import { formatAverage, needsYear, pluralRu } from "@/lib/format"
 
 type Schemas = components["schemas"]
 export type Order = Schemas["Order"]
@@ -145,7 +145,7 @@ const momentFormats = new Map<string | undefined, Intl.DateTimeFormat>()
 function momentFormatOf(timeZone: string | undefined): Intl.DateTimeFormat {
   const known = momentFormats.get(timeZone)
   if (known) return known
-  const made = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone })
+  const made = new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone })
   momentFormats.set(timeZone, made)
   return made
 }
@@ -159,10 +159,12 @@ export function formatOrderDate(date: string): string {
  * The day and the hour of a moment. Its words are put together here: the server and the browsers have different versions of the same
  * dictionary, one says «25 декабря в 14:30» and another «25 декабря, 14:30», and a page has to say the same in both.
  */
-export function formatOrderMoment(iso: string, timeZone?: string): string {
-  const parts = momentFormatOf(timeZone).formatToParts(new Date(iso))
+export function formatOrderMoment(iso: string, timeZone?: string, now: Date = new Date()): string {
+  const date = new Date(iso)
+  const parts = momentFormatOf(timeZone).formatToParts(date)
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((found) => found.type === type)?.value ?? ""
-  return `${part("day")} ${part("month")} в ${part("hour")}:${part("minute")}`
+  const year = needsYear(date, now) ? ` ${part("year")}` : ""
+  return `${part("day")} ${part("month")}${year} в ${part("hour")}:${part("minute")}`
 }
 
 function closedBy(order: Pick<Order, "closedBy" | "myRole">): string {
@@ -216,9 +218,11 @@ export function historyOf(order: Order): OrderEvent[] {
 /** Whether the next step of the order is an answer of the caller: to a request or an offer, or that the work is received. */
 export const waitsForMe = (order: Pick<Order, "actions">) => order.actions.includes("ACCEPT") || order.actions.includes("COMPLETE")
 
+type OtherSide = { counterpart?: Pick<Order["counterpart"], "deleted"> }
+
 /** Whether the person has done their part and the next news will come from the other side. */
-export function waitsForOther(order: Pick<Order, "state" | "actions" | "myRole">): boolean {
-  if (waitsForMe(order)) return false
+export function waitsForOther(order: Pick<Order, "state" | "actions" | "myRole"> & OtherSide): boolean {
+  if (waitsForMe(order) || order.counterpart?.deleted) return false
   return order.state === "REQUESTED" || (order.state === "ACCEPTED" && order.myRole === "BUYER") || (order.state === "READY" && order.myRole === "CREATOR")
 }
 
@@ -226,8 +230,22 @@ export function waitsForOther(order: Pick<Order, "state" | "actions" | "myRole">
 export const hasStarted = (orders: readonly Pick<Order, "state" | "initiator">[], role: OrderRole) =>
   orders.some((order) => order.state === "REQUESTED" && order.initiator === role)
 
+type WaitingOrder = Pick<Order, "state" | "actions" | "myRole" | "autoCloseAt" | "proposedAt"> & OtherSide
+
+/** What becomes of an open order whose other side has deleted the account; the buyer can still say that the work is received. */
+function goneText(order: WaitingOrder, timeZone?: string): string | null {
+  if (!order.counterpart?.deleted) return null
+  const gone = `${order.myRole === "BUYER" ? "Мастер" : "Покупатель"} удалил аккаунт`
+  const byItself = order.autoCloseAt ? ` сам ${formatOrderMoment(order.autoCloseAt, timeZone)}` : ""
+  if (order.state === "REQUESTED") return `${gone} и уже не ответит. ${byItself ? `Заказ закроется${byItself}.` : "Заказ можно отменить."}`
+  if (order.state === "ACCEPTED") return `${gone}, написать ему больше нельзя. Заказ можно отменить.`
+  return order.state === "READY" && order.myRole === "CREATOR" ? `${gone}. Заказ завершится${byItself}.` : null
+}
+
 /** One line about what the order waits for now, from the caller's side; `null` for a closed order. */
-export function waitingText(order: Pick<Order, "state" | "actions" | "myRole" | "autoCloseAt" | "proposedAt">, timeZone?: string): string | null {
+export function waitingText(order: WaitingOrder, timeZone?: string): string | null {
+  const gone = goneText(order, timeZone)
+  if (gone) return gone
   const deadline = order.autoCloseAt ? ` до ${formatOrderMoment(order.autoCloseAt, timeZone)}` : ""
   switch (order.state) {
     case "REQUESTED":
