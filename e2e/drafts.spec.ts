@@ -26,6 +26,10 @@ test("a message, an order and a listing that were not sent are there again, unti
   await order.getByRole("button", { name: "Отправить запрос" }).click()
   await expect(order.getByText("Эта дата уже прошла.", { exact: false })).toBeVisible()
   await expect(order.getByLabel("Желаемая дата (необязательно)")).toHaveAttribute("aria-invalid", "true")
+  // So is a slip of the finger in the year (ADR 0080).
+  await order.getByLabel("Желаемая дата (необязательно)").fill("2062-01-01")
+  await order.getByRole("button", { name: "Отправить запрос" }).click()
+  await expect(order.getByText("Проверьте год", { exact: false })).toBeVisible()
 
   // A reload, and the end of the session: the person signs in again in the same tab.
   await page.context().clearCookies()

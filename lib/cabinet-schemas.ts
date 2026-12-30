@@ -1,5 +1,5 @@
 import { type Entered, z } from "@/lib/zod"
-import { type CreatorProfileInput, type ListingInput, type MyListing, type MyPortfolioItem, type PortfolioItemInput, type ShowcasePlace, minorOfRubles, rublesOfMinor, tagsOfText, textOfTags, type MyCreatorProfile } from "@/lib/cabinet"
+import { MAX_PRICE_MINOR, TOO_MUCH, type CreatorProfileInput, type ListingInput, type MyListing, type MyPortfolioItem, type PortfolioItemInput, type ShowcasePlace, minorOfRubles, rublesOfMinor, tagsOfText, textOfTags, type MyCreatorProfile } from "@/lib/cabinet"
 
 const MAX_TAGS = 10
 const MAX_TAG_LENGTH = 30
@@ -74,7 +74,10 @@ export const listingSchema = z
     description: z.string().max(4000, "Не длиннее 4000 символов."),
     categoryId: z.string().min(1, "Выберите категорию."),
     subcategoryId: z.string(),
-    price: z.string().refine((text) => minorOfRubles(text) !== null, "Цена числом, например 1500 или 1500,50. Пусто — по договорённости."),
+    price: z
+      .string()
+      .refine((text) => minorOfRubles(text) !== null, "Цена числом, например 1500 или 1500,50. Пусто — по договорённости.")
+      .refine((text) => (minorOfRubles(text) ?? 0) <= MAX_PRICE_MINOR, TOO_MUCH),
     deliveryAvailable: z.boolean(),
     durationText: z.string().max(100, "Не длиннее 100 символов."),
     inStock: z.boolean(),

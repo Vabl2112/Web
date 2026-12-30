@@ -9,10 +9,11 @@ import { EarlyPart } from "@/components/early-part"
 import { useQuestion } from "@/components/question"
 import { Button } from "@/components/ui/button"
 import { useDraft } from "@/hooks/use-draft"
+import { agreedDayLimits } from "@/lib/agreed-day"
 import { expectOk } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { rublesOfMinor } from "@/lib/cabinet"
-import { type BidForm, type FormErrors, MAX_BID_TEXT, type Tender, bidTermsOf, checkBid, tenderErrorText, todayText } from "@/lib/tenders"
+import { type BidForm, type FormErrors, MAX_BID_TEXT, type Tender, bidTermsOf, checkBid, tenderErrorText } from "@/lib/tenders"
 import { refreshTenders } from "@/lib/tenders-hooks"
 
 function BidFields({ tender, onDone, onCancel }: { tender: Tender; onDone(): void; onCancel?(): void }) {
@@ -51,7 +52,7 @@ function BidFields({ tender, onDone, onCancel }: { tender: Tender; onDone(): voi
       <DraftNotice shown={draft.restored} onDrop={draft.clear} />
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Цена, ₽" inputMode="decimal" value={form.price} onChange={change("price")} error={errors.price} />
-        <TextField label="Срок (необязательно)" type="date" min={todayText()} value={form.dueDate} onChange={change("dueDate")} error={errors.dueDate} />
+        <TextField label="Срок (необязательно)" type="date" {...agreedDayLimits()} value={form.dueDate} onChange={change("dueDate")} error={errors.dueDate} />
       </div>
       <TextAreaField
         label="Сообщение покупателю"

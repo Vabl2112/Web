@@ -7965,6 +7965,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
+            404: components["responses"]["NotFound"];
             /** @description The showcase already exists. */
             409: {
                 headers: {

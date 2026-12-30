@@ -1,6 +1,7 @@
+import { agreedDayProblem, todayText } from "@/lib/agreed-day"
 import { ApiError, PHOTO_GONE, errorTextOf } from "@/lib/api/errors"
 import type { components } from "@/lib/api/schema"
-import { minorOfRubles } from "@/lib/cabinet"
+import { MAX_PRICE_MINOR, TOO_MUCH, minorOfRubles } from "@/lib/cabinet"
 import { formatPrice, pluralRu } from "@/lib/format"
 import { formatOrderDate, requiredPrice } from "@/lib/orders"
 
@@ -17,8 +18,6 @@ export const MAX_TENDER_TITLE = 100
 export const MAX_TENDER_TEXT = 1500
 export const MAX_TENDER_PHOTOS = 5
 export const MAX_BID_TEXT = 1000
-/** The API takes no price above a billion rubles. */
-const MAX_PRICE_MINOR = 100_000_000_000
 export const TENDER_PAGE = 20
 
 export const TENDER_STATE_LABELS: Record<TenderState, string> = {
@@ -104,11 +103,6 @@ export function tenderNotice(count: number): string | null {
   return count > 0 ? `Есть отклики на ваши заявки: ${count}` : null
 }
 
-/** The day of today as the API sees it: it compares the dates in UTC. */
-export function todayText(now: Date = new Date()): string {
-  return now.toISOString().slice(0, 10)
-}
-
 export interface TenderForm {
   title: string
   text: string
@@ -125,8 +119,6 @@ function textProblem(value: string, max: number, empty: string): string | undefi
   if (!value.trim()) return empty
   return value.trim().length > max ? `Не длиннее ${max} символов.` : undefined
 }
-
-const dateProblem = (value: string, today: string) => (value !== "" && value < today ? "Эта дата уже прошла." : undefined)
 
 /** The errors that are there; `undefined` when every field is right. */
 function errorsOf<Form>(errors: FormErrors<Form>): FormErrors<Form> | undefined {
@@ -145,9 +137,9 @@ export function checkTender(form: TenderForm, cityId: string | undefined, photoM
       budget === null
         ? "Бюджет — число рублей, например 15000."
         : budget !== undefined && budget > MAX_PRICE_MINOR
-          ? "Слишком большая сумма."
+          ? TOO_MUCH
           : undefined,
-    wantedBy: dateProblem(form.wantedBy, today),
+    wantedBy: agreedDayProblem(form.wantedBy, today),
   })
   if (errors) return { errors }
   return {
@@ -173,8 +165,8 @@ export interface BidForm {
 export function checkBid(form: BidForm, today = todayText()): Checked<BidInput, BidForm> {
   const price = requiredPrice(form.price)
   const errors = errorsOf<BidForm>({
-    price: "problem" in price ? price.problem : price.minor > MAX_PRICE_MINOR ? "Слишком большая сумма." : undefined,
-    dueDate: dateProblem(form.dueDate, today),
+    price: "problem" in price ? price.problem : undefined,
+    dueDate: agreedDayProblem(form.dueDate, today),
     text: textProblem(form.text, MAX_BID_TEXT, "Напишите покупателю пару слов: что входит в цену, что вы уже делали похожего."),
   })
   if (errors || "problem" in price) return { errors: errors ?? {} }

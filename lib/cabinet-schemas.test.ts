@@ -81,6 +81,9 @@ describe("listingRequest", () => {
 
   it("sends the price in kopecks, or none for 'by agreement'", () => {
     expect(listingRequest(base).priceFromMinor).toBe(250000)
+    // The API takes up to a billion rubles (ADR 0080).
+    expect(listingSchema.safeParse({ ...base, price: "1000000000" }).success).toBe(true)
+    expect(listingSchema.safeParse({ ...base, price: "1000000000,01" }).success).toBe(false)
     expect(listingRequest({ ...base, price: "" })).not.toHaveProperty("priceFromMinor")
   })
 

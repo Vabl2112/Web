@@ -17,7 +17,6 @@ import {
   reasonBody,
   reasonProblem,
   requiredPrice,
-  orderDateProblem,
   showcasePriceOf,
   stepFormOf,
   waitingOrdersOf,
@@ -86,12 +85,6 @@ describe("orders", () => {
     expect(stepFormOf("CANCEL", { ...order, state: "READY" })).toBe("required-reason")
     expect(stepFormOf("COMPLETE", { ...order, state: "READY" })).toBe("confirm")
     expect(stepFormOf("MARK_READY", { ...order, state: "ACCEPTED" })).toBe("confirm")
-  })
-
-  it("takes today and later as the date of an order, and no date at all", () => {
-    expect(orderDateProblem("", "2026-12-25")).toBeNull()
-    expect(orderDateProblem("2026-12-25", "2026-12-25")).toBeNull()
-    expect(orderDateProblem("2026-12-24", "2026-12-25")).toContain("Эта дата уже прошла.")
   })
 
   it("says that the date has passed for an order in work and for terms without an answer, from the day after it (ADR 0064, 0068)", () => {

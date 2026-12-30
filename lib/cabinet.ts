@@ -187,6 +187,10 @@ export function canSubmit(status: ShowcaseStatus): boolean {
   return status === "DRAFT" || status === "REJECTED"
 }
 
+/** The API takes no price above a billion rubles. */
+export const MAX_PRICE_MINOR = 100_000_000_000
+export const TOO_MUCH = "Слишком большая сумма."
+
 const PRICE_PATTERN = /^\d{1,12}([.,]\d{1,2})?$/
 
 /** A price typed in rubles ("1500", "1 500,50") as kopecks; `undefined` for an empty field ("by agreement"), `null` for text that is not a price. */
