@@ -1,7 +1,7 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
-import { SITE_TIME_ZONE } from "@/lib/posts"
+import { SITE_TIME_ZONE } from "@/lib/format"
 
 const nothingToWatch = () => () => {}
 

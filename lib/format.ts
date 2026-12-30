@@ -60,9 +60,23 @@ export const feedbackCountText = (count: number) => `${formatCount(count)} ${plu
 export const worksCountText = (count: number) => `${formatCount(count)} ${pluralRu(count, ["работа", "работы", "работ"])}`
 export const listingCountText = (count: number) => `${formatCount(count)} ${pluralRu(count, ["позиция", "позиции", "позиций"])}`
 
+/** One time zone for the days on the public pages: the server and the browser both write them and have to write the same day. */
+export const SITE_TIME_ZONE = "Europe/Moscow"
+
+const siteYearFormat = new Intl.DateTimeFormat("en-CA", { year: "numeric", timeZone: SITE_TIME_ZONE })
+
+/** The year it is on the site. On New Year's Eve a server in UTC is three hours behind the browsers, and React refuses two answers. */
+export const siteYear = (now: Date = new Date()): number => Number(siteYearFormat.format(now))
+
+const DAY_MS = 86_400_000
+const DAYS_WITHOUT_YEAR = 300
+
+/** Whether «3 марта» alone could be taken for the one of another year. */
+export const needsYear = (date: Date, now: Date = new Date()): boolean => Math.abs(now.getTime() - date.getTime()) > DAYS_WITHOUT_YEAR * DAY_MS
+
 /** The years of experience from the year the creator started; a year in the future (a clock that is off) is no years. */
 export function experienceYears(sinceYear: number, now: Date = new Date()): number {
-  return Math.max(0, now.getFullYear() - sinceYear)
+  return Math.max(0, siteYear(now) - sinceYear)
 }
 
 /** "Опыт 8 лет"; less than a year is "Опыт меньше года". */

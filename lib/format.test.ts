@@ -96,6 +96,9 @@ describe("experience and the average", () => {
 
   it("counts the years from the year the creator started", () => {
     expect(experienceYears(2016, now)).toBe(10)
+    // The new year comes for the server in UTC and for the browsers at once (ADR 0081).
+    expect(experienceYears(2016, new Date("2026-12-31T20:59:00Z"))).toBe(10)
+    expect(experienceYears(2016, new Date("2026-12-31T21:01:00Z"))).toBe(11)
     expect(experienceText(2016, now)).toBe("Опыт 10 лет")
     expect(experienceText(2025, now)).toBe("Опыт 1 год")
     expect(experienceText(2026, now)).toBe("Опыт меньше года")

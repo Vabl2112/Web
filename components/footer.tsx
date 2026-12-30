@@ -1,6 +1,7 @@
 import Link from "@/components/link"
 import { BetaFeedbackLine } from "@/components/beta-feedback"
 import { CityLink } from "@/components/city-link"
+import { siteYear } from "@/lib/format"
 
 const COLUMNS = [
   {
@@ -63,7 +64,7 @@ export function Footer({ signedIn = false }: { signedIn?: boolean }) {
           ))}
         </div>
         <div className="mt-5 flex items-center justify-between gap-4 border-t border-border pt-4 sm:mt-12 sm:pt-8">
-          <p className="text-sm text-muted-foreground">© {new Date().getFullYear()} EGG</p>
+          <p className="text-sm text-muted-foreground">© {siteYear()} EGG</p>
           <BetaFeedbackLine className="touch-area cursor-pointer text-sm text-muted-foreground hover:text-foreground min-[1600px]:hidden" />
         </div>
       </div>

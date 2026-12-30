@@ -61,9 +61,13 @@ export function OrderCard({ id }: { id: string }) {
           <>
             <dt className="text-muted-foreground">Позиция</dt>
             <dd>
-              <Link href={`/listings/${order.listing.id}`} className="underline underline-offset-4">
-                {order.listing.title}
-              </Link>
+              {other.deleted ? (
+                order.listing.title
+              ) : (
+                <Link href={`/listings/${order.listing.id}`} className="underline underline-offset-4">
+                  {order.listing.title}
+                </Link>
+              )}
             </dd>
           </>
         ) : null}

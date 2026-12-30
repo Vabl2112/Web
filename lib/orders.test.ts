@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import {
   type Order,
   actionLabel,
@@ -43,6 +43,7 @@ describe("formatOrderMoment", () => {
   it("tells the day and the hour in the time zone asked for, in the same words on every computer (ADR 0067)", () => {
     expect(formatOrderMoment("2026-12-25T21:05:00Z", "Europe/Moscow")).toBe("26 декабря в 00:05")
     expect(formatOrderMoment("2026-12-25T21:05:00Z", "Asia/Vladivostok")).toBe("26 декабря в 07:05")
+    expect(formatOrderMoment("2026-12-25T21:05:00Z", "Europe/Moscow", new Date("2027-12-20T00:00:00Z"))).toBe("26 декабря 2026 в 00:05")
     const closing = { state: "REQUESTED", actions: ["ACCEPT"], myRole: "CREATOR", autoCloseAt: "2026-12-25T21:05:00Z" } as const
     expect(waitingText({ ...closing, actions: [...closing.actions] }, "Europe/Moscow")).toBe("Ждёт вашего ответа до 26 декабря в 00:05.")
   })
@@ -172,6 +173,19 @@ describe("orders", () => {
     expect(waitingText({ ...order, myRole: "BUYER", actions: ["CANCEL"] })).toBe("Ждёт ответа мастера.")
     expect(waitingText({ ...order, state: "READY", myRole: "BUYER", actions: ["COMPLETE", "CANCEL"] })).toContain("Подтвердите получение")
     expect(waitingText({ ...order, state: "COMPLETED", actions: [] })).toBeNull()
+  })
+
+  it("does not promise the work of somebody who has deleted the account (ADR 0081)", () => {
+    const gone = { ...order, counterpart: { deleted: true }, actions: ["CANCEL" as const] }
+    const at = { autoCloseAt: "2027-01-06T12:40:00Z" }
+    vi.useFakeTimers({ now: new Date("2026-12-30T12:00:00Z") })
+    expect(waitingText({ ...gone, ...at, myRole: "BUYER" }, "Europe/Moscow")).toBe("Мастер удалил аккаунт и уже не ответит. Заказ закроется сам 6 января в 15:40.")
+    expect(waitingText({ ...gone, state: "ACCEPTED", myRole: "BUYER" })).toBe("Мастер удалил аккаунт, написать ему больше нельзя. Заказ можно отменить.")
+    expect(waitingText({ ...gone, ...at, state: "READY", myRole: "CREATOR" }, "Europe/Moscow")).toBe("Покупатель удалил аккаунт. Заказ завершится сам 6 января в 15:40.")
+    expect(waitingText({ ...gone, state: "READY", myRole: "BUYER", actions: ["COMPLETE"] })).toContain("Подтвердите получение")
+    expect(waitingText({ ...gone, state: "CANCELLED", actions: [] })).toBeNull()
+    expect(waitsForOther({ ...gone, state: "ACCEPTED", myRole: "BUYER" })).toBe(false)
+    vi.useRealTimers()
   })
 
   it("knows when the next news will come from the other side: only then the notifications are offered (ADR 0070)", () => {

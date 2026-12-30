@@ -5,6 +5,7 @@ import {
   MAX_MESSAGE_LENGTH,
   counterpartName,
   cursorAfterSend,
+  formatMessageMoment,
   formatMessageTime,
   lastIncomingSeqOf,
   lastSeqOf,
@@ -126,7 +127,18 @@ describe("formatMessageTime", () => {
   })
 
   it("shows the day and the month for an earlier message", () => {
-    expect(formatMessageTime("2026-11-02T09:05:00Z", now, "UTC")).toMatch(/^2 ноя/)
+    expect(formatMessageTime("2026-11-02T09:05:00Z", now, "UTC")).toMatch(/^2 ноя[^\d]*$/)
+  })
+
+  it("adds the year where the day alone would be taken for a later one", () => {
+    expect(formatMessageTime("2025-12-30T09:05:00Z", now, "UTC")).toMatch(/^30 дек.* 2025/)
+    expect(formatMessageTime("2026-12-31T09:05:00Z", new Date("2027-01-02T12:00:00Z"), "UTC")).toMatch(/^31 дек[^\d]*$/)
+  })
+
+  it("keeps the hour of every message in a conversation", () => {
+    expect(formatMessageMoment("2026-11-08T09:05:00Z", now, "UTC")).toBe("09:05")
+    expect(formatMessageMoment("2026-11-07T23:05:00Z", now, "UTC")).toMatch(/^7 нояб\.?, 23:05$/)
+    expect(formatMessageMoment("2026-11-07T23:05:00Z", now, "Europe/Moscow")).toBe("02:05")
   })
 })
 
