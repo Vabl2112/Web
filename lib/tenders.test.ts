@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { todayText } from "@/lib/agreed-day"
 import { ApiError } from "@/lib/api/errors"
 import {
   type Bid,
@@ -16,7 +17,6 @@ import {
   tenderTermsOf,
   titleOf,
   tendersHref,
-  todayText,
 } from "@/lib/tenders"
 
 const TODAY = "2026-12-22"

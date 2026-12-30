@@ -12,7 +12,7 @@ import type { MyCreatorProfile } from "@/lib/cabinet"
 import { useMyProfile } from "@/lib/cabinet-hooks"
 import { useFeatures } from "@/lib/features"
 import { pauseDay, pauseLimits, pauseProblem } from "@/lib/order-pause"
-import { todayText } from "@/lib/tenders"
+import { todayText } from "@/lib/agreed-day"
 
 const PATH = "/v1/me/creator-profile/order-pause"
 

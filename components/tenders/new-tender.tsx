@@ -16,6 +16,7 @@ import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
 import { WithCode } from "@/components/early-part"
 import { useDraft } from "@/hooks/use-draft"
+import { agreedDayLimits } from "@/lib/agreed-day"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session"
@@ -32,7 +33,6 @@ import {
   checkTender,
   tenderErrorText,
   tendersHref,
-  todayText,
 } from "@/lib/tenders"
 import { refreshTenders } from "@/lib/tenders-hooks"
 import { useUnsavedWarning } from "@/lib/unsaved"
@@ -131,7 +131,7 @@ function NewTenderForm() {
       </div>
       <div className="grid gap-5 sm:grid-cols-2">
         <TextField label="Бюджет до, ₽ (необязательно)" inputMode="decimal" value={form.budget} onChange={change("budget")} error={errors.budget} />
-        <TextField label="Желаемая дата (необязательно)" type="date" min={todayText()} value={form.wantedBy} onChange={change("wantedBy")} error={errors.wantedBy} />
+        <TextField label="Желаемая дата (необязательно)" type="date" {...agreedDayLimits()} value={form.wantedBy} onChange={change("wantedBy")} error={errors.wantedBy} />
       </div>
       <Photos picker={picker} />
       <p className="rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">

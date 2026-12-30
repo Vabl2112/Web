@@ -8,6 +8,7 @@ import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useDraft } from "@/hooks/use-draft"
+import { agreedDayLimits, agreedDayProblem } from "@/lib/agreed-day"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
@@ -21,7 +22,6 @@ import {
   type StepForm,
   actionLabel,
   dateOrNothing,
-  orderDateProblem,
   reasonBody,
   reasonProblem,
   requiredPrice,
@@ -29,7 +29,6 @@ import {
   stepFormOf,
 } from "@/lib/orders"
 import { refreshOrders } from "@/lib/orders-hooks"
-import { todayText } from "@/lib/tenders"
 
 type StepBody = { priceMinor?: number; dueDate?: string } | { reason?: string } | undefined
 
@@ -102,7 +101,7 @@ function StepDialog({ order, action, form, onReceived, onClose }: StepDialogProp
       return reason ? null : { body: reasonBody(fields.reason) }
     }
     const price = requiredPrice(fields.price)
-    const late = orderDateProblem(fields.dueDate)
+    const late = agreedDayProblem(fields.dueDate)
     setErrors({ ...("problem" in price ? { price: price.problem } : {}), ...(late ? { dueDate: late } : {}) })
     if ("problem" in price || late) return null
     const due = dateOrNothing(fields.dueDate)
@@ -148,7 +147,7 @@ function StepDialog({ order, action, form, onReceived, onClose }: StepDialogProp
           <TextField
             label="Срок (необязательно)"
             type="date"
-            min={todayText()}
+            {...agreedDayLimits()}
             value={fields.dueDate}
             onChange={change("dueDate")}
             error={errors.dueDate}

@@ -16,12 +16,13 @@ import { type Account, useSession } from "@/lib/auth/session"
 import { useFeatures } from "@/lib/features"
 import { useOpenOrders } from "@/lib/orders-hooks"
 
-/** What the API does when an account is deleted (`deleteMe`, AC-34); the privacy policy says the same. */
-const CONSEQUENCES = [
+/** What the API does when an account is deleted (`deleteMe`, AC-34); the privacy policy says the same. Only a master has a showcase to lose. */
+const consequencesFor = (isCreator: boolean) => [
   "Войти в аккаунт сразу станет невозможно, все входы на всех устройствах завершатся.",
-  "Витрина будет снята с публикации, а письма, ещё не отправленные вам, отменятся.",
+  ...(isCreator ? ["Витрина будет снята с публикации."] : []),
+  "Ваши отзывы, подписки, фото в сообщениях, заявки и отклики на бирже удалятся. Останутся только заявки, по которым есть заказ.",
   "В течение 30 дней ваши имя, почта и аватар обезличатся.",
-  "Собеседники в диалогах увидят «Удалённый пользователь».",
+  "Собеседники в диалогах увидят «Удалённый пользователь», а текст сообщений у них останется.",
 ]
 
 /** The orders that are not finished: the deletion does not cancel them, and the other side is left with nobody to write to. */
@@ -45,7 +46,7 @@ function OpenOrdersWarning({ onLeave }: { onLeave(): void }) {
 
 /** "Удалить аккаунт" with a question first: the API asks for nothing but the session, so the question is the only guard against a slip. */
 function DeleteAccountButton() {
-  const { deleteAccount } = useSession()
+  const { deleteAccount, isCreator } = useSession()
   const checkId = useId()
   const [open, setOpen] = useState(false)
   const [understood, setUnderstood] = useState(false)
@@ -83,14 +84,14 @@ function DeleteAccountButton() {
           </DialogHeader>
           <OpenOrdersWarning onLeave={() => change(false)} />
           <ul className="flex list-disc flex-col gap-1 pl-5 text-sm text-muted-foreground">
-            {CONSEQUENCES.map((text) => (
+            {consequencesFor(isCreator).map((text) => (
               <li key={text}>{text}</li>
             ))}
           </ul>
           <div className="flex items-start gap-3">
             <Checkbox id={checkId} checked={understood} onCheckedChange={(value) => setUnderstood(value === true)} />
             <Label htmlFor={checkId} className="block text-sm leading-snug font-normal">
-              Я понимаю, что аккаунт и витрина будут удалены без возможности восстановления.
+              Я понимаю, что {isCreator ? "аккаунт и витрина будут удалены" : "аккаунт будет удалён"} без возможности восстановления.
             </Label>
           </div>
           {failure ? <FormAlert message={failure} /> : null}

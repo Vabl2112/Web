@@ -14,6 +14,7 @@ import { OrderHints } from "@/components/orders/order-hints"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { useDraft } from "@/hooks/use-draft"
+import { agreedDayLimits, agreedDayProblem } from "@/lib/agreed-day"
 import { unwrap } from "@/lib/api/answers"
 import { api, withReturnTo } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
@@ -22,9 +23,8 @@ import { useCreationKey } from "@/lib/creation-key"
 import { useFeatures } from "@/lib/features"
 import { quoted } from "@/lib/format"
 import { refreshInbox } from "@/lib/messaging-hooks"
-import { MAX_ORDER_TEXT, type Order, dateOrNothing, orderDateProblem, orderTextProblem, requiredPrice } from "@/lib/orders"
+import { MAX_ORDER_TEXT, type Order, dateOrNothing, orderTextProblem, requiredPrice } from "@/lib/orders"
 import { refreshOrders, useShowcaseNow } from "@/lib/orders-hooks"
-import { todayText } from "@/lib/tenders"
 import { cn } from "@/lib/utils"
 
 /** The query that brings a guest back to the open form after the login; its value is the showcase, as a page may list many. */
@@ -68,7 +68,7 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
     const wrong = {
       text: orderTextProblem(text) ?? undefined,
       price: price && "problem" in price ? price.problem : undefined,
-      date: orderDateProblem(date) ?? undefined,
+      date: agreedDayProblem(date),
     }
     setErrors(wrong)
     if (wrong.text || wrong.price || wrong.date) return
@@ -124,7 +124,7 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
       <TextField
         label={offer ? "Срок (необязательно)" : "Желаемая дата (необязательно)"}
         type="date"
-        min={todayText()}
+        {...agreedDayLimits()}
         value={form.date}
         onChange={change("date")}
         error={errors.date}

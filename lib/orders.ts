@@ -1,5 +1,5 @@
 import type { components } from "@/lib/api/schema"
-import { minorOfRubles } from "@/lib/cabinet"
+import { MAX_PRICE_MINOR, TOO_MUCH, minorOfRubles } from "@/lib/cabinet"
 import { formatAverage, pluralRu } from "@/lib/format"
 
 type Schemas = components["schemas"]
@@ -74,11 +74,6 @@ export function showcasePriceOf(order: Pick<Order, "listing">): number | undefin
   return order.listing?.type === "READY_PRODUCT" ? order.listing.priceMinor : undefined
 }
 
-/** What is wrong with a date of the form: the API takes today (in UTC, as it counts) and later. */
-export function orderDateProblem(date: string, today = new Date().toISOString().slice(0, 10)): string | null {
-  return date !== "" && date < today ? "Эта дата уже прошла. Выберите сегодняшнюю или более позднюю." : null
-}
-
 /** A day before today, which the API counts in UTC. */
 export function hasPassed(day: string | undefined, today = new Date().toISOString().slice(0, 10)): boolean {
   return day !== undefined && day < today
@@ -122,7 +117,7 @@ export function requiredPrice(text: string): { minor: number } | { problem: stri
   const minor = minorOfRubles(text)
   if (minor === undefined) return { problem: "Укажите цену." }
   if (minor === null) return { problem: "Цена — число рублей, например 1500 или 1500,50." }
-  return { minor }
+  return minor > MAX_PRICE_MINOR ? { problem: TOO_MUCH } : { minor }
 }
 
 /** A date of the form as the API takes it (`YYYY-MM-DD`), or nothing for an empty field. */

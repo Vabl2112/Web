@@ -152,6 +152,9 @@ test.describe("deleting the account", () => {
 
     await open.click()
     await expect(confirm).toBeDisabled()
+    // A person without a showcase is not told about one (ADR 0080).
+    await expect(dialog.getByText("Ваши отзывы, подписки", { exact: false })).toBeVisible()
+    await expect(dialog.getByText(/витрин/i)).toHaveCount(0)
     await dialog.getByRole("button", { name: "Не удалять" }).click()
     await expect(dialog).toBeHidden()
     await expect(page).toHaveURL(/\/cabinet\/account$/)
@@ -178,6 +181,7 @@ test.describe("deleting the account", () => {
     await expect(page).toHaveURL(/\/cabinet\/account$/)
 
     await page.getByRole("button", { name: "Удалить аккаунт" }).click()
+    await expect(page.getByRole("dialog").getByText("Витрина будет снята с публикации.")).toBeVisible()
     await page.getByRole("dialog").getByRole("checkbox").check()
     await page.getByRole("dialog").getByRole("button", { name: "Удалить навсегда" }).click()
     await expect(page).toHaveURL(/\/account-deleted$/)
