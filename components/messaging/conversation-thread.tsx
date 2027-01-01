@@ -225,7 +225,12 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
             <FormAlert tone="info" message="Собеседник удалил аккаунт. Писать ему больше нельзя, история переписки остаётся." />
           ) : (
             <>
-              {messages.at(-1)?.mine ? <PushOffer text="Сообщить, когда ответят?" className="mb-2" onNavigate={onNavigate} /> : null}
+              {conversation?.counterpart.suspended ? (
+                <div className="mb-2">
+                  <FormAlert tone="info" message="Аккаунт собеседника приостановлен администрацией. Пока это так, ответа не будет." />
+                </div>
+              ) : null}
+              {messages.at(-1)?.mine && !conversation?.counterpart.suspended ? <PushOffer text="Сообщить, когда ответят?" className="mb-2" onNavigate={onNavigate} /> : null}
               <MessageComposer place={`chat:${conversationId}`} onSend={send} inline />
             </>
           )}

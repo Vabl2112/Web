@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest"
 import { createApiClient } from "@/lib/api/client"
 import { readCabinet } from "@/lib/cabinet-start"
 
-const ON = { messaging: true, siteFeedback: true, orders: true, tenders: true, push: true }
-const OFF = { messaging: false, siteFeedback: false, orders: false, tenders: false, push: false }
+const ON = { messaging: true, siteFeedback: true, support: true, orders: true, tenders: true, push: true }
+const OFF = { messaging: false, siteFeedback: false, support: false, orders: false, tenders: false, push: false }
 const ID = "01a1da23-6869-7fe0-b6b4-f36b158e2b32"
 const CATEGORY = "01a1da23-6869-7fe0-b6b4-f36b158e2b33"
 

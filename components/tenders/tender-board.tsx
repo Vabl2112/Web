@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { WaitingCount } from "@/components/waiting-count"
 import { errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
-import { useCategories } from "@/lib/cabinet-hooks"
+import { useCategories, useMyProfile } from "@/lib/cabinet-hooks"
 import { type CatalogQuery, filterCount } from "@/lib/catalog"
 import { useTenderCounters, useTenderList } from "@/lib/tenders-hooks"
 import { TENDERS_PATH, TENDER_LIST_TABS, TENDER_VIEW_TABS, type TenderListState, type TenderView, parseTenderView, tendersHref } from "@/lib/tenders"
@@ -54,11 +54,26 @@ function Empty({ view, state, filtered }: { view: TenderView; state: TenderListS
   return state === "CLOSED" ? <Notice text="Завершённых заявок пока нет." /> : <Notice text="Открытых заявок у вас нет." href={NEW_PATH} label="Разместить заявку" />
 }
 
+/** Why a master sees no requests: the showcase is not published yet, or the administration has hidden it (ADR 0083). */
+function NeedsShowcase() {
+  const { profile } = useMyProfile()
+  const hidden = (profile?.suspensionReasons.length ?? 0) > 0
+  return (
+    <Notice
+      text={
+        hidden
+          ? "Заявки покупателей видят мастера с опубликованной витриной, а ваша сейчас скрыта. Причина написана в разделе «Обзор»."
+          : "Заявки покупателей видят мастера с опубликованной витриной. Опубликуйте свою, и сможете откликаться."
+      }
+      href="/cabinet"
+      label="К витрине"
+    />
+  )
+}
+
 function TenderPages({ view, state, filter }: { view: TenderView; state: TenderListState; filter: BoardFilter }) {
   const { items, error, isLoading, hasMore, loadingMore, loadMore, reread } = useTenderList(view, state, filter)
-  if (error?.code === "PUBLIC_SHOWCASE_REQUIRED") {
-    return <Notice text="Заявки покупателей видят мастера с опубликованной витриной. Опубликуйте свою, и сможете откликаться." href="/cabinet" label="К витрине" />
-  }
+  if (error?.code === "PUBLIC_SHOWCASE_REQUIRED") return <NeedsShowcase />
   if (error && items.length === 0) return <LoadFailure message={errorTextOf(error)} onRetry={() => reread()} />
   if (isLoading) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   if (items.length === 0) return <Empty view={view} state={state} filtered={Boolean(filter.category ?? filter.cityId)} />

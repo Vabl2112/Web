@@ -82,12 +82,13 @@ export function ChatOrders({ conversation, onNavigate }: { conversation: Convers
   const active = items.filter((order) => order.state === "REQUESTED" || order.state === "ACCEPTED" || order.state === "READY")
   const shown = (active.length > 0 ? active : items).slice(0, SHOWN)
   const buyer = conversation.myRole === "BUYER"
-  // A buyer orders from a showcase that is public; a deleted account takes no orders. While what the person has started waits for an answer,
-  // the API refuses the next one: the button would only lead to a form that cannot be sent (ADR 0077).
-  const canStart = !conversation.counterpart.deleted && !hasStarted(items, conversation.myRole) && (!buyer || conversation.counterpart.creatorId !== undefined)
+  // A buyer orders from a showcase that is public; a deleted or suspended account takes no orders. While what the person has started waits
+  // for an answer, the API refuses the next one: the button would only lead to a form that cannot be sent (ADR 0077).
+  const { deleted, suspended, creatorId } = conversation.counterpart
+  const canStart = !deleted && !suspended && !hasStarted(items, conversation.myRole) && (!buyer || creatorId !== undefined)
   if (shown.length === 0 && !canStart) return null
   const target = buyer
-    ? { kind: "request" as const, creatorId: conversation.counterpart.creatorId ?? "" }
+    ? { kind: "request" as const, creatorId: creatorId ?? "" }
     : { kind: "offer" as const, conversationId: conversation.id }
 
   return (

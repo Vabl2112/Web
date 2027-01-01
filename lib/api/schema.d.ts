@@ -2234,7 +2234,7 @@ export interface paths {
         /**
          * Send feedback about the site
          * @description Anyone, the guest included, tells the team about a problem or an idea during the beta (ADR 0026). Nothing is stored: the text goes by e-mail to the address of the team, with the page, the contact for an answer, the account of a signed-in sender and the client headers.
-         *     While the feature flag `siteFeedback` is off the operation answers `404`. At most 10 per hour from one address (`429`).
+         *     While the feature flag `siteFeedback` is off the operation answers `404`, except for a letter with `reason: SUPPORT`: a person who argues with a decision of the administration is heard whether or not the site asks for feedback, as long as `support` is true (ADR 0083). At most 10 per hour from one address (`429`).
          */
         post: operations["sendSiteFeedback"];
         delete?: never;
@@ -2790,6 +2790,7 @@ export interface components {
          *       "features": {
          *         "messaging": false,
          *         "siteFeedback": false,
+         *         "support": false,
          *         "orders": false,
          *         "tenders": false,
          *         "push": false
@@ -2818,8 +2819,10 @@ export interface components {
         Features: {
             /** @description Whether the messaging operations are enabled; when false every `messaging` operation answers `404`. */
             messaging: boolean;
-            /** @description Whether `sendSiteFeedback` is enabled (the button of feedback about the beta, ADR 0026); when false it answers `404`. */
+            /** @description Whether `sendSiteFeedback` takes feedback about the beta (its button, ADR 0026); when false it answers `404`. */
             siteFeedback: boolean;
+            /** @description Whether `sendSiteFeedback` takes a letter with the reason `SUPPORT` (ADR 0083), which needs only a mailbox of the team; no switch turns it off. */
+            support: boolean;
             /** @description Whether orders are enabled (ADR 0029); when false every `orders` operation answers `404`. */
             orders: boolean;
             /** @description Whether the board of requests is enabled (ADR 0047); never without the orders. When false every `tenders` operation answers `404`. */
@@ -2957,7 +2960,14 @@ export interface components {
              * @description An address for an answer; a signed-in sender is known by the account and need not give one.
              */
             contact?: string;
+            reason?: components["schemas"]["SiteFeedbackReason"];
         };
+        /**
+         * @description Why the sender writes. `BETA`, also when it is not given, is feedback about the site; `SUPPORT` is a question to the team, such as an appeal against a suspension.
+         * @default BETA
+         * @enum {string}
+         */
+        SiteFeedbackReason: "BETA" | "SUPPORT";
         /**
          * @example {
          *       "email": "anna@example.org"
@@ -5149,7 +5159,7 @@ export interface components {
          * @enum {string}
          */
         ConversationRole: "BUYER" | "CREATOR";
-        /** @description The other side of a conversation. For a deleted account `deleted` is true and `name` is omitted; the client shows "Deleted user". */
+        /** @description The other side of a conversation or an order. For a deleted account `deleted` is true and `name` is omitted; the client shows "Deleted user". */
         Participant: {
             name?: string;
             avatar?: components["schemas"]["ImageRef"];
@@ -5159,6 +5169,8 @@ export interface components {
              */
             creatorId?: string;
             deleted: boolean;
+            /** @description Present and true while the administration has suspended the account (ADR 0083). The person cannot sign in, so nothing is answered until the suspension is lifted; an order with them can be declined or cancelled, not accepted. */
+            suspended?: boolean;
         };
         ListingRef: {
             /** Format: uuid */

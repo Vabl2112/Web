@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EGG API
-  version: 0.10.0
+  version: 0.11.0
   description: |
     REST API of the EGG platform, a marketplace of creative people. This file is the source of truth for the backend and the web client.
 
@@ -4145,7 +4145,7 @@ paths:
       summary: Send feedback about the site
       description: |
         Anyone, the guest included, tells the team about a problem or an idea during the beta (ADR 0026). Nothing is stored: the text goes by e-mail to the address of the team, with the page, the contact for an answer, the account of a signed-in sender and the client headers.
-        While the feature flag `siteFeedback` is off the operation answers `404`. At most 10 per hour from one address (`429`).
+        While the feature flag `siteFeedback` is off the operation answers `404`, except for a letter with `reason: SUPPORT`: a person who argues with a decision of the administration is heard whether or not the site asks for feedback, as long as `support` is true (ADR 0083). At most 10 per hour from one address (`429`).
       x-egg-auth: public
       security: []
       parameters:
@@ -5633,6 +5633,7 @@ components:
         features:
           messaging: false
           siteFeedback: false
+          support: false
           orders: false
           tenders: false
           push: false
@@ -5656,14 +5657,17 @@ components:
           description: Newest known build in the same notation.
     Features:
       type: object
-      required: [messaging, siteFeedback, orders, tenders, push]
+      required: [messaging, siteFeedback, support, orders, tenders, push]
       properties:
         messaging:
           type: boolean
           description: Whether the messaging operations are enabled; when false every `messaging` operation answers `404`.
         siteFeedback:
           type: boolean
-          description: Whether `sendSiteFeedback` is enabled (the button of feedback about the beta, ADR 0026); when false it answers `404`.
+          description: Whether `sendSiteFeedback` takes feedback about the beta (its button, ADR 0026); when false it answers `404`.
+        support:
+          type: boolean
+          description: Whether `sendSiteFeedback` takes a letter with the reason `SUPPORT` (ADR 0083), which needs only a mailbox of the team; no switch turns it off.
         orders:
           type: boolean
           description: Whether orders are enabled (ADR 0029); when false every `orders` operation answers `404`.
@@ -5833,10 +5837,17 @@ components:
           format: email
           maxLength: 254
           description: An address for an answer; a signed-in sender is known by the account and need not give one.
+        reason:
+          $ref: '#/components/schemas/SiteFeedbackReason'
       example:
         text: The button of the calculator does nothing on my phone.
         page: /creators/0192f1a2-3b4c-7d5e-8f90-a1b2c3d4e5f6
         contact: anna@example.org
+    SiteFeedbackReason:
+      type: string
+      enum: [BETA, SUPPORT]
+      default: BETA
+      description: Why the sender writes. `BETA`, also when it is not given, is feedback about the site; `SUPPORT` is a question to the team, such as an appeal against a suspension.
     PasswordResetRequest:
       type: object
       required: [email]
@@ -8873,7 +8884,7 @@ components:
       enum: [BUYER, CREATOR]
     Participant:
       type: object
-      description: The other side of a conversation. For a deleted account `deleted` is true and `name` is omitted; the client shows "Deleted user".
+      description: The other side of a conversation or an order. For a deleted account `deleted` is true and `name` is omitted; the client shows "Deleted user".
       required: [deleted]
       properties:
         name:
@@ -8886,6 +8897,9 @@ components:
           description: The showcase of the participant when the participant is the creator and the showcase is public.
         deleted:
           type: boolean
+        suspended:
+          type: boolean
+          description: Present and true while the administration has suspended the account (ADR 0083). The person cannot sign in, so nothing is answered until the suspension is lifted; an order with them can be declined or cancelled, not accepted.
     ListingRef:
       type: object
       required: [id, title]

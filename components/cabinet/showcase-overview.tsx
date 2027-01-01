@@ -289,7 +289,8 @@ function Overview({ profile }: { profile: MyCreatorProfile }) {
       {profile.status === "PUBLISHED" ? (
         <>
           <WaitingForMe />
-          <OrderPause profile={profile} />
+          {/* A hidden showcase takes no orders, so there is nothing to pause. */}
+          {hidden ? null : <OrderPause profile={profile} />}
           <QuickActions />
           <Summary />
         </>

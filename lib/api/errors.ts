@@ -47,7 +47,7 @@ export const PHOTO_GONE = "Одно из фото больше недоступ�
 const MESSAGES: Record<string, string> = {
   VALIDATION_FAILED: "Проверьте введённые данные.",
   INVALID_CREDENTIALS: "Неверная почта или пароль.",
-  ACCOUNT_SUSPENDED: "Аккаунт приостановлен.",
+  ACCOUNT_SUSPENDED: "Аккаунт приостановлен. Причину мы написали в письме на эту почту.",
   EMAIL_TAKEN: "Этот адрес уже зарегистрирован.",
   EMAIL_NOT_VERIFIED: "Подтвердите адрес почты.",
   EMAIL_ALREADY_VERIFIED: "Адрес уже подтверждён.",

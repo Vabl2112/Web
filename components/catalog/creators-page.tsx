@@ -15,7 +15,7 @@ import { unwrap } from "@/lib/api/answers"
 import { serverApi } from "@/lib/api/server"
 import { type CatalogQuery, catalogHref, creatorsApiQuery, filterCount, listingsApiQuery } from "@/lib/catalog"
 import { type CatalogPageProps, addressKey, pageFrom, readAddress } from "@/lib/catalog-page"
-import { nobodyWorksIn } from "@/lib/masters-of"
+import { firstMasterWay, nobodyWorksIn } from "@/lib/masters-of"
 import { noMastersText } from "@/lib/search"
 import { sectionMetadata } from "@/lib/seo"
 
@@ -58,7 +58,7 @@ async function NoMasters({ query }: { query: CatalogQuery }) {
         text={noMastersText(query)}
         ways={[
           ...(query.category || query.q ? [{ href: SECTION, label: "Все мастера" }] : []),
-          ...(nobody ? [{ href: "/cabinet", label: "Стать здесь первым мастером" }] : []),
+          ...(nobody ? [firstMasterWay(query.category)] : []),
         ]}
       />
       {goods && goods.items.length > 0 ? (

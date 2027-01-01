@@ -40,9 +40,9 @@ const WORDS: Record<Reason, { title: string; description: string; placeholder: s
 const ask = (reason: Reason) => window.dispatchEvent(new CustomEvent<Reason>(ASKED, { detail: reason }))
 
 /** What is sent: the text trimmed, the contact only when given, and the path of the page without the query (it may hold a token). */
-export function feedbackBody(text: string, contact: string, page: string) {
+export function feedbackBody(text: string, contact: string, page: string, reason: Reason = "beta") {
   const trimmedContact = contact.trim()
-  return { text: text.trim(), page, ...(trimmedContact ? { contact: trimmedContact } : {}) }
+  return { text: text.trim(), page, ...(trimmedContact ? { contact: trimmedContact } : {}), ...(reason === "support" ? { reason: "SUPPORT" as const } : {}) }
 }
 
 function FeedbackForm({ asGuest, reason, onDone }: { asGuest: boolean; reason: Reason; onDone(): void }) {
@@ -79,7 +79,7 @@ function FeedbackForm({ asGuest, reason, onDone }: { asGuest: boolean; reason: R
     setBusy(true)
     setFailure(null)
     try {
-      await expectOk(api.POST("/v1/site-feedback", { body: feedbackBody(text, asGuest ? contact : "", window.location.pathname) }))
+      await expectOk(api.POST("/v1/site-feedback", { body: feedbackBody(text, asGuest ? contact : "", window.location.pathname, reason) }))
       setSent(true)
     } catch (error) {
       setFailure(errorTextOf(error))
@@ -162,19 +162,22 @@ export function BetaFeedbackLine({ onClick, ...props }: Omit<ComponentProps<"but
   )
 }
 
-/** A way to write to the team from a page that has told the person something they may want to argue with. Nothing while the letters are off. */
+/**
+ * A way to write to the team from a page that has told the person something they may want to argue with. It does not depend on the feedback
+ * about the beta (ADR 0083): only a server without a mailbox of the team has nobody to write to.
+ */
 export function WriteToTeam(props: Omit<ComponentProps<"button">, "type" | "onClick">) {
-  const { siteFeedback } = useFeatures()
-  return siteFeedback ? <button type="button" onClick={() => ask("support")} {...props} /> : null
+  const { support } = useFeatures()
+  return support ? <button type="button" onClick={() => ask("support")} {...props} /> : null
 }
 
 /**
- * The feedback about the beta (ADR 0026), on every page while the backend has the flag on: the form, and on a window with a free
- * margin beside the page the button that floats in it (on all others, `BetaFeedbackLine`). The text goes by e-mail to the team; a signed-in person is known by the account, a
- * guest may leave an address for an answer.
+ * The form of a letter to the team, on every page: the feedback about the beta while the backend has its flag on (ADR 0026) and a letter of
+ * support always (ADR 0083). On a window with a free margin beside the page the button of the beta floats in it (on all others,
+ * `BetaFeedbackLine`). The text goes by e-mail; a signed-in person is known by the account, a guest may leave an address for an answer.
  */
 export function BetaFeedback() {
-  const { siteFeedback } = useFeatures()
+  const { siteFeedback, support } = useFeatures()
   const { isGuest } = useSession()
   const [open, setOpen] = useState(false)
   // Kept while the window closes, so its words do not change on the way out.
@@ -199,20 +202,22 @@ export function BetaFeedback() {
       window.removeEventListener("hashchange", byAddress)
     }
   }, [])
-  if (!siteFeedback) return null
+  if (!siteFeedback && !support) return null
   return (
     <>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        // It floats over the page, so it is solid in the dark theme too, where an outlined button lets the page through.
-        className="fixed bottom-4 left-4 z-40 hidden gap-2 rounded-full shadow-md min-[1600px]:inline-flex dark:bg-popover dark:hover:bg-accent"
-        onClick={() => show("beta")}
-      >
-        <MessageSquareText className="size-4" aria-hidden />
-        Отзыв о бете
-      </Button>
+      {siteFeedback ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          // It floats over the page, so it is solid in the dark theme too, where an outlined button lets the page through.
+          className="fixed bottom-4 left-4 z-40 hidden gap-2 rounded-full shadow-md min-[1600px]:inline-flex dark:bg-popover dark:hover:bg-accent"
+          onClick={() => show("beta")}
+        >
+          <MessageSquareText className="size-4" aria-hidden />
+          Отзыв о бете
+        </Button>
+      ) : null}
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
           <DialogHeader>
