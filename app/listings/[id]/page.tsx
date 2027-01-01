@@ -112,7 +112,7 @@ export default async function ListingPage({ params }: Props) {
   const ordered = {
     id: listing.id,
     title: listing.title,
-    readyPrice: readyPriceOf(listing),
+    readyPriceMinor: readyPriceOf(listing),
   }
   return (
     <SiteFrame>

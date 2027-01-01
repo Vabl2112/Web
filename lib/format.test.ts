@@ -55,7 +55,8 @@ describe("formatPriceFrom", () => {
 
 describe("readyPriceOf", () => {
   it("names the price only of a ready product that has one (ADR 0063)", () => {
-    expect(plain(readyPriceOf({ type: "READY_PRODUCT", priceFromMinor: 150000 }) ?? "")).toBe("1 500 ₽")
+    expect(readyPriceOf({ type: "READY_PRODUCT", priceFromMinor: 150000 })).toBe(150000)
+    expect(readyPriceOf({ type: "READY_PRODUCT", priceFromMinor: null })).toBeUndefined()
     expect(readyPriceOf({ type: "READY_PRODUCT" })).toBeUndefined()
     expect(readyPriceOf({ type: "MADE_TO_ORDER", priceFromMinor: 150000 })).toBeUndefined()
   })

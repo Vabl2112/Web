@@ -16,6 +16,8 @@ import { type MyPortfolioItem, type OwnCategory, withOwnCategory } from "@/lib/c
 import { refreshCabinet, useCategories } from "@/lib/cabinet-hooks"
 import { type PortfolioValues, portfolioFields, portfolioSchema, portfolioValuesOf } from "@/lib/cabinet-schemas"
 import { applyFieldErrors } from "@/lib/form-errors"
+import { ownChangesOver } from "@/lib/own-changes"
+import { MY_PORTFOLIO } from "@/lib/reads"
 
 /** The names of the fields of a work in the form and in the answers of the API are the same. */
 export const WORK_FIELD_ERRORS = { categoryId: "categoryId", subcategoryId: "subcategoryId", title: "title" } as const
@@ -56,10 +58,17 @@ export function WorkFields({ form, own, withTitle = true }: { form: UseFormRetur
   )
 }
 
-function EditWorkForm({ item, onDone }: { item: MyPortfolioItem; onDone(): void }) {
+interface EditWorkProps {
+  item: MyPortfolioItem
+  /** The work was deleted in another window meanwhile: there is nothing to change. */
+  onGone(): void
+}
+
+function EditWorkForm({ item, onDone, onGone }: EditWorkProps & { onDone(): void }) {
   const categories = useCategories()
   const [failure, setFailure] = useState<string | null>(null)
-  const form = useForm<PortfolioValues>({ resolver: zodResolver(portfolioSchema), defaultValues: portfolioValuesOf(item) })
+  const [stored] = useState(() => portfolioValuesOf(item))
+  const form = useForm<PortfolioValues>({ resolver: zodResolver(portfolioSchema), defaultValues: stored })
   const {
     handleSubmit,
     setError,
@@ -69,7 +78,11 @@ function EditWorkForm({ item, onDone }: { item: MyPortfolioItem; onDone(): void 
   const save = handleSubmit(async (values) => {
     setFailure(null)
     try {
-      await unwrap(api.PUT("/v1/me/portfolio-items/{id}", { params: { path: { id: item.id } }, body: portfolioFields(values) }))
+      // The API takes the fields of a work as a whole, and another window may have changed some of them since (ADR 0084).
+      const now = (await unwrap(MY_PORTFOLIO.load(api))).items.find((work) => work.id === item.id)
+      if (!now) return onGone()
+      const fields = portfolioFields(ownChangesOver(stored, values, portfolioValuesOf(now)))
+      await unwrap(api.PUT("/v1/me/portfolio-items/{id}", { params: { path: { id: item.id } }, body: fields }))
       await refreshCabinet()
       onDone()
     } catch (error) {
@@ -97,7 +110,7 @@ function EditWorkForm({ item, onDone }: { item: MyPortfolioItem; onDone(): void 
 }
 
 /** "Изменить" on the tile of a work: a window with the category, the subcategory and the title (`updateMyPortfolioItem`). */
-export function EditWorkButton({ item, disabled, className }: { item: MyPortfolioItem; disabled: boolean; className?: string }) {
+export function EditWorkButton({ item, onGone, disabled, className }: EditWorkProps & { disabled: boolean; className?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -112,7 +125,7 @@ export function EditWorkButton({ item, disabled, className }: { item: MyPortfoli
               Изображение и место в портфолио не меняются. Если работа уже одобрена, правки видны сразу, а администратор проверит их позже.
             </DialogDescription>
           </DialogHeader>
-          <EditWorkForm item={item} onDone={() => setOpen(false)} />
+          <EditWorkForm item={item} onDone={() => setOpen(false)} onGone={onGone} />
         </DialogContent>
       </Dialog>
     </>

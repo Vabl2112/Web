@@ -24,6 +24,8 @@ interface MessageComposerProps {
   initialText?: string
   /** The box of the chat: on a phone the photo, the field and the arrow stand in one line and the field grows with the text. */
   inline?: boolean
+  /** What is said about a message that was not sent, when the place of the box knows better. */
+  errorText?(error: unknown): string
 }
 
 /**
@@ -31,7 +33,7 @@ interface MessageComposerProps {
  * presses send and kept until the send succeeds: a retry after a failure carries the same id, so a message that did arrive is never
  * doubled; a changed message is a new one with a new id.
  */
-export function MessageComposer({ place, onSend, placeholder = "Напишите сообщение", submitLabel = "Отправить", initialText = "", inline = false }: MessageComposerProps) {
+export function MessageComposer({ place, onSend, errorText = errorTextOf, placeholder = "Напишите сообщение", submitLabel = "Отправить", initialText = "", inline = false }: MessageComposerProps) {
   const [text, setText, draft] = useDraft(place, initialText)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
@@ -52,7 +54,7 @@ export function MessageComposer({ place, onSend, placeholder = "Напишите
       picker.clear()
       pendingId.current = null
     } catch (error) {
-      setFailure(errorTextOf(error))
+      setFailure(errorText(error))
     } finally {
       setBusy(false)
     }

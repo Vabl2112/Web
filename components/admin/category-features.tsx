@@ -22,7 +22,8 @@ type FeatureKind = components["schemas"]["FeatureKind"]
 type MoveDirection = components["schemas"]["MoveDirection"]
 
 const KEY = `${ADMIN_PREFIX}category-features`
-const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
+// Every change sends the whole entry, so the list is read again on the return to the tab: another window may have changed it (ADR 0084).
+const LIVE = { shouldRetryOnError: false, revalidateOnFocus: true } as const
 
 const KIND_LABELS: Record<FeatureKind, string> = { ONE: "один вариант", MANY: "несколько вариантов" }
 const TYPE_LABELS: Record<ListingType, string> = { SERVICE: "Услуги", READY_PRODUCT: "Готовые товары", MADE_TO_ORDER: "На заказ" }
@@ -282,7 +283,7 @@ function AddFeature({ categoryId, categoryName }: { categoryId: string; category
  * an archived feature or option is no longer offered, but stays on the listings that have it.
  */
 export function CategoryFeatures({ categoryId, categoryName }: { categoryId: string; categoryName: string }) {
-  const { data, error, mutate } = useGet(KEY, () => api.GET("/v1/admin/category-features"), QUIET)
+  const { data, error, mutate } = useGet(KEY, () => api.GET("/v1/admin/category-features"), LIVE)
   const category = data?.items.find((candidate) => candidate.id === categoryId)
   const features = [...(category?.features ?? [])].sort((a, b) => a.position - b.position)
   return (

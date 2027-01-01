@@ -12,6 +12,7 @@ import { DraftNotice } from "@/components/draft-notice"
 import { Button } from "@/components/ui/button"
 import { WithCode } from "@/components/early-part"
 import { LoadFailure } from "@/components/load-failure"
+import { useQuestion } from "@/components/question"
 import { useKeeping, useKeptDraft } from "@/hooks/use-draft"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
@@ -22,6 +23,7 @@ import { MAX_PARAMETERS, emptyNumbers, formulaProblem, freeId, inRubles, newChoi
 import { type OfferedTemplate, offeredTemplates } from "@/lib/calculator-templates"
 import { refreshCabinet, useCategories, useMyCalculator } from "@/lib/cabinet-hooks"
 import { quoted } from "@/lib/format"
+import { MY_CALCULATOR } from "@/lib/reads"
 import { useUnsavedWarning } from "@/lib/unsaved"
 
 type MyCreatorProfile = components["schemas"]["MyCreatorProfile"]
@@ -31,10 +33,20 @@ const CHECK_FIELDS = "Проверьте поля, отмеченные крас
 /** The sums of a calculator alone: to see whether those of a template were left as they are. */
 const sumsOf = (calculator: Calculator) => JSON.stringify((calculator.rates ?? []).map((rate) => rate.value))
 
+/** The calculator as it is stored now; `undefined` when there is none. */
+async function storedNow(): Promise<Calculator | undefined> {
+  try {
+    return await unwrap(MY_CALCULATOR.load(api))
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return undefined
+    throw error
+  }
+}
+
 interface DraftFormProps {
   initial: Calculator
-  /** The visitors see a calculator already: this one or the one before it. */
-  published: boolean
+  /** What the visitors see, as far as this page knows: this calculator or the one before it. */
+  published: Calculator | undefined
   /** The sums of the template the draft began with; they are examples, so saving them unchanged asks first. */
   exampleSums: string | null
   /** The form came up by a button of this page, so the focus goes on at the prices: that is what a master has to set. */
@@ -52,6 +64,7 @@ function DraftForm({ initial, published, exampleSums, focusFirst, onChange, onSa
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
   const [asking, setAsking] = useState<"remove" | "examples" | null>(null)
+  const [ask, question] = useQuestion()
   const [formulaOpen, setFormulaOpen] = useState(!initial.rates?.length)
   /** The place of the question added last, and how many were removed: after a removal the questions fold anew, for their places move. */
   const [added, setAdded] = useState<number | null>(null)
@@ -99,6 +112,13 @@ function DraftForm({ initial, published, exampleSums, focusFirst, onChange, onSa
     setFailure(null)
     setErrors({})
     try {
+      // The prices, the questions and the formula belong together, so two versions are not mixed: the master says which one stays (ADR 0084).
+      const now = JSON.stringify(await storedNow())
+      // The same as here: this save had arrived and only its answer was lost.
+      if (now !== JSON.stringify(published) && now !== JSON.stringify(draft)) {
+        const text = "Если сохранить то, что открыто здесь, изменения оттуда пропадут. Чтобы увидеть их, обновите страницу."
+        if (!(await ask({ title: "Калькулятор изменили в другом окне", text, yes: "Сохранить отсюда", danger: true }))) return
+      }
       const stored = await unwrap(api.PUT("/v1/me/calculator", { body: draft }))
       setDraft(stored)
       setSaved(true)
@@ -143,6 +163,7 @@ function DraftForm({ initial, published, exampleSums, focusFirst, onChange, onSa
 
   return (
     <>
+      {question}
       <form ref={form} noValidate className="flex flex-col gap-8" onSubmit={submit}>
         <section aria-labelledby="calculator-prices" className="flex flex-col gap-4">
           <div>
@@ -373,7 +394,7 @@ function EditorBody({ stored, category }: { stored: Calculator | undefined; cate
         <DraftForm
           key={round}
           initial={draft.calculator}
-          published={published !== undefined}
+          published={published}
           exampleSums={draft.exampleSums}
           focusFirst={focusFirst}
           onChange={(calculator) => setDraft({ ...draft, calculator })}

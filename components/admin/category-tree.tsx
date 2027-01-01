@@ -23,7 +23,8 @@ type AdminCategory = components["schemas"]["AdminCategory"]
 type Node = components["schemas"]["AdminSubcategory"]
 
 const MAX_NAME = 80
-const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
+// Every change sends the whole entry, so the list is read again on the return to the tab: another window may have changed it (ADR 0084).
+const LIVE = { shouldRetryOnError: false, revalidateOnFocus: true } as const
 
 const putCategory = (node: Node, change: Partial<Pick<Node, "name" | "hidden">>) =>
   unwrap(
@@ -154,7 +155,7 @@ function CategoryCard({ category, first, last }: { category: AdminCategory; firs
  * category is no longer offered, but stays on the showcases, listings and works that have it.
  */
 export function CategoryTree() {
-  const { data, error, mutate } = useGet(`${ADMIN_PREFIX}categories`, () => api.GET("/v1/admin/categories"), QUIET)
+  const { data, error, mutate } = useGet(`${ADMIN_PREFIX}categories`, () => api.GET("/v1/admin/categories"), LIVE)
   if (error?.status === 403) return <NoAccess />
   if (error) return <LoadFailure message={fieldTextOf(error)} onRetry={() => mutate()} />
   if (!data) return <p className="text-sm text-muted-foreground">Загружаем…</p>

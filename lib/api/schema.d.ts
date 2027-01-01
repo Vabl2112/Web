@@ -2258,7 +2258,7 @@ export interface paths {
         put?: never;
         /**
          * Ask the master of a showcase for an order
-         * @description The buyer asks the master of a public showcase to take an order (ADR 0029). The text also goes to the conversation of the pair as a message, and the conversation is created when there is none. The master names the price and the date when accepting; no money passes through the platform. An unknown or hidden showcase or listing is `404`; one's own showcase is `422 OWN_TARGET`; a request of the caller to the same showcase that still waits for an answer is `409 ORDER_PENDING`; a master who takes no orders now is `409 ORDERS_PAUSED` (`CreatorProfile.ordersPausedUntil`, ADR 0065); an owner who has deleted the account is `409 COUNTERPART_DELETED`. At most 20 new orders a day per person, and the limits of messages apply (`429`).
+         * @description The buyer asks the master of a public showcase to take an order (ADR 0029). The text also goes to the conversation of the pair as a message, and the conversation is created when there is none. The master names the price and the date when accepting; no money passes through the platform. An unknown or hidden showcase or listing is `404`; one's own showcase is `422 OWN_TARGET`; a request of the caller to the same showcase that still waits for an answer is `409 ORDER_PENDING`; a master who takes no orders now is `409 ORDERS_PAUSED` (`CreatorProfile.ordersPausedUntil`, ADR 0065); a ready product that does not cost `seenPriceMinor` any more is `409 LISTING_PRICE_CHANGED` (ADR 0084); an owner who has deleted the account is `409 COUNTERPART_DELETED`. At most 20 new orders a day per person, and the limits of messages apply (`429`).
          */
         post: operations["requestOrder"];
         delete?: never;
@@ -5369,7 +5369,7 @@ export interface components {
             type: components["schemas"]["ListingType"];
             /**
              * Format: int64
-             * @description The price on the showcase when the order was made, in minor units; the lowest one of a service or a made-to-order item. Omitted when there was none, and for orders made before it was kept (ADR 0063).
+             * @description The price on the showcase when the order was made, in minor units; the lowest one of a service or a made-to-order item. Omitted when there was none, when the buyer of a ready product has not said which one they saw (`OrderRequestInput.seenPriceMinor`, ADR 0084), and for orders made before it was kept (ADR 0063).
              */
             priceMinor?: number;
         };
@@ -5492,7 +5492,8 @@ export interface components {
          * @example {
          *       "creatorId": "0192f1c6-2a7e-7d3a-9d6c-5b1f3a0c4e11",
          *       "listingId": "0192f1c6-3333-7000-8000-000000000003",
-         *       "text": "Two mugs in blue, please."
+         *       "text": "Two mugs in blue, please.",
+         *       "seenPriceMinor": 250000
          *     }
          */
         OrderRequestInput: {
@@ -5506,6 +5507,11 @@ export interface components {
             text: string;
             /** Format: date */
             wantedBy?: string;
+            /**
+             * Format: int64
+             * @description The price of a ready product on the page of the buyer (`Listing.priceFromMinor`), in minor units. At this price the order goes to work as soon as the master accepts it, so a listing that costs something else now is `409 LISTING_PRICE_CHANGED` and nothing is made (ADR 0084). Without it the order has no `listing.priceMinor`, and whatever the master names is a proposal. Not read for the other types of listings.
+             */
+            seenPriceMinor?: number;
         };
         /**
          * @example {
@@ -10572,7 +10578,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            /** @description A request of the caller to this showcase waits for an answer already, the master takes no orders now, or the owner has deleted the account. */
+            /** @description A request of the caller to this showcase waits for an answer already, the master takes no orders now, the price of the ready product is another one now, or the owner has deleted the account. */
             409: {
                 headers: {
                     [name: string]: unknown;

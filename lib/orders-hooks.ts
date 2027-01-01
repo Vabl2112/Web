@@ -37,10 +37,15 @@ export function useShowcaseNow(id: string | null) {
   return useGet(id ? ["showcase-now", id] : null, () => api.GET("/v1/creators/{id}", { params: { path: { id: id ?? "" } } }), AS_NOW)
 }
 
+const listingNow = (id: string) => ["listing-now", id] as const
+
 /** A listing as everybody sees it now, for «Заказать снова»: its price may have changed, and it may be gone (`404`); `null` reads nothing. */
 export function useListingNow(id: string | null) {
-  return useGet(id ? ["listing-now", id] : null, () => api.GET("/v1/listings/{id}", { params: { path: { id: id ?? "" } } }), AS_NOW)
+  return useGet(id ? listingNow(id) : null, () => api.GET("/v1/listings/{id}", { params: { path: { id: id ?? "" } } }), AS_NOW)
 }
+
+/** The master has changed the listing since it was read for «Заказать снова». */
+export const rereadListing = (id: string) => mutate(listingNow(id))
 
 /** The orders of a conversation, in any state, newest first, for the strip of the chat window; `null` reads nothing. */
 export function useConversationOrders(conversationId: string | null) {

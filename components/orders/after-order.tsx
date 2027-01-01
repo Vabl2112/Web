@@ -27,7 +27,7 @@ function OrderAgain({ order, creatorId, variant }: { order: Order; creatorId: st
   const { data: listing, error } = useListingNow(order.listing?.id ?? null)
   if (showcase?.ordersPausedUntil) return <PauseNote until={showcase.ordersPausedUntil} />
   const gone = error?.status === 404
-  const ordered = order.listing && !gone ? { id: order.listing.id, title: listing?.title ?? order.listing.title, readyPrice: listing ? readyPriceOf(listing) : undefined } : undefined
+  const ordered = order.listing && !gone ? { id: order.listing.id, title: listing?.title ?? order.listing.title, readyPriceMinor: listing ? readyPriceOf(listing) : undefined } : undefined
   return (
     <div className="flex flex-col gap-2">
       <OrderButton creatorId={creatorId} listing={ordered} again={order.text} label="Заказать снова" variant={variant} />

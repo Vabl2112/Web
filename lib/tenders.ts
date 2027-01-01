@@ -178,6 +178,7 @@ export function tenderErrorText(error: unknown, action: "publish" | "answer" | "
   if (error instanceof ApiError) {
     if (error.code === "OWN_TARGET") return "Это ваша заявка."
     if (error.code === "NOT_FOUND" && action === "publish") return PHOTO_GONE
+    if (error.code === "NOT_FOUND") return "Эта заявка уже закрыта."
     if (error.code === "RATE_LIMITED" && action === "publish") return "Сегодня уже 5 заявок. Новую можно будет разместить позже."
     if (error.code === "RATE_LIMITED" && action === "answer") return "Сегодня уже 50 откликов. Новый можно будет отправить позже."
   }

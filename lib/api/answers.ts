@@ -27,3 +27,9 @@ export async function expectOk(call: Promise<Answer<unknown>>): Promise<void> {
   const { error, response } = await call
   if (!response.ok) throw toApiError(response.status, error)
 }
+
+/** Like `expectOk` for a deletion: a thing that is gone already is what was asked for, whoever deleted it (ADR 0084). */
+export async function expectGone(call: Promise<Answer<unknown>>): Promise<void> {
+  const { error, response } = await call
+  if (!response.ok && response.status !== 404) throw toApiError(response.status, error)
+}

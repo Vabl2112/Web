@@ -410,8 +410,8 @@ function Review({ view, queue }: { view: AdminCreatorView; queue: ModerationQueu
       await refreshAdmin()
     } catch (error) {
       setFailure(errorTextOf(error))
-      // The creator has changed the showcase meanwhile: the moderator gets to see how it is now before they decide again.
-      if (error instanceof ApiError && error.code === "CONTENT_CHANGED") await refreshAdmin()
+      // The creator has changed the showcase meanwhile, or another window has decided: the moderator gets to see how it is now.
+      if (error instanceof ApiError && error.status === 409) await refreshAdmin()
     } finally {
       setBusy(false)
     }

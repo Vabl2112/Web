@@ -11,7 +11,7 @@ import { useDraft } from "@/hooks/use-draft"
 import { agreedDayLimits, agreedDayProblem } from "@/lib/agreed-day"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
-import { errorTextOf } from "@/lib/api/errors"
+import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { rublesOfMinor } from "@/lib/cabinet"
 import { formatPrice } from "@/lib/format"
 import { refreshInbox } from "@/lib/messaging-hooks"
@@ -77,10 +77,15 @@ interface StepDialogProps {
   action: OrderAction
   form: AskingForm
   onReceived?: () => void
+  /** The step was refused because the order has moved on: the window has nothing to ask any more. */
+  onRefused(text: string): void
   onClose(): void
 }
 
-function StepDialog({ order, action, form, onReceived, onClose }: StepDialogProps) {
+/** The other side has answered meanwhile, or this step arrived and only its answer was lost. */
+const hasMovedOn = (error: unknown) => error instanceof ApiError && error.code === "ORDER_STATE"
+
+function StepDialog({ order, action, form, onReceived, onRefused, onClose }: StepDialogProps) {
   // A ready product starts with the price the buyer has seen.
   const [fields, setFields, draft] = useDraft(`step:${order.id}:${action}`, form === "price" ? { ...BLANK, price: rublesOfMinor(showcasePriceOf(order)) } : BLANK)
   const [errors, setErrors] = useState<Partial<StepFields>>({})
@@ -121,9 +126,9 @@ function StepDialog({ order, action, form, onReceived, onClose }: StepDialogProp
       await Promise.all([refreshOrders(), refreshInbox()])
       onClose()
     } catch (error) {
-      setFailure(errorTextOf(error))
-      // The order may have moved on meanwhile (the other side answered, or this step arrived and only its answer was lost): the order behind
-      // the dialog shows what it is now.
+      if (hasMovedOn(error)) onRefused(errorTextOf(error))
+      else setFailure(errorTextOf(error))
+      // The order behind the dialog shows what it is now.
       void refreshOrders()
     } finally {
       setBusy(false)
@@ -191,12 +196,13 @@ export function OrderSteps({ order, size = "sm", onReceived }: OrderStepsProps) 
   const [asking, setAsking] = useState<OrderAction | null>(null)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
-  if (order.actions.length === 0) return null
+  // Why the last step was refused is said also when the order has no steps left (ADR 0084).
+  if (order.actions.length === 0) return failure ? <FormAlert message={failure} /> : null
 
   const run = async (action: OrderAction) => {
+    setFailure(null)
     if (stepFormOf(action, order) !== "none") return setAsking(action)
     setBusy(true)
-    setFailure(null)
     try {
       await callStep(order.id, action, action === "ACCEPT" ? {} : undefined)
       await Promise.all([refreshOrders(), refreshInbox()])
@@ -235,7 +241,17 @@ export function OrderSteps({ order, size = "sm", onReceived }: OrderStepsProps) 
                 <DialogTitle>{wordsOf(order, asking, form).title}</DialogTitle>
                 <DialogDescription>{wordsOf(order, asking, form).description}</DialogDescription>
               </DialogHeader>
-              <StepDialog onReceived={onReceived} order={order} action={asking} form={form} onClose={() => setAsking(null)} />
+              <StepDialog
+                onReceived={onReceived}
+                order={order}
+                action={asking}
+                form={form}
+                onRefused={(text) => {
+                  setFailure(text)
+                  setAsking(null)
+                }}
+                onClose={() => setAsking(null)}
+              />
             </>
           ) : null}
         </DialogContent>

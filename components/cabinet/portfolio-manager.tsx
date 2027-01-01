@@ -15,7 +15,7 @@ import { Button } from "@/components/ui/button"
 import { EarlyPart } from "@/components/early-part"
 import { LoadFailure } from "@/components/load-failure"
 import { useQuestion } from "@/components/question"
-import { expectOk, unwrap } from "@/lib/api/answers"
+import { expectGone, expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { type MyPortfolioItem, wasPublished } from "@/lib/cabinet"
@@ -141,9 +141,10 @@ interface WorkTileProps {
   busy: boolean
   onMove(from: number, to: number): void
   onRemove(): void
+  onGone(): void
 }
 
-function WorkTile({ item, index, count, busy, onMove, onRemove }: WorkTileProps) {
+function WorkTile({ item, index, count, busy, onMove, onRemove, onGone }: WorkTileProps) {
   return (
     <li className="flex flex-col gap-2 rounded-xl border border-border p-2 min-[360px]:p-3">
       <EggImage image={item.image} alt={item.title ?? ""} sizes="(min-width: 768px) 25vw, 50vw" className="aspect-square w-full rounded-lg object-cover" />
@@ -163,7 +164,7 @@ function WorkTile({ item, index, count, busy, onMove, onRemove }: WorkTileProps)
           </Button>
         </div>
         <div className="flex gap-1">
-          <EditWorkButton item={item} disabled={busy} className="min-w-0 flex-1 max-sm:px-2" />
+          <EditWorkButton item={item} onGone={onGone} disabled={busy} className="min-w-0 flex-1 max-sm:px-2" />
           <Button type="button" variant="ghost" size="sm" aria-label="Удалить" title="Удалить" disabled={busy} onClick={onRemove}>
             <Trash2 aria-hidden className="size-4" />
           </Button>
@@ -201,7 +202,12 @@ function PortfolioBody({ categoryId, published }: { categoryId?: string; publish
 
   const remove = async (item: MyPortfolioItem) => {
     if (!(await ask({ title: "Удалить эту работу?", text: "Она пропадёт из портфолио, вернуть её будет нельзя.", yes: "Удалить", danger: true }))) return
-    void run(() => expectOk(api.DELETE("/v1/me/portfolio-items/{id}", { params: { path: { id: item.id } } })))
+    void run(() => expectGone(api.DELETE("/v1/me/portfolio-items/{id}", { params: { path: { id: item.id } } })))
+  }
+
+  const gone = () => {
+    setFailure("Этой работы больше нет: её удалили в другом окне или на другом устройстве.")
+    void refreshCabinet()
   }
 
   return (
@@ -217,7 +223,7 @@ function PortfolioBody({ categoryId, published }: { categoryId?: string; publish
       {data && items.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Работ пока нет.</p> : null}
       <ul className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {items.map((item, index) => (
-          <WorkTile key={item.id} item={item} index={index} count={items.length} busy={busy} onMove={move} onRemove={() => void remove(item)} />
+          <WorkTile key={item.id} item={item} index={index} count={items.length} busy={busy} onMove={move} onRemove={() => void remove(item)} onGone={gone} />
         ))}
       </ul>
       <EarlyPart>

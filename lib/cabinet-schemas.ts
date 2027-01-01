@@ -1,5 +1,6 @@
 import { type Entered, z } from "@/lib/zod"
-import { MAX_PRICE_MINOR, TOO_MUCH, type CreatorProfileInput, type ListingInput, type MyListing, type MyPortfolioItem, type PortfolioItemInput, type ShowcasePlace, minorOfRubles, rublesOfMinor, tagsOfText, textOfTags, type MyCreatorProfile } from "@/lib/cabinet"
+import { MAX_PRICE_MINOR, TOO_MUCH, type CreatorProfileInput, type ListingInput, type MyListing, type MyPortfolioItem, type PortfolioItemInput, type ShowcasePlace, minorOfRubles, rublesOfMinor, tagsOfText, textOfTags, type MyCreatorProfile, showcasePlaceOf } from "@/lib/cabinet"
+import type { City } from "@/lib/catalog"
 
 const MAX_TAGS = 10
 const MAX_TAG_LENGTH = 30
@@ -54,6 +55,11 @@ export function profileValuesOf(profile: MyCreatorProfile): ProfileValues {
     experienceSinceYear: profile.experienceSinceYear === undefined ? "" : String(profile.experienceSinceYear),
   }
 }
+
+/** Everything the form of the showcase holds: its fields and the place, which lives beside them. */
+export type ProfileFields = ProfileValues & { place: ShowcasePlace }
+
+export const profileFieldsOf = (profile: MyCreatorProfile): ProfileFields => ({ ...profileValuesOf(profile), place: showcasePlaceOf(profile) })
 
 /** The body of the save: empty name and category are left out (the API wants at least one character), the text fields go as they are. */
 export function profileRequest(values: ProfileValues, place?: ShowcasePlace): CreatorProfileInput {
@@ -123,6 +129,17 @@ export function listingValuesOf(listing: MyListing): ListingValues {
     hidden: listing.status === "HIDDEN",
   }
 }
+
+/** Everything the form of a listing holds: its fields, the city and the options of the features (ADR 0023), which live beside them. */
+export type ListingFields = ListingValues & { city: City | null; optionIds: string[] }
+
+export const EMPTY_LISTING_FIELDS: ListingFields = { ...EMPTY_LISTING, city: null, optionIds: [] }
+
+export const listingFieldsOf = (listing: MyListing): ListingFields => ({
+  ...listingValuesOf(listing),
+  city: listing.city ?? null,
+  optionIds: listing.features.flatMap((feature) => feature.options.map((option) => option.id)),
+})
 
 /**
  * The body of a save. A field that belongs to another type is never sent (the API refuses it), the price is left out for "by agreement",

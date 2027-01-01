@@ -7,16 +7,22 @@ import { CATEGORIES, MY_CALCULATOR, MY_CHECKLIST, MY_LISTINGS, MY_NOTIFICATIONS,
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: false } as const
 
 /**
+ * What the team decides and what the master changes on another device: read again on the return to the tab, but not at every glance
+ * (ADR 0084). A form that is open keeps what it began with.
+ */
+const LIVE = { shouldRetryOnError: false, revalidateOnFocus: true, focusThrottleInterval: 30_000 } as const
+
+/**
  * The showcase of the signed-in person. `403` is not a failure: this person has no showcase yet (`notCreator`). `enabled: false` reads
  * nothing, for a place that is shown to buyers too (the menu of the cabinet).
  */
 export function useMyProfile(enabled = true) {
-  const { data, error, isLoading, mutate: change } = useKnown(enabled ? MY_PROFILE : null, QUIET)
+  const { data, error, isLoading, mutate: change } = useKnown(enabled ? MY_PROFILE : null, LIVE)
   return { profile: data, error, isLoading, change, notCreator: error?.status === 403 }
 }
 
 export function useChecklist() {
-  return useKnown(MY_CHECKLIST, QUIET)
+  return useKnown(MY_CHECKLIST, LIVE)
 }
 
 /** The list of categories with what went wrong: `CategoriesPending` shows it in place of a form that needs the list. */
@@ -30,15 +36,15 @@ export function useCategories() {
 }
 
 export function useMyListings() {
-  return useKnown(MY_LISTINGS, QUIET)
+  return useKnown(MY_LISTINGS, LIVE)
 }
 
 export function useMyPortfolio() {
-  return useKnown(MY_PORTFOLIO, QUIET)
+  return useKnown(MY_PORTFOLIO, LIVE)
 }
 
 export function useMyPosts() {
-  return useKnown(MY_POSTS, QUIET)
+  return useKnown(MY_POSTS, LIVE)
 }
 
 /** The statistics of the showcase for the last [weeks]. */

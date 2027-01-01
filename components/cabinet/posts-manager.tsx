@@ -14,13 +14,15 @@ import { LoadFailure } from "@/components/load-failure"
 import { useQuestion } from "@/components/question"
 import { useDraft } from "@/hooks/use-draft"
 import { useUnsavedWarning } from "@/lib/unsaved"
-import { expectOk, unwrap } from "@/lib/api/answers"
+import { expectGone, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, PHOTO_GONE, errorTextOf } from "@/lib/api/errors"
 import type { MyListing } from "@/lib/cabinet"
 import { refreshCabinet, useMyListings, useMyPosts } from "@/lib/cabinet-hooks"
 import { useCreationKey } from "@/lib/creation-key"
 import { IMAGE_TYPES, uploadImage } from "@/lib/media"
+import { ownChangesOver } from "@/lib/own-changes"
+import { MY_POSTS } from "@/lib/reads"
 import {
   MAX_POST_LISTINGS,
   MAX_POST_PHOTOS,
@@ -165,9 +167,19 @@ function NewPost({ listings }: { listings: MyListing[] }) {
   )
 }
 
+interface EditPostProps {
+  post: MyPost
+  listings: MyListing[]
+  /** The post was deleted in another window meanwhile: there is nothing to change. */
+  onGone(): void
+}
+
+const postFieldsOf = (post: MyPost) => ({ text: post.text ?? "", chosen: post.listingIds })
+
 /** The form of "Изменить": the text and the listings; the photos stay. */
-function EditPostForm({ post, listings, onDone }: { post: MyPost; listings: MyListing[]; onDone(): void }) {
-  const [{ text, chosen }, setPost, draft] = useDraft(`post:${post.id}`, { text: post.text ?? "", chosen: post.listingIds })
+function EditPostForm({ post, listings, onDone, onGone }: EditPostProps & { onDone(): void }) {
+  const [stored] = useState(() => postFieldsOf(post))
+  const [{ text, chosen }, setPost, draft] = useDraft(`post:${post.id}`, stored)
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -177,7 +189,14 @@ function EditPostForm({ post, listings, onDone }: { post: MyPost; listings: MyLi
     setBusy(true)
     setFailure(null)
     try {
-      await unwrap(api.PUT("/v1/me/posts/{id}", { params: { path: { id: post.id } }, body: postInputOf(text, chosen) }))
+      // The API takes the text and the listings together, and another window may have changed one of them since (ADR 0084).
+      const now = (await unwrap(MY_POSTS.load(api))).items.find((mine) => mine.id === post.id)
+      if (!now) {
+        draft.clear()
+        return onGone()
+      }
+      const fields = ownChangesOver(stored, { text, chosen }, postFieldsOf(now))
+      await unwrap(api.PUT("/v1/me/posts/{id}", { params: { path: { id: post.id } }, body: postInputOf(fields.text, fields.chosen) }))
       draft.clear()
       await refreshCabinet()
       onDone()
@@ -214,7 +233,7 @@ function EditPostForm({ post, listings, onDone }: { post: MyPost; listings: MyLi
 }
 
 /** "Изменить" on a post. */
-function EditPost({ post, listings, disabled }: { post: MyPost; listings: MyListing[]; disabled: boolean }) {
+function EditPost({ post, listings, onGone, disabled }: EditPostProps & { disabled: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
@@ -227,14 +246,14 @@ function EditPost({ post, listings, disabled }: { post: MyPost; listings: MyList
             <DialogTitle>Изменить пост</DialogTitle>
             <DialogDescription>Фото не меняются. Если пост уже опубликован, правки видны сразу, а администратор проверит их позже.</DialogDescription>
           </DialogHeader>
-          {open ? <EditPostForm post={post} listings={listings} onDone={() => setOpen(false)} /> : null}
+          {open ? <EditPostForm post={post} listings={listings} onDone={() => setOpen(false)} onGone={onGone} /> : null}
         </DialogContent>
       </Dialog>
     </>
   )
 }
 
-function PostRow({ post, listings, busy, onRemove }: { post: MyPost; listings: MyListing[]; busy: boolean; onRemove(): void }) {
+function PostRow({ post, listings, busy, onRemove, onGone }: EditPostProps & { busy: boolean; onRemove(): void }) {
   const titles = post.listingIds.map((id) => listings.find((listing) => listing.id === id)?.title).filter((title) => title !== undefined)
   return (
     <li className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row">
@@ -256,7 +275,7 @@ function PostRow({ post, listings, busy, onRemove }: { post: MyPost; listings: M
         {titles.length > 0 ? <p className="text-sm text-muted-foreground">Позиции: {titles.join(", ")}</p> : null}
         <div className="mt-auto flex flex-wrap gap-1">
           {/* A rejected post stays rejected and has no photos left: changing it would show nothing; it can only be deleted. */}
-          {post.reviewStatus === "REJECTED" ? null : <EditPost post={post} listings={listings} disabled={busy} />}
+          {post.reviewStatus === "REJECTED" ? null : <EditPost post={post} listings={listings} onGone={onGone} disabled={busy} />}
           <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={onRemove}>
             Удалить
           </Button>
@@ -279,12 +298,17 @@ function PostsBody() {
     setBusy(true)
     setFailure(null)
     try {
-      await expectOk(api.DELETE("/v1/me/posts/{id}", { params: { path: { id: post.id } } }))
+      await expectGone(api.DELETE("/v1/me/posts/{id}", { params: { path: { id: post.id } } }))
     } catch (problem) {
       setFailure(errorTextOf(problem))
     }
     await refreshCabinet()
     setBusy(false)
+  }
+
+  const gone = () => {
+    setFailure("Этого поста больше нет: его удалили в другом окне или на другом устройстве.")
+    void refreshCabinet()
   }
 
   return (
@@ -303,7 +327,7 @@ function PostsBody() {
       {data && posts.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Постов пока нет.</p> : null}
       <ul className="flex flex-col gap-3">
         {posts.map((post) => (
-          <PostRow key={post.id} post={post} listings={listings} busy={busy} onRemove={() => void remove(post)} />
+          <PostRow key={post.id} post={post} listings={listings} busy={busy} onRemove={() => void remove(post)} onGone={gone} />
         ))}
       </ul>
     </section>
