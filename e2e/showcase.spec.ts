@@ -66,7 +66,7 @@ test("a click on a tab of a showcase draws no ring of the keyboard, the keys sti
   const creator = await prepareCreator("ring", { publish: true })
   await page.goto(`/creators/${creator.creatorId}`)
   const listings = page.getByRole("tab", { name: "Услуги и товары" })
-  const ringOf = (name: string) => page.getByRole("tab", { name }).evaluate((tab) => tab.matches(":focus-visible"))
+  const ringOf = (name: string) => page.getByRole("tab", { name }).evaluate((tab) => getComputedStyle(tab).outlineStyle !== "none")
   await expect(async () => {
     await listings.click()
     await expect(listings).toHaveAttribute("aria-selected", "true", { timeout: 1000 })

@@ -36,7 +36,7 @@ function contrast(one: Color, other: Color): number {
 const TEXTS: [text: string, surfaces: string[]][] = [
   ["foreground", ["background", "card", "popover", "muted", "secondary", "accent"]],
   ["muted-foreground", ["background", "card", "popover", "muted", "secondary", "accent"]],
-  ["destructive", ["background", "card", "popover"]],
+  ["destructive", ["background", "card", "popover", "muted", "accent"]],
   ["card-foreground", ["card"]],
   ["popover-foreground", ["popover"]],
   ["primary-foreground", ["primary"]],

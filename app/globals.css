@@ -2,6 +2,8 @@
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
+/* The focus that came by a key. A tab takes the focus of a click from a script, which browsers count as one of the keyboard (`TabsTrigger`). */
+@custom-variant by-key (&:focus-visible:not([data-clicked]));
 
 :root {
   --background: oklch(0.98 0.005 90);
@@ -24,8 +26,8 @@
   --muted-foreground: oklch(0.45 0 0);
   --accent: oklch(0.95 0.01 90);
   --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.57 0.245 27.325);
-  --destructive-foreground: oklch(0.57 0.245 27.325);
+  --destructive: oklch(0.54 0.245 27.325);
+  --destructive-foreground: oklch(0.54 0.245 27.325);
   --border: oklch(0.88 0.01 90);
   --input: oklch(0.92 0.01 90);
   --ring: oklch(0.269 0 0);
