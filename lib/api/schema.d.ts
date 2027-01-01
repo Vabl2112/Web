@@ -997,7 +997,7 @@ export interface paths {
         get?: never;
         /**
          * Take no orders until a day
-         * @description The showcase stays in the catalog with the note until when it takes no orders (ADR 0065). Buyers may still write; the orders in work, the offers of the master and the board go on. On the day itself the pause is over. The day is after today (in UTC) and at most 366 days ahead, otherwise `400`. A second call moves the day.
+         * @description The showcase stays in the catalog with the note until when it takes no orders (ADR 0065). Buyers may still write; the orders in work, the offers of the master and the board go on. On the day itself the pause is over. The day is after today (in Moscow) and at most 366 days ahead, otherwise `400`. A second call moves the day.
          */
         put: operations["pauseMyOrders"];
         post?: never;

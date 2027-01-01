@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: EGG API
-  version: 0.12.0
+  version: 0.12.1
   description: |
     REST API of the EGG platform, a marketplace of creative people. This file is the source of truth for the backend and the web client.
 
@@ -14,7 +14,7 @@ info:
     - Lists: cursor pagination, `{items, nextCursor}`; `limit` defaults to 24 and is at most 60.
     - Public reads answer with `ETag` and `Cache-Control: no-cache`; a matching `If-None-Match` gets `304`.
     - Texts: characters that come along with a copied text and draw nothing (soft hyphen, zero-width space, word joiner, byte order mark, direction marks) are dropped before anything is checked, half of a surrogate pair becomes U+FFFD. Names, titles, tags and labels are one line: other control or invisible formatting characters are `INVALID_CHARACTERS`.
-    - Days a wish or a promise is for (`wantedBy`, `dueDate`) lie between today (UTC, else `IN_THE_PAST`) and five years from now (else `TOO_FAR`).
+    - Days a wish or a promise is for (`wantedBy`, `dueDate`) lie between today (the day of Moscow, else `IN_THE_PAST`) and five years from now (else `TOO_FAR`).
     - Money: `bigint` minor units (kopecks) plus an ISO 4217 `currency`. Ids are UUIDs, time is UTC (RFC 3339).
 servers:
   - url: http://localhost:8080
@@ -1927,7 +1927,7 @@ paths:
       operationId: pauseMyOrders
       summary: Take no orders until a day
       description: |
-        The showcase stays in the catalog with the note until when it takes no orders (ADR 0065). Buyers may still write; the orders in work, the offers of the master and the board go on. On the day itself the pause is over. The day is after today (in UTC) and at most 366 days ahead, otherwise `400`. A second call moves the day.
+        The showcase stays in the catalog with the note until when it takes no orders (ADR 0065). Buyers may still write; the orders in work, the offers of the master and the board go on. On the day itself the pause is over. The day is after today (in Moscow) and at most 366 days ahead, otherwise `400`. A second call moves the day.
       x-egg-auth: creator
       parameters:
         - $ref: '#/components/parameters/EggClient'
