@@ -1,11 +1,11 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { FeedScreen } from "@/components/feed/feed"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useKnown } from "@/lib/api/hooks"
-import { useSession } from "@/lib/auth/session"
+import { hasShownPerson, useSession } from "@/lib/auth/session"
 import { MY_PROFILE } from "@/lib/reads"
 
 /** Where the front page sends a master: the showcase as the public sees it, or the cabinet while the public cannot see it yet. */
@@ -28,7 +28,11 @@ function Waiting() {
  */
 export function SignedInHome() {
   const router = useRouter()
-  const { isLoading, isCreator } = useSession()
+  const { isLoading, isCreator, hasEnded } = useSession()
+  // The mark of a session that is over (the password was changed elsewhere, the account is suspended): the answer has taken the mark away,
+  // so the page drawn again is the one of a guest. A feed that was already open stays and asks to sign in (ADR 0083).
+  const [cameTooLate] = useState(() => !hasShownPerson())
+  const over = hasEnded && cameTooLate && !hasShownPerson()
   const { data: profile, error } = useKnown(isCreator ? MY_PROFILE : null, {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
@@ -39,6 +43,10 @@ export function SignedInHome() {
     if (target) router.replace(target)
   }, [router, target])
 
-  if (isLoading || isCreator) return <Waiting />
+  useEffect(() => {
+    if (over) router.refresh()
+  }, [router, over])
+
+  if (isLoading || isCreator || over) return <Waiting />
   return <FeedScreen />
 }

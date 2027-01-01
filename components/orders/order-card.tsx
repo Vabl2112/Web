@@ -36,6 +36,8 @@ export function OrderCard({ id }: { id: string }) {
   const waiting = waitingText(order, timeZone)
   const terms = orderTermsOf(order)
   const other = order.counterpart
+  // The administration has hidden the showcase of a master who is still here: its pages are gone, and who pays directly should know.
+  const hiddenShowcase = order.myRole === "BUYER" && !other.deleted && other.creatorId === undefined
   return (
     <section className="flex flex-col gap-5">
       <Link href="/cabinet/orders" className="touch-area w-fit text-sm text-muted-foreground underline-offset-4 hover:underline">
@@ -61,7 +63,7 @@ export function OrderCard({ id }: { id: string }) {
           <>
             <dt className="text-muted-foreground">Позиция</dt>
             <dd>
-              {other.deleted ? (
+              {other.deleted || hiddenShowcase ? (
                 order.listing.title
               ) : (
                 <Link href={`/listings/${order.listing.id}`} className="underline underline-offset-4">
@@ -90,6 +92,9 @@ export function OrderCard({ id }: { id: string }) {
       </dl>
       <p className="whitespace-pre-wrap">{order.text}</p>
       {waiting ? <p className="font-medium">{waiting}</p> : null}
+      {waiting && hiddenShowcase && !other.suspended ? (
+        <p className="text-sm text-muted-foreground">Витрина мастера сейчас скрыта администрацией. Отвечать по заказу и в переписке мастер может.</p>
+      ) : null}
       {waitsForOther(order) ? <PushOffer text="Сообщить о новостях заказа?" className="max-w-xl" /> : null}
       <BuyerRating order={order} />
       <OrderSteps order={order} size="default" />

@@ -16,7 +16,7 @@ import { serverApi } from "@/lib/api/server"
 import { catalogHref, closestApiQuery, creatorsApiQuery, droppedText, facetsApiQuery, listingsApiQuery } from "@/lib/catalog"
 import { type CatalogPageProps, addressKey, pageFrom, readAddress } from "@/lib/catalog-page"
 import { listingCountText } from "@/lib/format"
-import { nobodyWorksIn } from "@/lib/masters-of"
+import { firstMasterWay, nobodyWorksIn } from "@/lib/masters-of"
 import { noListingsText } from "@/lib/search"
 import { sectionMetadata } from "@/lib/seo"
 
@@ -121,7 +121,7 @@ export async function ListingsPage(props: CatalogPageProps) {
                   text={noListingsText(query)}
                   ways={[
                     ...(listingFilterCount(query) > 0 ? [{ href: SECTION, label: "Все услуги и товары", exact: true }] : []),
-                    ...(nobody ? [{ href: "/cabinet", label: "Стать здесь первым мастером" }] : []),
+                    ...(nobody ? [firstMasterWay(query.category)] : []),
                   ]}
                 />
               ) : (

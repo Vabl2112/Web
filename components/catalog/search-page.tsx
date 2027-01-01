@@ -8,6 +8,7 @@ import { unwrap } from "@/lib/api/answers"
 import { serverApi } from "@/lib/api/server"
 import { type CatalogQuery, catalogHref, creatorsApiQuery, listingsApiQuery, parseCatalogQuery } from "@/lib/catalog"
 import { listingCountText, quoted } from "@/lib/format"
+import { nobodyWorksIn } from "@/lib/masters-of"
 import { SEARCH_HINT, SEARCH_PATH } from "@/lib/search"
 import type { SearchParams } from "@/lib/search-params"
 import { pageMetadata } from "@/lib/seo"
@@ -35,7 +36,7 @@ async function Results({ query }: { query: CatalogQuery & { q: string } }) {
           text={`По запросу ${quoted(query.q)}${query.cityName ? ` в городе ${query.cityName}` : ""} ничего не нашлось. Попробуйте другое слово или посмотрите всё.`}
           ways={[...(query.cityId ? [everywhere] : []), { href: "/creators", label: "Все мастера" }, { href: "/listings", label: "Все услуги и товары" }]}
         />
-        <TenderInvite />
+        {(await nobodyWorksIn(undefined)) ? null : <TenderInvite />}
       </>
     )
   }

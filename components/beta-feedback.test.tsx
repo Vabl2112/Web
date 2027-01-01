@@ -13,4 +13,8 @@ describe("feedbackBody", () => {
   it("leaves out a contact that was not given", () => {
     expect(feedbackBody("Идея", "   ", "/")).toEqual({ text: "Идея", page: "/" })
   })
+
+  it("says when it is a letter to the team, which is taken while the feedback is off (ADR 0083)", () => {
+    expect(feedbackBody("За что?", "", "/login", "support")).toEqual({ text: "За что?", page: "/login", reason: "SUPPORT" })
+  })
 })

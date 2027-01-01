@@ -7,6 +7,7 @@ import { EggImage } from "@/components/egg-image"
 import { ListingsRail } from "@/components/feed/feed-rails"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
+import { WhileMessaging } from "@/components/messaging/while-messaging"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -160,22 +161,24 @@ function WorkStrip({ works }: { works: GalleryItem[] }) {
  * The opening block. On a phone the first screen holds what a buyer came for, not only words: the search, the categories and a row of works, then the two buttons; the long description, the badge and the collage wait for a wider screen.
  */
 function Hero({ texts, works, stats, modestStats, categories }: { texts: FrontPageHero; works: GalleryItem[]; stats: StatItem[]; modestStats: boolean; categories: LandingCategory[] }) {
+  // On the first days there is no work to show yet: the words stand in the middle instead of beside an empty half (ADR 0083).
+  const bare = works.length === 0
   return (
     <section className="relative overflow-hidden border-b border-border bg-gradient-to-b from-amber-50/50 to-background py-6 sm:py-16 lg:py-24 dark:from-amber-950/20">
       <div className="mx-auto max-w-7xl px-4">
-        <div className="grid items-center gap-12 lg:grid-cols-2">
-          <div className="flex min-w-0 flex-col items-start">
+        <div className={cn("grid items-center gap-12", bare ? "lg:justify-items-center" : "lg:grid-cols-2")}>
+          <div className={cn("flex min-w-0 flex-col items-start", bare && "lg:max-w-2xl lg:items-center lg:text-center")}>
             <Badge variant="secondary" className="mb-4 hidden rounded-full px-4 py-1 sm:inline-flex">
               {texts.badge}
             </Badge>
             <h1 className="max-w-full text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
               {texts.title} <span className="text-amber-600 dark:text-amber-500">{texts.highlight}</span>
             </h1>
-            <p className="mt-3 max-w-lg text-base text-pretty text-muted-foreground sm:mt-6 sm:text-lg">
+            <p className={cn("mt-3 max-w-lg text-base text-pretty text-muted-foreground sm:mt-6 sm:text-lg", bare && "lg:text-balance")}>
               {texts.description}
               {texts.details ? <span className="hidden sm:inline"> {texts.details}</span> : null}
             </p>
-            <div className="mt-5 flex w-full sm:mt-8">
+            <div className={cn("mt-5 flex w-full sm:mt-8", bare && "lg:justify-center")}>
               <SearchForm section={SEARCH_PATH} query={{}} placeholder={SEARCH_HINT}>
                 <CityFields />
               </SearchForm>
@@ -364,7 +367,10 @@ function GalleryPreview({ works }: { works: GalleryItem[] }) {
   )
 }
 
-/** How an order goes, told before the registration (ADR 0065): the money is the matter of the two, the site takes none. */
+/**
+ * How an order goes, told before the registration (ADR 0065): the money is the matter of the two, the site takes none. It begins with a
+ * message, so it is told only while there are messages (ADR 0083).
+ */
 const ORDER_STEPS = [
   { title: "Выберите мастера", text: "На витринах видны работы, цены и отзывы." },
   { title: "Договоритесь", text: "Напишите мастеру: он назовёт цену и срок, а решаете вы." },
@@ -472,7 +478,9 @@ export function LandingSections({
       ) : null}
       {shown("MASTERS") && creators.length > 0 ? <BestMasters creators={creators} works={works} /> : null}
       {shown("GALLERY") && preview.length > 0 ? <GalleryPreview works={preview} /> : null}
-      <HowItGoes />
+      <WhileMessaging>
+        <HowItGoes />
+      </WhileMessaging>
       {shown("INVITATION") ? <Invitation /> : null}
     </>
   )

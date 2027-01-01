@@ -9,9 +9,10 @@ import { useForm } from "react-hook-form"
 import { EarlyForm, keepTyped, useCodeReady } from "@/components/auth/early-form"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
+import { WriteToTeam } from "@/components/beta-feedback"
 import { Button } from "@/components/ui/button"
 import { api, withReturnTo } from "@/lib/api/client"
-import { errorTextOf } from "@/lib/api/errors"
+import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { unwrap } from "@/lib/api/hooks"
 import { type LoginValues, loginSchema } from "@/lib/auth/schemas"
 import { useSession } from "@/lib/auth/session"
@@ -25,6 +26,8 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
   const { signedIn } = useSession()
   const ready = useCodeReady()
   const [failure, setFailure] = useState<string | null>(null)
+  /** Who is suspended cannot get in to ask why: the letter to the team is the only way (ADR 0083). */
+  const [suspended, setSuspended] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const {
     register,
@@ -34,12 +37,14 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
 
   const submit = handleSubmit(async (values) => {
     setFailure(null)
+    setSuspended(false)
     try {
       const account = await unwrap(api.POST("/v1/auth/login", { body: values }))
       await signedIn(account)
       router.replace(returnTo)
     } catch (error) {
       setFailure(errorTextOf(error))
+      setSuspended(error instanceof ApiError && error.code === "ACCOUNT_SUSPENDED")
     }
   })
 
@@ -47,6 +52,7 @@ export function LoginForm({ returnTo }: { returnTo: string }) {
     <div className="flex flex-col gap-8">
       <EarlyForm onSubmit={submit} className="flex flex-col gap-6">
         {failure ? <FormAlert message={failure} /> : null}
+        {suspended ? <WriteToTeam className="touch-area w-fit cursor-pointer text-sm underline underline-offset-4">Написать команде сайта</WriteToTeam> : null}
         <TextField
           label="Почта"
           icon={Mail}

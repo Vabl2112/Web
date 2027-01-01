@@ -1,6 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server"
+import { SWRConfig } from "swr"
 import { describe, expect, it, vi } from "vitest"
 import type { CreatorSummary, GalleryItem } from "@/lib/catalog"
+import { FEATURES_KEY } from "@/lib/features"
 import { shownFrontPage } from "@/lib/front-page"
 import { Landing, previewOf } from "./landing"
 
@@ -110,6 +112,18 @@ describe("Landing", () => {
     expect(html).not.toContain("Лучшие мастера")
     expect(html).not.toContain("Галерея работ")
     expect(html).not.toContain("<img")
+  })
+
+  it("tells how an order goes only while people can write to each other (ADR 0083)", () => {
+    const told = (messaging: boolean) =>
+      renderToStaticMarkup(
+        <SWRConfig value={{ fallback: { [FEATURES_KEY]: { features: { messaging } } } }}>
+          <Landing works={[]} creators={[]} stats={[]} />
+        </SWRConfig>,
+      )
+
+    expect(told(true)).toContain("Напишите мастеру: он назовёт цену и срок")
+    expect(told(false)).not.toContain("Как проходит заказ")
   })
 
   it("puts a work of the master on the card of the master", () => {

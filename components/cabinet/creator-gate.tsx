@@ -10,6 +10,7 @@ import { TextField } from "@/components/auth/text-field"
 import { CategoriesPending } from "@/components/cabinet/categories-pending"
 import { SelectField } from "@/components/cabinet/fields"
 import { LoadFailure } from "@/components/load-failure"
+import { WhileMessaging } from "@/components/messaging/while-messaging"
 import { Button } from "@/components/ui/button"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
@@ -92,7 +93,8 @@ export function BecomeCreator() {
     <div className="flex max-w-xl flex-col gap-4 rounded-xl border border-border p-6">
       <h2 className="text-xl font-semibold">Станьте мастером</h2>
       <p className="text-muted-foreground">
-        Создайте витрину: расскажите о себе, добавьте работы и позиции. После проверки её увидят все, а покупатели смогут вам написать.
+        Создайте витрину: расскажите о себе, добавьте работы и позиции. После проверки её увидят все
+        <WhileMessaging>, а покупатели смогут вам написать</WhileMessaging>.
       </p>
       {unconfirmed ? (
         <FormAlert

@@ -2,7 +2,7 @@
 
 import Link from "@/components/link"
 import { useState } from "react"
-import { EmptyState, MoreButton } from "@/components/catalog/more-button"
+import { MoreButton } from "@/components/catalog/more-button"
 import { MasonryGrid } from "@/components/catalog/masonry-grid"
 import { EggImage } from "@/components/egg-image"
 import { ImageViewer } from "@/components/image-viewer"
@@ -46,7 +46,6 @@ export function GalleryList({ initial, query }: { initial: Page<GalleryItem>; qu
     unwrap(api.GET("/v1/gallery", { params: { query: { ...galleryApiQuery(query), cursor } } })),
   )
   const [open, setOpen] = useState<number | null>(null)
-  if (items.length === 0) return <EmptyState>В этой категории пока нет работ.</EmptyState>
   return (
     <div className="flex flex-col gap-6">
       <MasonryGrid

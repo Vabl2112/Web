@@ -175,6 +175,18 @@ describe("orders", () => {
     expect(waitingText({ ...order, state: "COMPLETED", actions: [] })).toBeNull()
   })
 
+  it("does not promise an answer of somebody who is suspended (ADR 0083)", () => {
+    const silent = { ...order, counterpart: { deleted: false, suspended: true }, actions: ["CANCEL" as const] }
+    const at = { autoCloseAt: "2026-12-25T21:05:00Z" }
+    const master = "Аккаунт мастера приостановлен администрацией, поэтому ответа сейчас не будет."
+    expect(waitingText({ ...silent, ...at, myRole: "BUYER" }, "Europe/Moscow")).toBe(`${master} Заказ закроется сам 26 декабря в 00:05.`)
+    expect(waitingText({ ...silent, state: "ACCEPTED", myRole: "BUYER" })).toBe(`${master} Заказ можно отменить.`)
+    expect(waitingText({ ...silent, ...at, state: "READY", myRole: "CREATOR" }, "Europe/Moscow")).toContain("Аккаунт покупателя приостановлен")
+    expect(waitingText({ ...silent, state: "READY", myRole: "BUYER", actions: ["COMPLETE"] })).toContain("Подтвердите получение")
+    expect(waitingText({ ...silent, state: "CANCELLED", actions: [] })).toBeNull()
+    expect(waitsForOther({ ...silent, state: "ACCEPTED", myRole: "BUYER" })).toBe(false)
+  })
+
   it("does not promise the work of somebody who has deleted the account (ADR 0081)", () => {
     const gone = { ...order, counterpart: { deleted: true }, actions: ["CANCEL" as const] }
     const at = { autoCloseAt: "2027-01-06T12:40:00Z" }

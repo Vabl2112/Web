@@ -113,6 +113,8 @@ test.describe("counters", () => {
     await signIn(page, ADMIN, "/admin/search")
     await expect(page.getByRole("heading", { name: "Поиск" })).toBeVisible()
     await page.getByLabel("Только без результата").check()
-    await expect(page.getByRole("cell", { name: query, exact: true })).toBeVisible()
+    // A thing that is not found is looked for among the masters too, and that search stands in a row of its own: it is seen in the first
+    // days of a month, while the report is short.
+    await expect(page.getByRole("row", { name: `${query} Услуги и товары` })).toBeVisible()
   })
 })

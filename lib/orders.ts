@@ -218,11 +218,11 @@ export function historyOf(order: Order): OrderEvent[] {
 /** Whether the next step of the order is an answer of the caller: to a request or an offer, or that the work is received. */
 export const waitsForMe = (order: Pick<Order, "actions">) => order.actions.includes("ACCEPT") || order.actions.includes("COMPLETE")
 
-type OtherSide = { counterpart?: Pick<Order["counterpart"], "deleted"> }
+type OtherSide = { counterpart?: Pick<Order["counterpart"], "deleted" | "suspended"> }
 
 /** Whether the person has done their part and the next news will come from the other side. */
 export function waitsForOther(order: Pick<Order, "state" | "actions" | "myRole"> & OtherSide): boolean {
-  if (waitsForMe(order) || order.counterpart?.deleted) return false
+  if (waitsForMe(order) || order.counterpart?.deleted || order.counterpart?.suspended) return false
   return order.state === "REQUESTED" || (order.state === "ACCEPTED" && order.myRole === "BUYER") || (order.state === "READY" && order.myRole === "CREATOR")
 }
 
@@ -242,9 +242,22 @@ function goneText(order: WaitingOrder, timeZone?: string): string | null {
   return order.state === "READY" && order.myRole === "CREATOR" ? `${gone}. Заказ завершится${byItself}.` : null
 }
 
+/**
+ * What becomes of an open order whose other side cannot sign in: the administration has suspended the account (ADR 0083). It may be lifted,
+ * so the text speaks of now; the buyer can still say that the work is received.
+ */
+function suspendedText(order: WaitingOrder, timeZone?: string): string | null {
+  if (!order.counterpart?.suspended) return null
+  const silent = `Аккаунт ${order.myRole === "BUYER" ? "мастера" : "покупателя"} приостановлен администрацией, поэтому ответа сейчас не будет.`
+  const byItself = order.autoCloseAt ? ` сам ${formatOrderMoment(order.autoCloseAt, timeZone)}` : ""
+  if (order.state === "REQUESTED") return `${silent} ${byItself ? `Заказ закроется${byItself}.` : "Заказ можно отменить."}`
+  if (order.state === "ACCEPTED") return `${silent} Заказ можно отменить.`
+  return order.state === "READY" && order.myRole === "CREATOR" ? `${silent} Заказ завершится${byItself}.` : null
+}
+
 /** One line about what the order waits for now, from the caller's side; `null` for a closed order. */
 export function waitingText(order: WaitingOrder, timeZone?: string): string | null {
-  const gone = goneText(order, timeZone)
+  const gone = goneText(order, timeZone) ?? suspendedText(order, timeZone)
   if (gone) return gone
   const deadline = order.autoCloseAt ? ` до ${formatOrderMoment(order.autoCloseAt, timeZone)}` : ""
   switch (order.state) {
