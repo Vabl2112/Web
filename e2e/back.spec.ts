@@ -62,7 +62,8 @@ test("«Назад» closes a photo, the filters, the menu and a list, and the p
   await page.goto(address)
   const photo = page.getByRole("button", { name: /^Открыть фото/ }).first()
   await expect(async () => {
-    await photo.click()
+    // By a key: Safari gives a button no focus for a click, so there would be none to return.
+    await photo.press("Enter")
     await expect(page.getByRole("dialog")).toBeVisible({ timeout: 2000 })
   }).toPass()
   expect(await back(page)).toBe(true)
