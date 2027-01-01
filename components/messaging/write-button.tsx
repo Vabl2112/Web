@@ -10,7 +10,7 @@ import { reportWrite } from "@/components/views/view-tracker"
 import { unwrap } from "@/lib/api/answers"
 import { api, withReturnTo } from "@/lib/api/client"
 import { useSession } from "@/lib/auth/session"
-import { useFeatures } from "@/lib/features"
+import { useFeatures, useRefreshFeatures } from "@/lib/features"
 import { useLazyPart } from "@/lib/lazy-part"
 import type { MessageContent } from "@/lib/messaging"
 import { refreshInbox } from "@/lib/messaging-hooks"
@@ -49,6 +49,7 @@ const PROMINENT = "px-8 py-6 text-base font-semibold"
  */
 export function WriteButton({ creatorId, listing, prominent = false, prefill, label = "Написать", icon, className, variant }: WriteButtonProps) {
   const { messaging } = useFeatures()
+  const refreshFeatures = useRefreshFeatures()
   const { account, isLoading } = useSession()
   const chat = useChat()
   const pathname = usePathname()
@@ -98,7 +99,10 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
   }
 
   const send = async (content: MessageContent) => {
-    const conversation = await unwrap(api.POST("/v1/conversations", { body: { creatorId, ...(listing ? { listingId: listing.id } : {}), ...content } }))
+    const begun = await api.POST("/v1/conversations", { body: { creatorId, ...(listing ? { listingId: listing.id } : {}), ...content } })
+    // An administrator may have switched the messages off meanwhile, which is the same answer: the button goes then, with its window.
+    if (begun.response.status === 404) await refreshFeatures()
+    const conversation = await unwrap(Promise.resolve(begun))
     await refreshInbox()
     close()
     chat.open(conversation.id)

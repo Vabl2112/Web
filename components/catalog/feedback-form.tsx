@@ -14,7 +14,7 @@ import { Label } from "@/components/ui/label"
 import { useDraft } from "@/hooks/use-draft"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
-import { errorTextOf } from "@/lib/api/errors"
+import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { useGet } from "@/lib/api/hooks"
 import { useSession } from "@/lib/auth/session"
 import { useKnownFeatures } from "@/lib/features"
@@ -115,6 +115,8 @@ export function FeedbackForm({ creatorId, title = "Оставить отзыв",
       onChanged()
     } catch (error) {
       setFailure(errorTextOf(error))
+      // Left in another window, or not allowed any more: the place of the form shows what is true now.
+      if (error instanceof ApiError && (error.status === 409 || error.status === 403)) await mutate()
     } finally {
       setBusy(false)
     }

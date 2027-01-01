@@ -27,6 +27,7 @@ import {
   heroValuesOf,
   pageOfValues,
 } from "@/lib/front-page"
+import { ownChangesOver } from "@/lib/own-changes"
 import { useUnsavedWarning } from "@/lib/unsaved"
 
 /** A block of the form with the way back to the texts of the web. */
@@ -46,6 +47,8 @@ function Block({ title, hint, onReset, children }: { title: string; hint?: strin
 }
 
 function Editor({ stored, onSaved }: { stored: FrontPage; onSaved(page: FrontPage): Promise<unknown> }) {
+  /** What the form began with, or saved last: the changes of this window are counted from it. */
+  const [base, setBase] = useState(() => frontPageValuesOf(stored))
   const [failure, setFailure] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
   const [preview, setPreview] = useState<ShownFrontPage | null>(null)
@@ -55,15 +58,19 @@ function Editor({ stored, onSaved }: { stored: FrontPage; onSaved(page: FrontPag
     setValue,
     reset,
     formState: { errors, isSubmitting, isDirty },
-  } = useForm<FrontPageValues>({ resolver: zodResolver(frontPageSchema), defaultValues: frontPageValuesOf(stored) })
+  } = useForm<FrontPageValues>({ resolver: zodResolver(frontPageSchema), defaultValues: base })
   useUnsavedWarning(isDirty)
 
   const save = handleSubmit(async (values) => {
     setNote(null)
     setFailure(null)
     try {
-      const saved = await unwrap(api.PUT("/v1/admin/front-page", { body: frontPageRequest(values) }))
+      // Another window may have saved another block meanwhile (ADR 0084).
+      const now = frontPageValuesOf(await unwrap(api.GET("/v1/front-page")))
+      const own = ownChangesOver(base, values, now)
+      const saved = await unwrap(api.PUT("/v1/admin/front-page", { body: frontPageRequest(own) }))
       await onSaved(saved)
+      setBase(frontPageValuesOf(saved))
       reset(frontPageValuesOf(saved))
       setNote("Сохранено. Гости уже видят новую главную.")
     } catch (error) {

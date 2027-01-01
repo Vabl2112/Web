@@ -18,11 +18,12 @@ import { useKeeping, useKeptDraft } from "@/hooks/use-draft"
 import { expectOk, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
-import { type MyCreatorProfile, type ShowcasePlace, placeProblem, showcasePlaceOf, withOwnCategory } from "@/lib/cabinet"
-import { type ProfileValues, profileRequest, profileSchema, profileValuesOf } from "@/lib/cabinet-schemas"
+import { type MyCreatorProfile, type ShowcasePlace, placeProblem, withOwnCategory } from "@/lib/cabinet"
+import { type ProfileFields, type ProfileValues, profileFieldsOf, profileRequest, profileSchema } from "@/lib/cabinet-schemas"
 import { refreshCabinet, useCategories, useMyProfile } from "@/lib/cabinet-hooks"
 import { applyFieldErrors } from "@/lib/form-errors"
 import { imageFileProblem, uploadImage } from "@/lib/media"
+import { ownChangesOver } from "@/lib/own-changes"
 
 function Avatar({
   profile,
@@ -72,7 +73,7 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
   const [failure, setFailure] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   // What is stored: a form that says the same has nothing to keep. A new avatar changes the profile, but not this text.
-  const [stored, setStored] = useState(() => ({ values: profileValuesOf(profile), place: showcasePlaceOf(profile) }))
+  const [stored, setStored] = useState(() => profileFieldsOf(profile))
   const draft = useKeptDraft("profile", stored)
   const [place, setPlace] = useState<ShowcasePlace>(draft.initial.place)
   const [placeError, setPlaceError] = useState<string | null>(null)
@@ -83,17 +84,22 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
     reset,
     setError,
     formState: { errors, isSubmitting },
-  } = useForm<ProfileValues>({ resolver: zodResolver(profileSchema), defaultValues: draft.initial.values })
+  } = useForm<ProfileValues>({ resolver: zodResolver(profileSchema), defaultValues: draft.initial })
   const typed = useWatch({ control }) as ProfileValues
-  const current = useMemo(() => ({ values: typed, place }), [typed, place])
+  const current = useMemo<ProfileFields>(() => ({ ...typed, place }), [typed, place])
   useKeeping(draft.key, current, stored)
 
-  const startAnew = () => {
-    draft.drop()
-    reset(stored.values)
-    setPlace(stored.place)
+  const show = (fields: ProfileFields) => {
+    reset(fields)
+    setPlace(fields.place)
     setPlaceError(null)
   }
+  const startAnew = () => {
+    draft.drop()
+    show(stored)
+  }
+  /** The showcase as it is now: another window or the phone may have changed it since this page opened. */
+  const readNow = async () => profileFieldsOf(await unwrap(api.GET("/v1/me/creator-profile")))
 
   const store = async (body: ReturnType<typeof profileRequest> & { avatarMediaId?: string }) => {
     const saved = await unwrap(api.PUT("/v1/me/creator-profile", { body }))
@@ -113,9 +119,11 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
     setPlaceError(problem)
     if (problem) return
     try {
-      await store(profileRequest(values, place))
+      const fields = ownChangesOver(stored, { ...values, place }, await readNow())
+      await store(profileRequest(fields, fields.place))
       draft.drop()
-      setStored({ values, place })
+      setStored(fields)
+      show(fields)
       setNote("Сохранено.")
     } catch (error) {
       fail(error)
@@ -132,8 +140,8 @@ function ProfileFormBody({ profile }: { profile: MyCreatorProfile }) {
       const media = await uploadImage(file)
       // The API takes the avatar only with the whole text. It goes with the text that is stored: what is typed in the form is not finished
       // until the person saves it, and it stays there.
-      const stored = await unwrap(api.GET("/v1/me/creator-profile"))
-      await store({ ...profileRequest(profileValuesOf(stored), showcasePlaceOf(stored)), avatarMediaId: media.id })
+      const now = await readNow()
+      await store({ ...profileRequest(now, now.place), avatarMediaId: media.id })
       setNote("Новый аватар отправлен на проверку.")
     } catch (error) {
       fail(error)

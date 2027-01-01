@@ -44,13 +44,24 @@ describe("drafts", () => {
 
   it("fills in a field the form did not have, and leaves alone what is not a draft of this form", () => {
     const key = draftKey("anna", "order:1")
-    window.sessionStorage.setItem(key, JSON.stringify({ text: "Две" }))
+    keepDraft(key, { text: "Две" }, { text: "" })
     expect(readDraft(key, BLANK)).toEqual({ text: "Две", price: "" })
 
     window.sessionStorage.setItem(key, "{")
     expect(readDraft(key, BLANK)).toBeNull()
     window.sessionStorage.setItem(key, JSON.stringify("Две"))
     expect(readDraft(key, BLANK)).toBeNull()
+    window.sessionStorage.setItem(key, JSON.stringify({ value: "Две", base: "" }))
+    expect(readDraft(key, BLANK)).toBeNull()
+  })
+
+  it("does not bring back what was changed on another device while the draft lay here", () => {
+    const key = draftKey("anna", "listing:1")
+    const opened = { title: "Кружка", price: "2500" }
+    keepDraft(key, { title: "Кружка синяя", price: "2500" }, opened)
+
+    expect(readDraft(key, { title: "Кружка", price: "9900" })).toEqual({ title: "Кружка синяя", price: "9900" })
+    expect(readDraft(key, { title: "Кружка синяя", price: "9900" })).toBeNull()
   })
 
   it("forgets every draft of the person who leaves, and nothing else", () => {

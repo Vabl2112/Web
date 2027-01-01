@@ -2,7 +2,7 @@
 
 import { type ComponentProps, type ReactNode, useRef, useState } from "react"
 import Link from "@/components/link"
-import { usePathname, useSearchParams } from "next/navigation"
+import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { ConfirmAddress } from "@/components/auth/confirm-address"
 import { FormAlert } from "@/components/auth/form-alert"
 import { TextField } from "@/components/auth/text-field"
@@ -20,23 +20,26 @@ import { api, withReturnTo } from "@/lib/api/client"
 import { ApiError, errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
 import { useCreationKey } from "@/lib/creation-key"
-import { useFeatures } from "@/lib/features"
-import { quoted } from "@/lib/format"
+import { useFeatures, useRefreshFeatures } from "@/lib/features"
+import { formatPrice, quoted } from "@/lib/format"
 import { refreshInbox } from "@/lib/messaging-hooks"
 import { MAX_ORDER_TEXT, type Order, dateOrNothing, orderTextProblem, requiredPrice } from "@/lib/orders"
-import { refreshOrders, useShowcaseNow } from "@/lib/orders-hooks"
+import { refreshOrders, rereadListing, useShowcaseNow } from "@/lib/orders-hooks"
 import { cn } from "@/lib/utils"
 
 /** The query that brings a guest back to the open form after the login; its value is the showcase, as a page may list many. */
 const ORDER_PARAM = "order"
 
 /** The text of a refusal of the form; the codes that mean something else elsewhere get the words of an order. */
-function orderErrorText(error: unknown): string {
+function orderErrorText(error: unknown, target: Target): string {
   if (error instanceof ApiError && error.code === "OWN_TARGET") return "Это ваша витрина: заказать у себя нельзя."
+  if (error instanceof ApiError && error.code === "NOT_FOUND" && target.kind === "request") {
+    return target.listing ? "Этой позиции больше нет на витрине. Напишите мастеру или выберите другую." : "Этой витрины сейчас нет на сайте."
+  }
   return errorTextOf(error)
 }
 
-type Target = { kind: "request"; creatorId: string; listingId?: string; again?: string } | { kind: "offer"; conversationId: string }
+type Target = { kind: "request"; creatorId: string; listing?: OrderedListing; again?: string } | { kind: "offer"; conversationId: string }
 
 const BLANK = { text: "", price: "", date: "" }
 type OrderFields = typeof BLANK
@@ -44,10 +47,10 @@ type OrderFields = typeof BLANK
 const placeOf = (target: Target) =>
   target.kind === "offer"
     ? `offer:${target.conversationId}`
-    : `${target.again === undefined ? "order" : "again"}:${target.creatorId}:${target.listingId ?? ""}`
+    : `${target.again === undefined ? "order" : "again"}:${target.creatorId}:${target.listing?.id ?? ""}`
 
 /** The form of a new order: the buyer's wishes and a wished date, or the master's terms with the price and the date. */
-function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): void }) {
+function OrderForm({ target, onDone, onPriceChanged }: { target: Target; onDone(order: Order): void; onPriceChanged?(): void }) {
   // «Заказать снова» begins with the words of the order that is done.
   const again = target.kind === "request" ? target.again : undefined
   const [form, setForm, draft] = useDraft(placeOf(target), again === undefined ? BLANK : { ...BLANK, text: again })
@@ -62,6 +65,7 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
   }
 
   const creation = useCreationKey(placeOf(target))
+  const refreshFeatures = useRefreshFeatures()
   const send = async () => {
     const { text, date } = form
     const price = offer ? requiredPrice(form.price) : null
@@ -84,7 +88,9 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
       } else {
         const body = {
           creatorId: target.creatorId,
-          ...(target.listingId ? { listingId: target.listingId } : {}),
+          ...(target.listing ? { listingId: target.listing.id } : {}),
+          // At this price the order goes to work at once, so the API has to know that it is the one of this page (ADR 0084).
+          ...(target.listing?.readyPriceMinor === undefined ? {} : { seenPriceMinor: target.listing.readyPriceMinor }),
           text: text.trim(),
           ...(day ? { wantedBy: day } : {}),
         }
@@ -95,7 +101,10 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
       await Promise.all([refreshOrders(), refreshInbox()])
       onDone(order)
     } catch (error) {
-      setFailure(orderErrorText(error))
+      // An administrator may have switched the orders off meanwhile, which is the same answer: the form goes then, and nothing untrue is said.
+      if (error instanceof ApiError && error.code === "NOT_FOUND") await refreshFeatures()
+      setFailure(orderErrorText(error, target))
+      if (error instanceof ApiError && error.code === "LISTING_PRICE_CHANGED") onPriceChanged?.()
     } finally {
       setBusy(false)
     }
@@ -142,8 +151,8 @@ function OrderForm({ target, onDone }: { target: Target; onDone(order: Order): v
 export interface OrderedListing {
   id: string
   title: string
-  /** The price of a ready product, for the words of the form: at this price the order needs no second word of the buyer (ADR 0063). */
-  readyPrice?: string
+  /** The price of a ready product as the page shows it: at this price the order needs no second word of the buyer (ADR 0063). */
+  readyPriceMinor?: number
 }
 
 interface OrderButtonProps {
@@ -167,6 +176,7 @@ export function OrderButton({ creatorId, listing, again, label = "Заказат
   const chat = useChat()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const router = useRouter()
   const [opened, setOpened] = useState(false)
   const [dismissed, setDismissed] = useState(false)
 
@@ -209,15 +219,20 @@ export function OrderButton({ creatorId, listing, again, label = "Заказат
             <DialogTitle>Заказать у мастера</DialogTitle>
             <DialogDescription>
               {listing ? `Заказ позиции ${quoted(listing.title)}. ` : ""}
-              {listing?.readyPrice
-                ? `Если мастер подтвердит цену витрины, ${listing.readyPrice}, заказ сразу пойдёт в работу. Другую цену он сначала предложит вам.`
+              {listing?.readyPriceMinor !== undefined
+                ? `Если мастер подтвердит цену витрины, ${formatPrice(listing.readyPriceMinor)}, заказ сразу пойдёт в работу. Другую цену он сначала предложит вам.`
                 : "Мастер назовёт цену и срок, а вы согласитесь или откажетесь."}
             </DialogDescription>
           </DialogHeader>
           {!account.emailVerified ? <ConfirmAddress purpose="Чтобы отправить запрос мастеру" returnTo={back} /> : null}
           {open && account.emailVerified ? (
             <OrderForm
-              target={{ kind: "request", creatorId, ...(listing ? { listingId: listing.id } : {}), ...(again === undefined ? {} : { again }) }}
+              target={{ kind: "request", creatorId, listing, again }}
+              // The price comes with the page of the listing, and with «Заказать снова» from a read of its own.
+              onPriceChanged={() => {
+                router.refresh()
+                if (listing) void rereadListing(listing.id)
+              }}
               onDone={(order) => {
                 close()
                 chat.open(order.conversationId)

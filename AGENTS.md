@@ -52,6 +52,9 @@ copy (`contract/SHA256SUMS`). `lib/api/schema.d.ts` is generated from the copy a
 - A failure is part of the page (ADR 0076 of `egg-backend`; `e2e/failures.spec.ts` checks it): a form that makes something sends the key of
   `useCreationKey`, so a second press after a lost answer makes nothing twice; what could not be read shows `LoadFailure` with its button, and a
   failed second reading leaves the page as it was. Long words are broken by the body, so `break-words` is not written at each text.
+- A page may be older than what it shows (ADR 0084 of `egg-backend`; `e2e/elsewhere.spec.ts` checks it): a form that sends the whole entry reads it
+  again and lays over it only what the person changed (`ownChangesOver`), something deleted elsewhere is named, and every `409` and `422` of the
+  contract has words in `lib/api/errors.ts`.
 - No `.only` in tests (Vitest runs with `allowOnly: false`), no committed `eslint-disable` without a reason after `--`.
 - TypeScript stays on 6.0: `typescript-eslint` takes versions below 6.1 only, and `openapi-typescript` 7 crashes on TypeScript 7. Move to 7 when both
   support it.

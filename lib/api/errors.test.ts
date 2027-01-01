@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { describe, expect, it } from "vitest"
 import { ApiError, ConnectionError, errorTextOf, fieldErrorsOf, isProblemDetail, messageOf, toApiError } from "./errors"
 
@@ -36,6 +37,17 @@ describe("isProblemDetail", () => {
 })
 
 describe("messageOf", () => {
+  it("has words of its own for every refusal the contract names (ADR 0084)", () => {
+    const contract = readFileSync("contract/egg-v1.yaml", "utf8")
+    const refusals = [...new Set([...contract.matchAll(/`(409|422) ([A-Z]+(?:_[A-Z]+)+)`/g)].map((match) => `${match[1]} ${match[2]}`))]
+    expect(refusals.length).toBeGreaterThan(20)
+    const silent = refusals.filter((refusal) => {
+      const [status, code] = refusal.split(" ") as [string, string]
+      return messageOf(toApiError(Number(status), problem({ status: Number(status), code }))) === messageOf(toApiError(Number(status), undefined))
+    })
+    expect(silent).toEqual([])
+  })
+
   it("speaks by the code first", () => {
     expect(messageOf(toApiError(401, problem({ status: 401, code: "INVALID_CREDENTIALS" })))).toBe("Неверная почта или пароль.")
   })

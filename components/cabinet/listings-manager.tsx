@@ -23,16 +23,17 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { useKeeping, useKeptDraft } from "@/hooks/use-draft"
-import { expectOk, unwrap } from "@/lib/api/answers"
+import { expectGone, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { ApiError, errorTextOf, fieldTextOf } from "@/lib/api/errors"
 import { MAX_LISTING_PHOTOS, type MyCreatorProfile, type MyListing, listingPhotosText, listingPlaceHint, withOwnCategory } from "@/lib/cabinet"
-import { EMPTY_LISTING, type ListingValues, listingRequest, listingSchema, listingValuesOf } from "@/lib/cabinet-schemas"
+import { EMPTY_LISTING_FIELDS, type ListingFields, type ListingValues, listingFieldsOf, listingRequest, listingSchema } from "@/lib/cabinet-schemas"
 import { refreshCabinet, useCategories, useMyListings } from "@/lib/cabinet-hooks"
 import { type City, LISTING_TYPES, LISTING_TYPE_LABELS } from "@/lib/catalog"
 import { useCreationKey, withKey } from "@/lib/creation-key"
 import { formatListingPrice, quoted } from "@/lib/format"
 import { applyFieldErrors } from "@/lib/form-errors"
+import { ownChangesOver } from "@/lib/own-changes"
 import { useUnsavedWarning } from "@/lib/unsaved"
 
 const FIELD_NAMES = {
@@ -99,21 +100,19 @@ interface ListingFormProps {
   /** The new listing is there, but not everything of the form is stored yet: from now on the form changes this one. */
   onCreated(id: string): void
   onSaved(): void
+  /** The listing was deleted in another window meanwhile: there is nothing to save. */
+  onGone(listing: MyListing): void
 }
 
 /**
  * The form of one listing with its photos, to create or to change. The type is chosen once: the API does not let it change afterwards. The
  * photos go after the text, one by one; what has gone leaves the form, so after a failure only the rest is sent again.
  */
-function ListingForm({ showcase, listing, onCreated, onSaved }: ListingFormProps) {
+function ListingForm({ showcase, listing, onCreated, onSaved, onGone }: ListingFormProps) {
   const categories = withOwnCategory(useCategories(), listing ?? undefined)
   const [failure, setFailure] = useState<string | null>(null)
   // The options of the features (ADR 0023) and the city live beside the form; only the options of the chosen category and type are sent.
-  const [stored] = useState(() => ({
-    values: listing ? listingValuesOf(listing) : EMPTY_LISTING,
-    city: listing?.city ?? null,
-    optionIds: listing ? listing.features.flatMap((feature) => feature.options.map((option) => option.id)) : [],
-  }))
+  const [stored, setStored] = useState(() => (listing ? listingFieldsOf(listing) : EMPTY_LISTING_FIELDS))
   const draft = useKeptDraft(`listing:${listing?.id ?? "new"}`, stored)
   const [city, setCity] = useState<City | null>(draft.initial.city)
   const [optionIds, setOptionIds] = useState<string[]>(draft.initial.optionIds)
@@ -128,16 +127,16 @@ function ListingForm({ showcase, listing, onCreated, onSaved }: ListingFormProps
     setError,
     setValue,
     formState: { errors, isSubmitting },
-  } = useForm<ListingValues>({ resolver: zodResolver(listingSchema), defaultValues: draft.initial.values })
+  } = useForm<ListingValues>({ resolver: zodResolver(listingSchema), defaultValues: draft.initial })
   const typed = useWatch({ control }) as ListingValues
-  const current = useMemo(() => ({ values: typed, city, optionIds }), [typed, city, optionIds])
+  const current = useMemo<ListingFields>(() => ({ ...typed, city, optionIds }), [typed, city, optionIds])
   useKeeping(draft.key, current, stored)
   // The chosen photos are not in the draft: leaving the page with them asks first.
   useUnsavedWarning(picker.photos.length > 0 && !isSubmitting)
 
   const startAnew = () => {
     draft.drop()
-    reset(stored.values)
+    reset(stored)
     setCity(stored.city)
     setOptionIds(stored.optionIds)
   }
@@ -147,11 +146,25 @@ function ListingForm({ showcase, listing, onCreated, onSaved }: ListingFormProps
   const subcategories = category?.children ?? []
   const features = featuresOfType(category?.features ?? [], type)
 
+  /** The body of a save: of the options only those that the chosen category and the type have. */
+  const bodyOf = (fields: ListingFields, attributes?: Record<string, string>) => {
+    const own = categories.find((candidate) => candidate.id === fields.categoryId)
+    const offered = offeredOptions(featuresOfType(own?.features ?? [], fields.type))
+    return listingRequest(fields, attributes, fields.city?.id, fields.optionIds.filter((id) => offered.has(id)))
+  }
+
+  /** Saves what the person has changed here over the listing as it is now: another window or the phone may have changed the rest. */
+  const change = async (id: string, fields: ListingFields) => {
+    const path = { params: { path: { id } } }
+    const now = await unwrap(api.GET("/v1/me/listings/{id}", path))
+    await unwrap(api.PUT("/v1/me/listings/{id}", { ...path, body: bodyOf(ownChangesOver(stored, fields, listingFieldsOf(now)), now.attributes) }))
+  }
+
   /** Takes away what is removed first: a listing has room for ten. */
   const storePhotos = async (id: string) => {
     for (const photoId of removed) {
       if (!listing?.photos.some((photo) => photo.id === photoId)) continue
-      await expectOk(api.DELETE("/v1/me/listings/{id}/photos/{photoId}", { params: { path: { id, photoId } } }))
+      await expectGone(api.DELETE("/v1/me/listings/{id}/photos/{photoId}", { params: { path: { id, photoId } } }))
     }
     for (const photo of picker.photos) {
       await unwrap(api.POST("/v1/me/listings/{id}/photos", { params: { path: { id }, header: withKey(photo.id) }, body: { mediaId: photo.id } }))
@@ -162,20 +175,19 @@ function ListingForm({ showcase, listing, onCreated, onSaved }: ListingFormProps
   const creation = useCreationKey("listing:new")
   const save = handleSubmit(async (values) => {
     setFailure(null)
-    const offered = offeredOptions(features)
-    const options = optionIds.filter((id) => offered.has(id))
+    const fields = { ...values, city, optionIds }
     try {
       let id = listing?.id
       if (listing) {
-        await unwrap(
-          api.PUT("/v1/me/listings/{id}", { params: { path: { id: listing.id } }, body: listingRequest(values, listing.attributes, city?.id, options) }),
-        )
+        await change(listing.id, fields)
       } else {
-        const body = { ...listingRequest(values, undefined, city?.id, options), type: values.type }
+        const body = { ...bodyOf(fields), type: values.type }
         const created = await unwrap(api.POST("/v1/me/listings", { params: { header: creation.header(body) }, body }))
         creation.done()
         id = created.id
       }
+      // The form may stay for the photos: what is changed in it from now on is changed against what it has just saved.
+      setStored(fields)
       draft.drop()
       try {
         await storePhotos(id!)
@@ -189,6 +201,10 @@ function ListingForm({ showcase, listing, onCreated, onSaved }: ListingFormProps
       await refreshCabinet()
       onSaved()
     } catch (error) {
+      if (listing && error instanceof ApiError && error.status === 404) {
+        draft.drop()
+        return onGone(listing)
+      }
       const shown = error instanceof ApiError && applyFieldErrors(error, setError, FIELD_NAMES)
       setFailure(shown ? null : fieldTextOf(error))
     }
@@ -253,7 +269,7 @@ function ListingForm({ showcase, listing, onCreated, onSaved }: ListingFormProps
 }
 
 /** One listing in a few lines (ADR 0061): seven of them used to take almost six screens of a phone. The photos are in the form. */
-function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void }) {
+function ListingRow({ listing, onEdit, onGone }: { listing: MyListing; onEdit(): void; onGone(listing: MyListing): void }) {
   const [busy, setBusy] = useState(false)
   const [ask, question] = useQuestion()
   const [failure, setFailure] = useState<string | null>(null)
@@ -265,6 +281,7 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
       await action()
       await refreshCabinet()
     } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return onGone(listing)
       setFailure(errorTextOf(error))
     } finally {
       setBusy(false)
@@ -276,14 +293,14 @@ function ListingRow({ listing, onEdit }: { listing: MyListing; onEdit(): void })
     run(async () => {
       const path = { params: { path: { id: listing.id } } }
       const stored = await unwrap(api.GET("/v1/me/listings/{id}", path))
-      const options = stored.features.flatMap((feature) => feature.options.map((option) => option.id))
-      await unwrap(api.PUT("/v1/me/listings/{id}", { ...path, body: listingRequest({ ...listingValuesOf(stored), hidden }, stored.attributes, stored.city?.id, options) }))
+      const fields = listingFieldsOf(stored)
+      await unwrap(api.PUT("/v1/me/listings/{id}", { ...path, body: listingRequest({ ...fields, hidden }, stored.attributes, fields.city?.id, fields.optionIds) }))
     })
 
   const remove = async () => {
     const text = `Вернуть её будет нельзя.${listing.status === "HIDDEN" ? "" : " Чтобы убрать позицию на время, скройте её."}`
     if (!(await ask({ title: `Удалить позицию ${quoted(listing.title)}?`, text, yes: "Удалить", danger: true }))) return
-    void run(() => expectOk(api.DELETE("/v1/me/listings/{id}", { params: { path: { id: listing.id } } })))
+    void run(() => expectGone(api.DELETE("/v1/me/listings/{id}", { params: { path: { id: listing.id } } })))
   }
 
   const cover = listing.photos[0]
@@ -346,29 +363,45 @@ function ListingsBody({ showcase }: { showcase: MyCreatorProfile }) {
   const [editing, setEditing] = useState<string | null>(null)
   const edited = data?.items.find((listing) => listing.id === editing) ?? null
   const close = () => setEditing(null)
+  const [gone, setGone] = useState<string | null>(null)
+  const onGone = (listing: MyListing) => {
+    setGone(`Позиции ${quoted(listing.title)} больше нет: её удалили в другом окне или на другом устройстве.`)
+    close()
+    void refreshCabinet()
+  }
+  const edit = (id: string) => {
+    setGone(null)
+    setEditing(id)
+  }
 
   return (
     <section className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-2xl font-semibold">Позиции</h2>
-        <Button onClick={() => setEditing("new")}>Добавить позицию</Button>
+        <Button onClick={() => edit("new")}>Добавить позицию</Button>
       </div>
       <p className="text-sm text-muted-foreground">Новые позиции и фото видны посетителям после проверки.</p>
       {error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
+      {gone ? <FormAlert message={gone} /> : null}
       {isLoading ? <p className="text-sm text-muted-foreground">Загружаем…</p> : null}
       {data && data.items.length === 0 ? <p className="rounded-xl border border-dashed border-border p-8 text-center text-muted-foreground">Позиций пока нет.</p> : null}
       <ul className="flex flex-col gap-3">
         {data?.items.map((listing) => (
-          <ListingRow key={listing.id} listing={listing} onEdit={() => setEditing(listing.id)} />
+          <ListingRow key={listing.id} listing={listing} onEdit={() => edit(listing.id)} onGone={onGone} />
         ))}
       </ul>
       <Dialog open={editing !== null} onOpenChange={(open) => !open && close()}>
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{edited === null ? "Новая позиция" : "Изменить позицию"}</DialogTitle>
+            <DialogTitle>{editing === "new" ? "Новая позиция" : "Изменить позицию"}</DialogTitle>
             <DialogDescription>Услуга, готовый товар или работа на заказ.</DialogDescription>
           </DialogHeader>
-          {editing === "new" || edited ? <ListingForm showcase={showcase} listing={edited} onCreated={setEditing} onSaved={close} /> : null}
+          {editing === "new" || edited ? (
+            <ListingForm showcase={showcase} listing={edited} onCreated={setEditing} onSaved={close} onGone={onGone} />
+          ) : (
+            // The list was read again on the return to the tab, and the listing is not in it any more.
+            <FormAlert message="Этой позиции больше нет: её удалили в другом окне или на другом устройстве." />
+          )}
         </DialogContent>
       </Dialog>
     </section>

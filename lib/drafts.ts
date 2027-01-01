@@ -1,3 +1,5 @@
+import { isUnchanged, ownChangesOver } from "@/lib/own-changes"
+
 /**
  * What is typed and not sent or saved yet (ADR 0061), so that a closed window, another page, a reload or the end of the session does not
  * take it away. It lives in `sessionStorage`: only in this tab and until it is closed, so nothing of it stays on somebody else's computer.
@@ -5,16 +7,26 @@
  */
 const PREFIX = "egg-draft:"
 
+/** What is kept: the form as it was left, and what it had begun with, which tells what the person has changed (ADR 0084). */
+interface Kept {
+  value: unknown
+  base: unknown
+}
+
 export const draftKey = (accountId: string, place: string) => `${PREFIX}${accountId}:${place}`
 
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
+const isKept = (value: unknown): value is Kept => typeof value === "object" && value !== null && "value" in value && "base" in value
 
-/** The draft under [key], or `null`. A form that has got a new field since then takes the field from [blank]. */
+/**
+ * The draft under [key], or `null`: what the person had changed, over the form as it begins now ([blank]). What was saved meanwhile from
+ * another window or device stays as it is, and so does a field the form has got since then.
+ */
 export function readDraft<T>(key: string, blank: T): T | null {
   try {
     const kept: unknown = JSON.parse(window.sessionStorage.getItem(key) ?? "null")
-    if (kept === null || typeof kept !== typeof blank || Array.isArray(kept) !== Array.isArray(blank)) return null
-    return (isRecord(kept) && isRecord(blank) ? { ...blank, ...kept } : kept) as T
+    if (!isKept(kept) || typeof kept.value !== typeof blank || Array.isArray(kept.value) !== Array.isArray(blank)) return null
+    const draft = ownChangesOver(kept.base as T, kept.value as T, blank)
+    return isUnchanged(blank, draft) ? null : draft
   } catch {
     return null
   }
@@ -23,9 +35,8 @@ export function readDraft<T>(key: string, blank: T): T | null {
 /** Keeps the draft; one that says no more than the [blank] form is no draft. */
 export function keepDraft<T>(key: string, value: T, blank: T) {
   try {
-    const text = JSON.stringify(value)
-    if (text === JSON.stringify(blank)) window.sessionStorage.removeItem(key)
-    else window.sessionStorage.setItem(key, text)
+    if (isUnchanged(blank, value)) window.sessionStorage.removeItem(key)
+    else window.sessionStorage.setItem(key, JSON.stringify({ value, base: blank } satisfies Kept))
   } catch {
     // The storage is off or full: the form works as it did, only without a draft.
   }
