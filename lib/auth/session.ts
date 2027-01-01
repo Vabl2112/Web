@@ -93,15 +93,15 @@ export function useSession() {
     dedupingInterval: SESSION_HOLDS_MS,
   })
   const account = data ?? null
-  /** Ends the session and opens the front page. Throws when the API did not end it: the person is still signed in then and must be told. */
-  const signOut = useCallback(async () => {
+  /** Ends the session and opens [path], the front page by default. Throws when the API did not end it: the person is still signed in then and must be told. */
+  const signOut = useCallback(async (path = "/") => {
     try {
       await expectOk(api.POST("/v1/auth/logout"))
     } catch (error) {
       // There was no session any more: that is what the person wanted.
       if (!(error instanceof ApiError && error.status === 401)) throw error
     }
-    await leaveTo("/")
+    await leaveTo(path)
   }, [])
   /** Deletes the account (AC-34): the API ends every session at once, so there is nothing to log out of; only what was read is forgotten. */
   const deleteAccount = useCallback(async () => {

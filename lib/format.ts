@@ -68,6 +68,11 @@ const siteYearFormat = new Intl.DateTimeFormat("en-CA", { year: "numeric", timeZ
 /** The year it is on the site. On New Year's Eve a server in UTC is three hours behind the browsers, and React refuses two answers. */
 export const siteYear = (now: Date = new Date()): number => Number(siteYearFormat.format(now))
 
+const siteDayFormat = new Intl.DateTimeFormat("en-CA", { year: "numeric", month: "2-digit", day: "2-digit", timeZone: SITE_TIME_ZONE })
+
+/** Today as «2027-01-31», from midnight in Moscow: the API counts the days people agree on alike (ADR 0085). */
+export const siteDay = (now: Date = new Date()): string => siteDayFormat.format(now)
+
 const DAY_MS = 86_400_000
 const DAYS_WITHOUT_YEAR = 300
 

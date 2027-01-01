@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from "react"
 import Link from "@/components/link"
 import { ArrowLeft } from "lucide-react"
 import { FormAlert } from "@/components/auth/form-alert"
+import { NotForYou } from "@/components/auth/not-for-you"
 import { ComplaintButton } from "@/components/complaint-button"
 import { LoadFailure } from "@/components/load-failure"
 import { MessageComposer } from "@/components/messaging/message-composer"
@@ -185,7 +186,7 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
       </header>
       {conversation && !missing && !error ? <ChatOrders conversation={conversation} onNavigate={onNavigate} /> : null}
       <div ref={box} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3 sm:p-4">
-        {missing ? <FormAlert message="Диалог не найден, или сообщения сейчас недоступны." /> : null}
+        {missing ? <NotForYou message="Диалог не найден." path={`/cabinet/messages/${conversationId}`} /> : null}
         {!missing && error ? <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} /> : null}
         {!missing && !error ? (
           <>

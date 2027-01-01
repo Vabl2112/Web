@@ -11,6 +11,7 @@ import {
   pluralRu,
   quoted,
   readyPriceOf,
+  siteDay,
   worksCountText,
 } from "./format"
 
@@ -22,6 +23,13 @@ describe("quoted", () => {
     expect(quoted("Кружка")).toBe("«Кружка»")
     expect(quoted("Студия «Глина и огонь»")).toBe("«Студия „Глина и огонь“»")
     expect(quoted('Кружка "Утро"')).toBe('«Кружка "Утро"»')
+  })
+})
+
+describe("siteDay", () => {
+  it("is the day of Moscow, as the API counts it: yesterday ends at its midnight, not three hours later (ADR 0085)", () => {
+    expect(siteDay(new Date("2026-12-31T20:59:59Z"))).toBe("2026-12-31")
+    expect(siteDay(new Date("2026-12-31T21:00:00Z"))).toBe("2027-01-01")
   })
 })
 

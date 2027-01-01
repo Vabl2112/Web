@@ -4,6 +4,7 @@ import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { XIcon } from 'lucide-react'
 
+import { CloseOnBack } from '@/components/ui/close-on-back'
 import { useReturnFocus } from '@/components/ui/return-focus'
 import { cn } from '@/lib/utils'
 
@@ -51,9 +52,12 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  closeOnBack = true,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  /** `false` for a window that stands in the history of the browser itself. */
+  closeOnBack?: boolean
 }) {
   const returnFocus = useReturnFocus(props)
   return (
@@ -78,6 +82,7 @@ function DialogContent({
             <span className="sr-only">Закрыть</span>
           </DialogPrimitive.Close>
         )}
+        {closeOnBack && <CloseOnBack />}
       </DialogPrimitive.Content>
     </DialogPortal>
   )

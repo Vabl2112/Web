@@ -12,7 +12,7 @@ import type { MyCreatorProfile } from "@/lib/cabinet"
 import { useMyProfile } from "@/lib/cabinet-hooks"
 import { useFeatures } from "@/lib/features"
 import { pauseDay, pauseLimits, pauseProblem } from "@/lib/order-pause"
-import { todayText } from "@/lib/agreed-day"
+import { siteDay } from "@/lib/format"
 
 const PATH = "/v1/me/creator-profile/order-pause"
 
@@ -21,10 +21,10 @@ function PauseForm({ current, onDone }: { current?: string; onDone(profile: MyCr
   const [problem, setProblem] = useState<string | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const limits = pauseLimits(todayText())
+  const limits = pauseLimits(siteDay())
 
   const save = async () => {
-    const wrong = pauseProblem(until, todayText())
+    const wrong = pauseProblem(until, siteDay())
     setProblem(wrong)
     if (wrong) return
     setBusy(true)

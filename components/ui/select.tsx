@@ -4,6 +4,7 @@ import * as React from 'react'
 import * as SelectPrimitive from '@radix-ui/react-select'
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from 'lucide-react'
 
+import { CloseOnBack } from '@/components/ui/close-on-back'
 import { cn } from '@/lib/utils'
 
 function Select({
@@ -69,6 +70,7 @@ function SelectContent({
         position={position}
         {...props}
       >
+        <CloseOnBack />
         <SelectScrollUpButton />
         <SelectPrimitive.Viewport
           className={cn(

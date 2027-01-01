@@ -1,8 +1,8 @@
-import { agreedDayProblem, todayText } from "@/lib/agreed-day"
+import { agreedDayProblem } from "@/lib/agreed-day"
 import { ApiError, PHOTO_GONE, errorTextOf } from "@/lib/api/errors"
 import type { components } from "@/lib/api/schema"
 import { MAX_PRICE_MINOR, TOO_MUCH, minorOfRubles } from "@/lib/cabinet"
-import { formatPrice, pluralRu } from "@/lib/format"
+import { formatPrice, pluralRu, siteDay } from "@/lib/format"
 import { formatOrderDate, requiredPrice } from "@/lib/orders"
 
 type Schemas = components["schemas"]
@@ -127,7 +127,7 @@ function errorsOf<Form>(errors: FormErrors<Form>): FormErrors<Form> | undefined 
 }
 
 /** The body of a new request from its form, or what is wrong with every field. */
-export function checkTender(form: TenderForm, cityId: string | undefined, photoMediaIds: string[], today = todayText()): Checked<TenderInput, TenderForm> {
+export function checkTender(form: TenderForm, cityId: string | undefined, photoMediaIds: string[], today = siteDay()): Checked<TenderInput, TenderForm> {
   const budget = minorOfRubles(form.budget)
   const errors = errorsOf<TenderForm>({
     title: textProblem(form.title, MAX_TENDER_TITLE, "Напишите, что вам нужно."),
@@ -162,7 +162,7 @@ export interface BidForm {
 }
 
 /** The body of an answer from its form, or what is wrong with every field. */
-export function checkBid(form: BidForm, today = todayText()): Checked<BidInput, BidForm> {
+export function checkBid(form: BidForm, today = siteDay()): Checked<BidInput, BidForm> {
   const price = requiredPrice(form.price)
   const errors = errorsOf<BidForm>({
     price: "problem" in price ? price.problem : undefined,

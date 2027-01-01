@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "@/components/link"
 import { ReasonDialog } from "@/components/admin/reason-dialog"
 import { FormAlert } from "@/components/auth/form-alert"
+import { NotForYou } from "@/components/auth/not-for-you"
 import { ComplaintButton } from "@/components/complaint-button"
 import { LoadFailure } from "@/components/load-failure"
 import { PhotoTiles } from "@/components/photo-tiles"
@@ -21,7 +22,7 @@ import { errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
 import { formatPrice } from "@/lib/format"
 import { formatOrderDate, formatOrderMoment } from "@/lib/orders"
-import { type Tender, outcomeText, tenderErrorText, tendersHref, titleOf } from "@/lib/tenders"
+import { TENDERS_PATH, type Tender, outcomeText, tenderErrorText, tendersHref, titleOf } from "@/lib/tenders"
 import { refreshTenders, useTender } from "@/lib/tenders-hooks"
 import { useTimeZone } from "@/lib/use-time-zone"
 
@@ -137,7 +138,9 @@ function Card({ id }: { id: string }) {
   const { data: tender, error, mutate } = useTender(id)
   const timeZone = useTimeZone()
   useSeenNotices(`tender-${id}`)
-  if (error?.status === 404 || error?.status === 400) return <FormAlert message="Заявка не найдена или уже закрыта." />
+  if (error?.status === 404 || error?.status === 400) {
+    return <NotForYou message="Заявка не найдена или уже закрыта." path={`${TENDERS_PATH}/${id}`} />
+  }
   // A reading that failed on the return to the tab leaves the page as it was: the master may be writing an answer.
   if (error && !tender) return <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} />
   if (!tender || account === null) return <p className="text-sm text-muted-foreground">Загружаем…</p>

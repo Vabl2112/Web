@@ -4,6 +4,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog"
 import { ChevronLeft, ChevronRight, X } from "lucide-react"
 import { type ReactNode, type TouchEvent, useEffect, useRef } from "react"
 import { EggImage } from "@/components/egg-image"
+import { CloseOnBack } from "@/components/ui/close-on-back"
 import type { ImageRef } from "@/lib/image-srcset"
 import { swipeStep, viewerCounter } from "@/lib/image-viewer"
 
@@ -100,6 +101,7 @@ export function ImageViewer({ items, index, onIndexChange, noun = "Работа"
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
+          <CloseOnBack />
           <DialogPrimitive.Title className="sr-only">{`${name}, ${counter}`}</DialogPrimitive.Title>
           <div className="flex items-center justify-between gap-4 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2">
             <span className="text-sm text-white/80 tabular-nums" aria-hidden>
