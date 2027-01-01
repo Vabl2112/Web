@@ -55,6 +55,8 @@ copy (`contract/SHA256SUMS`). `lib/api/schema.d.ts` is generated from the copy a
 - A page may be older than what it shows (ADR 0084 of `egg-backend`; `e2e/elsewhere.spec.ts` checks it): a form that sends the whole entry reads it
   again and lays over it only what the person changed (`ownChangesOver`), something deleted elsewhere is named, and every `409` and `422` of the
   contract has words in `lib/api/errors.ts`.
+- «Назад» of a phone closes what is open over the page (ADR 0085): `CloseOnBack` stands inside every window, sheet, menu and list of `components/ui`; a
+  new kind of window takes it too. Today is `siteDay()`, the day of Moscow, never `toISOString().slice(0, 10)`. A page of somebody else is `NotForYou`.
 - No `.only` in tests (Vitest runs with `allowOnly: false`), no committed `eslint-disable` without a reason after `--`.
 - TypeScript stays on 6.0: `typescript-eslint` takes versions below 6.1 only, and `openapi-typescript` 7 crashes on TypeScript 7. Move to 7 when both
   support it.
