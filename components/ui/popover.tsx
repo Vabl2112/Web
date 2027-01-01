@@ -3,6 +3,7 @@
 import * as React from 'react'
 import * as PopoverPrimitive from '@radix-ui/react-popover'
 
+import { CloseOnBack } from '@/components/ui/close-on-back'
 import { cn } from '@/lib/utils'
 
 function Popover({
@@ -19,6 +20,7 @@ function PopoverTrigger({
 
 function PopoverContent({
   className,
+  children,
   align = 'center',
   sideOffset = 4,
   collisionPadding = 8,
@@ -36,7 +38,10 @@ function PopoverContent({
           className,
         )}
         {...props}
-      />
+      >
+        <CloseOnBack />
+        {children}
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   )
 }

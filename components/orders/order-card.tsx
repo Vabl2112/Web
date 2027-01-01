@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "@/components/link"
-import { FormAlert } from "@/components/auth/form-alert"
+import { NotForYou } from "@/components/auth/not-for-you"
 import { LoadFailure } from "@/components/load-failure"
 import { useChat } from "@/components/messaging/chat-provider"
 import { AfterOrder } from "@/components/orders/after-order"
@@ -28,7 +28,7 @@ export function OrderCard({ id }: { id: string }) {
   const timeZone = useTimeZone()
   useSeenNotices(orders ? `order-${id}` : null)
   if (!orders) return <p className="text-sm text-muted-foreground">Заказы пока недоступны.</p>
-  if (error?.status === 404 || error?.status === 400) return <FormAlert message="Заказ не найден." />
+  if (error?.status === 404 || error?.status === 400) return <NotForYou message="Заказ не найден." path={`/cabinet/orders/${id}`} />
   // A reading that failed on the return to the tab leaves the page as it was: a step may be half filled in.
   if (error && !order) return <LoadFailure message={errorTextOf(error)} onRetry={() => mutate()} />
   if (!order) return <p className="text-sm text-muted-foreground">Загружаем…</p>

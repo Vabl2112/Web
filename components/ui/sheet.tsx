@@ -4,6 +4,7 @@ import * as React from 'react'
 import * as SheetPrimitive from '@radix-ui/react-dialog'
 import { XIcon } from 'lucide-react'
 
+import { CloseOnBack } from '@/components/ui/close-on-back'
 import { useReturnFocus } from '@/components/ui/return-focus'
 import { cn } from '@/lib/utils'
 
@@ -79,6 +80,7 @@ function SheetContent({
           <XIcon className="size-5" />
           <span className="sr-only">Закрыть</span>
         </SheetPrimitive.Close>
+        <CloseOnBack />
       </SheetPrimitive.Content>
     </SheetPortal>
   )

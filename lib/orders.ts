@@ -1,6 +1,6 @@
 import type { components } from "@/lib/api/schema"
 import { MAX_PRICE_MINOR, TOO_MUCH, minorOfRubles } from "@/lib/cabinet"
-import { formatAverage, needsYear, pluralRu } from "@/lib/format"
+import { formatAverage, needsYear, pluralRu, siteDay } from "@/lib/format"
 
 type Schemas = components["schemas"]
 export type Order = Schemas["Order"]
@@ -74,8 +74,8 @@ export function showcasePriceOf(order: Pick<Order, "listing">): number | undefin
   return order.listing?.type === "READY_PRODUCT" ? order.listing.priceMinor : undefined
 }
 
-/** A day before today, which the API counts in UTC. */
-export function hasPassed(day: string | undefined, today = new Date().toISOString().slice(0, 10)): boolean {
+/** A day before today. */
+export function hasPassed(day: string | undefined, today = siteDay()): boolean {
   return day !== undefined && day < today
 }
 

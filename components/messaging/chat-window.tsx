@@ -52,6 +52,8 @@ export function ChatWindow({ isOpen, conversationId, onClose, onLeave, onSelect 
   return (
     <Dialog open={isOpen} onOpenChange={(next) => (next ? undefined : onClose())}>
       <DialogContent
+        // On a phone the window has its own entries in the history, and «назад» walks through them (`ChatProvider`).
+        closeOnBack={wide}
         style={area ? ({ "--chat-top": `${area.top}px`, "--chat-height": `${area.height}px` } as CSSProperties) : undefined}
         className={
           wide

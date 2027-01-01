@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest"
-import { todayText } from "@/lib/agreed-day"
 import { ApiError } from "@/lib/api/errors"
 import {
   type Bid,
@@ -147,10 +146,6 @@ describe("checkBid", () => {
 })
 
 describe("the rest", () => {
-  it("compares the dates in UTC, as the API does", () => {
-    expect(todayText(new Date("2026-12-22T22:30:00Z"))).toBe("2026-12-22")
-  })
-
   it("explains the limits and the own request in the words of the board", () => {
     const problem = (code: string, status: number) => new ApiError(status, { code, status, title: code } as ConstructorParameters<typeof ApiError>[1])
     expect(tenderErrorText(problem("RATE_LIMITED", 429), "publish")).toContain("5 заявок")
