@@ -6,6 +6,8 @@ import { newPerson, prepareCreator, registerConfirmed, signIn } from "./support/
 
 // A photo of a phone (ADR 0088): large, lying on its side with a note of how to turn it, with the place where it was taken.
 
+const PLACE = "55.751244 37.618423"
+
 /** The note of a phone that held the camera upright (EXIF, orientation 6), and words of its own that must not leave the computer. */
 function exif(secret: string): Buffer {
   const entry = Buffer.from([0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00])
@@ -46,25 +48,47 @@ async function photo(page: Page, width: number, height: number, quality: number)
     [width, height, quality],
   )
   const plain = Buffer.from(bytes, "base64")
-  return Buffer.concat([plain.subarray(0, 2), exif("55.751244 37.618423"), plain.subarray(2)])
+  return Buffer.concat([plain.subarray(0, 2), exif(PLACE), plain.subarray(2)])
 }
 
 interface Sent {
   status: number
   bytes: number
+  /** Whether the file still says where it was taken. */
+  tellsPlace: boolean
   image: { width: number; height: number; variants: { width: number; url: string }[] }
+}
+
+type WithUploads = Window & { uploads: Blob[] }
+
+/** Keeps the files that the page sends, from its next load on: WebKit tells neither the size of a request nor what is in it. */
+async function keepUploads(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const uploads: Blob[] = []
+    Object.assign(window, { uploads })
+    const set = FormData.prototype.set as (...args: unknown[]) => void
+    FormData.prototype.set = function (this: FormData, ...args: unknown[]) {
+      if (args[1] instanceof Blob) uploads.push(args[1])
+      set.apply(this, args)
+    }
+  })
 }
 
 /** Waits for the next upload: what was sent and what the server made of it. */
 async function nextUpload(page: Page): Promise<Sent> {
   const response = await page.waitForResponse((candidate) => candidate.url().endsWith("/api/v1/media"))
   const body = (await response.json()) as { image: Sent["image"] }
-  return { status: response.status(), bytes: Number((await response.request().allHeaders())["content-length"]), image: body.image }
+  const sent = await page.evaluate(async (place) => {
+    const file = (window as unknown as WithUploads).uploads.at(-1)!
+    return { bytes: file.size, tellsPlace: (await file.text()).includes(place) }
+  }, PLACE)
+  return { status: response.status(), ...sent, image: body.image }
 }
 
 test("a large photo of a phone is made smaller before it is sent, and stands upright", async ({ page }) => {
   const creator = await prepareCreator("phone")
   await creator.api.dispose()
+  await keepUploads(page)
   await signIn(page, creator.person, "/cabinet/portfolio")
   const large = await photo(page, 4000, 3000, 1)
   // More than the server takes at all: before, a photo like this could not be added.
@@ -77,6 +101,7 @@ test("a large photo of a phone is made smaller before it is sent, and stands upr
   const sent = await upload
   expect(sent.status).toBe(201)
   expect(sent.bytes).toBeLessThan(large.length / 5)
+  expect(sent.tellsPlace).toBe(false)
   expect(sent.image.height).toBeGreaterThan(sent.image.width)
 
   // Turned by the note, the red half is on top.
@@ -102,6 +127,7 @@ test("where a canvas lies, as in a browser that hides who it is, the photo goes 
       return data
     }
   })
+  await keepUploads(page)
   const person = newPerson("hidden")
   await registerConfirmed(person)
   await signIn(page, person, "/cabinet/tenders/new")
@@ -111,7 +137,8 @@ test("where a canvas lies, as in a browser that hides who it is, the photo goes 
   await page.locator('input[type="file"]').first().setInputFiles({ name: "IMG_0002.jpg", mimeType: "image/jpeg", buffer: medium })
   const sent = await upload
   expect(sent.status).toBe(201)
-  expect(sent.bytes).toBeGreaterThan(medium.length)
+  expect(sent.bytes).toBe(medium.length)
+  expect(sent.tellsPlace).toBe(true)
 })
 
 test("a file the browser cannot read is refused by its name and does not hold back the others", async ({ page }) => {

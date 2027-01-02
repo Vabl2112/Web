@@ -136,7 +136,7 @@ test("a person who signs in after another one in the same tab sees nothing of th
   await page.context().clearCookies()
   await page.evaluate(() => {
     ;(window as unknown as { sameTab: boolean }).sameTab = true
-    window.dispatchEvent(new Event("egg:offer-login"))
+    window.dispatchEvent(new CustomEvent("egg:offer-login", { detail: { reading: true } }))
   })
   await page.getByRole("link", { name: "Войти", exact: true }).last().click()
   await page.getByLabel("Почта").fill(next.person.email)
