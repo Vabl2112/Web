@@ -15,6 +15,12 @@ const sight = (page: Page, state: "hidden" | "visible") =>
     document.dispatchEvent(new Event("visibilitychange"))
   }, state)
 
+/** Opens a page and waits for its code: before that nothing of ours knows that the tab is there. */
+async function open(page: Page, path: string) {
+  await page.goto(path)
+  await page.waitForLoadState("networkidle")
+}
+
 /** A night with the tab out of sight; the clock of the page has been installed before. */
 async function night(page: Page) {
   await sight(page, "hidden")
@@ -105,13 +111,11 @@ test.describe("a tab that comes back after a night", () => {
     const creator = await prepareCreator("night", { publish: true })
     const { path, costs } = await listingOf(creator)
     await page.clock.install()
-    await page.goto(path)
+    await open(page, path)
     const price = (on: Page) => on.getByText(/^(от\s)?2\s500\s₽$/).first()
     await expect(price(page)).toBeVisible()
     const begun = await context.newPage()
-    await begun.goto("/listings")
-    // With the code of the page in place: what is typed before it has come is not heard, and the address keeps the search anyway.
-    await begun.waitForLoadState("networkidle")
+    await open(begun, "/listings")
     await begun.getByRole("searchbox").first().fill("ваза")
     await expect(begun).toHaveURL(/q=/)
     await begun.evaluate(() => (document.documentElement.dataset.kept = "yes"))
@@ -126,7 +130,7 @@ test.describe("a tab that comes back after a night", () => {
 
   test("waits for the network that a computer does not have as it wakes up", async ({ page }) => {
     await page.clock.install()
-    await page.goto("/creators")
+    await open(page, "/creators")
     await page.evaluate(() => (document.documentElement.dataset.kept = "yes"))
     await page.route("**/api/v1/**", (route) => route.abort())
     await night(page)
@@ -143,7 +147,7 @@ test.describe("a tab that comes back after a night", () => {
     const anonymous = await Api.anonymous()
     await anonymous.ok(anonymous.post("/auth/register", { ...person, consentVersion: "e2e", adultConfirmed: true }), 201)
     await page.clock.install()
-    await page.goto(linkTo(await waitForMail(person.email, /Подтвердите/), "/verify-email"))
+    await open(page, linkTo(await waitForMail(person.email, /Подтвердите/), "/verify-email"))
     const confirmed = page.getByText("Адрес почты подтверждён.")
     await expect(confirmed).toBeVisible()
     await night(page)
@@ -153,7 +157,7 @@ test.describe("a tab that comes back after a night", () => {
 
   test("an hour away changes nothing", async ({ page }) => {
     await page.clock.install()
-    await page.goto("/creators")
+    await open(page, "/creators")
     await page.evaluate(() => (document.documentElement.dataset.kept = "yes"))
     await sight(page, "hidden")
     await page.clock.fastForward("01:00:00")
