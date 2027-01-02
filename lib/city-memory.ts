@@ -1,7 +1,11 @@
 import type { City } from "@/lib/catalog"
 
-/** The key of the chosen city in `localStorage` (ADR 0061): the browser alone knows it, the server is told by the address. */
+/**
+ * The key of the chosen city in `localStorage` (ADR 0061). A cookie repeats it, so that the server draws the feed and the header for the city
+ * from the start (ADR 0086); the lists are still told by their address.
+ */
 export const CITY_KEY = "egg.city"
+export const CITY_COOKIE = "egg_city"
 
 export type ChosenCity = Pick<City, "id" | "name">
 
@@ -26,6 +30,14 @@ export function parseCity(raw: string | null): ChosenCity | null {
   } catch {
     return null
   }
+}
+
+const YEAR_SECONDS = 365 * 24 * 60 * 60
+
+/** The cookie that repeats what is [stored]; nothing stored takes it away. */
+export function cityCookie(stored: string | null, secure: boolean): string {
+  const attributes = `Path=/; SameSite=Lax${secure ? "; Secure" : ""}`
+  return stored === null ? `${CITY_COOKIE}=; Max-Age=0; ${attributes}` : `${CITY_COOKIE}=${encodeURIComponent(stored)}; Max-Age=${YEAR_SECONDS}; ${attributes}`
 }
 
 /** The address of a list with the city a person has chosen; any other page, and a list that names a city itself, stay as they are. */

@@ -1,5 +1,6 @@
 import type { Answer, Page } from "@/lib/api/answers"
 import type { ApiClient } from "@/lib/api/client"
+import { FEED_PAGE_SIZE, feedKey } from "@/lib/feed"
 import { ORDER_PAGE, type Order, type OrderListState, type OrderRole } from "@/lib/orders"
 import { type Bid, TENDER_PAGE, type Tender, type TenderListState, type TenderView } from "@/lib/tenders"
 
@@ -52,6 +53,16 @@ export const orderListOf = (role: OrderRole, state: OrderListState): ListRead<Or
   name: [ORDERS, "list", role, state],
   load: (api, cursor) => api.GET("/v1/orders", { params: { query: { role, state, limit: ORDER_PAGE, cursor } } }),
 })
+
+/** The first page of the feed (ADR 0025), mixed for a city. */
+export const feedOf = (cityId: string | undefined) =>
+  read(feedKey(cityId), (api) => api.GET("/v1/feed", { params: { query: { cityId, limit: FEED_PAGE_SIZE } } }))
+
+const CONVERSATIONS_PAGE = 60
+
+/** The conversations of a person, both as a buyer and as a creator; the lists filter them by `myRole`. */
+export const CONVERSATIONS = read("conversations", (api) => api.GET("/v1/conversations", { params: { query: { limit: CONVERSATIONS_PAGE } } }))
+export const conversationOf = (id: string) => read(`conversation-${id}`, (api) => api.GET("/v1/conversations/{id}", { params: { path: { id } } }))
 
 export const TENDERS = "tenders"
 export const tenderOf = (id: string) => read([TENDERS, "one", id], (api) => api.GET("/v1/tenders/{id}", { params: { path: { id } } }))

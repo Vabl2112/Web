@@ -6,12 +6,8 @@ import { FeedScreen } from "@/components/feed/feed"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useKnown } from "@/lib/api/hooks"
 import { hasShownPerson, useSession } from "@/lib/auth/session"
+import { masterHomeOf } from "@/lib/cabinet"
 import { MY_PROFILE } from "@/lib/reads"
-
-/** Where the front page sends a master: the showcase as the public sees it, or the cabinet while the public cannot see it yet. */
-export function masterHomeOf(profile: { id: string; status: string; suspensionReasons: unknown[] }): string {
-  return profile.status === "PUBLISHED" && profile.suspensionReasons.length === 0 ? `/creators/${profile.id}` : "/cabinet"
-}
 
 function Waiting() {
   return (
@@ -24,7 +20,8 @@ function Waiting() {
 
 /**
  * The front page of a person who has signed in, as in the first web: a master goes to his or her own page, everybody else gets the feed
- * (ADR 0025). The server sends no cookie of the user to the API, so the role is known only here, from the session of the browser.
+ * (ADR 0025). Opened by its address, the page comes with the feed in it, and a master is sent on before it is drawn (`HomePage`); after a
+ * move between pages, or when the server had no answer in time, the browser finds the role itself.
  */
 export function SignedInHome() {
   const router = useRouter()

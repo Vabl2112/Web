@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils"
  * The photos of a post, 4:5, one at a time with arrows and dots, as in the feed of the first web. A click on the photo opens it on the
  * whole screen (ADR 0035); the carousel stays on the photo the viewer was closed on.
  */
-function Carousel({ photos }: { photos: Post["photos"] }) {
+function Carousel({ photos, first }: { photos: Post["photos"]; first: boolean }) {
   const [index, setIndex] = useState(0)
   const [viewing, setViewing] = useState<number | null>(null)
   const current = photos[Math.min(index, photos.length - 1)]
@@ -27,7 +27,7 @@ function Carousel({ photos }: { photos: Post["photos"] }) {
   return (
     <div className="relative">
       <button type="button" aria-label="Открыть фото на весь экран" className="block w-full cursor-zoom-in" onClick={() => setViewing(index)}>
-        <EggImage image={current} alt="" sizes="(min-width: 640px) 470px, 100vw" className="aspect-[4/5] w-full bg-muted object-cover" />
+        <EggImage image={current} alt="" sizes="(min-width: 640px) 470px, 100vw" priority={first} className="aspect-[4/5] w-full bg-muted object-cover" />
       </button>
       <ImageViewer
         items={photos.map((photo, at) => ({ id: photo.variants[0]?.url ?? String(at), image: photo }))}
@@ -87,6 +87,8 @@ function PostText({ text }: { text: string }) {
 
 interface PostCardProps {
   post: Post
+  /** It stands at the top of the page, so its photo loads before the others. */
+  first?: boolean
   /** The line of the feed above the post: why it is recommended. */
   note?: string
   /** What stands on the right of the author: in the feed "Подписаться" of a recommendation. */
@@ -98,7 +100,7 @@ interface PostCardProps {
  * are public now) and "Написать", whose first message starts with the beginning of the post. No likes, no comments. The flag of a complaint
  * stands at the bottom, so that the name of the master has room on a phone (ADR 0078).
  */
-export function PostCard({ post, note, aside }: PostCardProps) {
+export function PostCard({ post, first = false, note, aside }: PostCardProps) {
   // A post counts as seen once half of it was on the screen (ADR 0032): in the feed and on a showcase.
   const seen = usePostImpression<HTMLElement>(post.id)
   return (
@@ -123,7 +125,7 @@ export function PostCard({ post, note, aside }: PostCardProps) {
         </Link>
         {aside}
       </header>
-      <Carousel photos={post.photos} />
+      <Carousel photos={post.photos} first={first} />
       <div className="flex flex-col gap-3 p-3">
         {post.text ? <PostText text={post.text} /> : null}
         {post.listings.length > 0 ? (

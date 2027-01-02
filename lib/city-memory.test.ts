@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { inCity, isCityList, parseCity } from "./city-memory"
+import { cityCookie, inCity, isCityList, parseCity } from "./city-memory"
 
 const KAZAN = { id: "0192f1c6-2222-7000-8000-000000000002", name: "Казань" }
 const QUERY = `cityId=${KAZAN.id}&cityName=${encodeURIComponent(KAZAN.name)}`
@@ -21,6 +21,19 @@ describe("isCityList", () => {
   it("knows the lists from the pages of one master or one listing", () => {
     expect(["/creators", "/listings", "/search", "/creators/category/ceramics"].every(isCityList)).toBe(true)
     expect([`/creators/${KAZAN.id}`, "/gallery", "/", "/feed", "/listingsx"].some(isCityList)).toBe(false)
+  })
+})
+
+describe("cityCookie", () => {
+  it("repeats the city for the server in letters that a cookie may have, and goes with it (ADR 0086)", () => {
+    const stored = JSON.stringify(KAZAN)
+    const [pair, ...attributes] = cityCookie(stored, true).split("; ")
+
+    expect(pair).toMatch(/^egg_city=[\w%.!~*'()-]+$/)
+    expect(decodeURIComponent(pair!.slice("egg_city=".length))).toBe(stored)
+    expect(attributes).toEqual(["Max-Age=31536000", "Path=/", "SameSite=Lax", "Secure"])
+    expect(cityCookie(stored, false)).not.toContain("Secure")
+    expect(cityCookie(null, false)).toContain("Max-Age=0")
   })
 })
 

@@ -1,5 +1,20 @@
 import { describe, expect, it } from "vitest"
-import { canSubmit, countedForMinimum, listingPhotosText, listingPlaceHint, minorOfRubles, placeProblem, rublesOfMinor, showcasePlaceOf, showcaseStepsOf, tagsOfText, textOfTags, wasPublished, withOwnCategory } from "./cabinet"
+import {
+  canSubmit,
+  countedForMinimum,
+  listingPhotosText,
+  listingPlaceHint,
+  masterHomeOf,
+  minorOfRubles,
+  placeProblem,
+  rublesOfMinor,
+  showcasePlaceOf,
+  showcaseStepsOf,
+  tagsOfText,
+  textOfTags,
+  wasPublished,
+  withOwnCategory,
+} from "./cabinet"
 
 describe("minorOfRubles", () => {
   it("turns rubles into kopecks", () => {
@@ -171,5 +186,20 @@ describe("listingPlaceHint", () => {
     expect(listingPlaceHint({ city: { id: "0192f1c6-2222-7000-8000-000000000002", name: "Казань" }, nationwide: false })).toBe("Пусто — как у витрины: Казань.")
     expect(listingPlaceHint({ nationwide: true })).toBe("Пусто — по всей стране, как у витрины.")
     expect(listingPlaceHint({ nationwide: false })).toContain("не найдут по городу")
+  })
+})
+
+const SHOWCASE = "0192f1c6-1111-7000-8000-000000000001"
+
+describe("masterHomeOf", () => {
+  it("sends a master to the showcase the public sees", () => {
+    expect(masterHomeOf({ id: SHOWCASE, status: "PUBLISHED", suspensionReasons: [] })).toBe(`/creators/${SHOWCASE}`)
+  })
+
+  it("sends a master to the cabinet while the public cannot see the showcase", () => {
+    for (const status of ["DRAFT", "PENDING_REVIEW", "REJECTED", "WITHDRAWN"]) {
+      expect(masterHomeOf({ id: SHOWCASE, status, suspensionReasons: [] })).toBe("/cabinet")
+    }
+    expect(masterHomeOf({ id: SHOWCASE, status: "PUBLISHED", suspensionReasons: ["ADMIN"] })).toBe("/cabinet")
   })
 })

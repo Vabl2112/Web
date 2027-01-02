@@ -57,6 +57,8 @@ copy (`contract/SHA256SUMS`). `lib/api/schema.d.ts` is generated from the copy a
   contract has words in `lib/api/errors.ts`.
 - «Назад» of a phone closes what is open over the page (ADR 0085): `CloseOnBack` stands inside every window, sheet, menu and list of `components/ui`; a
   new kind of window takes it too. Today is `siteDay()`, the day of Moscow, never `toISOString().slice(0, 10)`. A page of somebody else is `NotForYou`.
+- The first page of a person comes with its data (ADR 0067, 0086; `e2e/first-page.spec.ts` checks it): what `/`, `/feed`, `/messages` and `/cabinet` read
+  first stands in `lib/reads.ts` and `lib/page-start.ts`, under the key the browser reads it with. A new page of a person goes there too.
 - No `.only` in tests (Vitest runs with `allowOnly: false`), no committed `eslint-disable` without a reason after `--`.
 - TypeScript stays on 6.0: `typescript-eslint` takes versions below 6.1 only, and `openapi-typescript` 7 crashes on TypeScript 7. Move to 7 when both
   support it.

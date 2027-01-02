@@ -1,11 +1,12 @@
 "use client"
 
-import { type ReactNode, useMemo, useState } from "react"
-import { SWRConfig, unstable_serialize } from "swr"
+import { type ReactNode, useEffect, useMemo, useState } from "react"
+import { SWRConfig, unstable_serialize, useSWRConfig } from "swr"
 import { unstable_serialize as serializeList } from "swr/infinite"
+import { CityAtStart } from "@/hooks/use-city"
 import type { components } from "@/lib/api/schema"
-import type { KnownRead } from "@/lib/cabinet-start"
 import { FEATURES_KEY } from "@/lib/features"
+import type { KnownRead } from "@/lib/page-start"
 import { SESSION } from "@/lib/reads"
 
 interface KnownAtStartProps {
@@ -13,7 +14,9 @@ interface KnownAtStartProps {
   versions?: components["schemas"]["ClientVersions"]
   /** The browser has no session: nobody is signed in. */
   guest: boolean
-  /** What was read for the person who opens a page of the cabinet (ADR 0067); empty on every other page. */
+  /** The city the person chose last, as it is stored. */
+  city: string | null
+  /** What was read for the person who opens a page of their own (ADR 0067, 0086); empty on every other page. */
   personal: KnownRead[]
   children: ReactNode
 }
@@ -35,7 +38,7 @@ function keepAsRead(personal: KnownRead[]) {
  * What the server knew when it drew the page, for the reads of the browser with the same keys: the parts that depend on it are in the
  * first HTML instead of appearing after the browser has asked. The browser still asks, so a change shows as before.
  */
-export function KnownAtStart({ versions, guest, personal, children }: KnownAtStartProps) {
+export function KnownAtStart({ versions, guest, city, personal, children }: KnownAtStartProps) {
   // Once, before the first part of the page looks for its data.
   useState(() => {
     if (typeof window !== "undefined") keepAsRead(personal)
@@ -51,5 +54,22 @@ export function KnownAtStart({ versions, guest, personal, children }: KnownAtSta
     }),
     [versions, guest, personal],
   )
-  return <SWRConfig value={value}>{children}</SWRConfig>
+  return (
+    <CityAtStart value={city}>
+      <SWRConfig value={value}>{children}</SWRConfig>
+    </CityAtStart>
+  )
+}
+
+/**
+ * What the server has read under [key], for a part that reads anew at every opening, such as the feed: it is good for the opening that the
+ * page came with, and then it is gone.
+ */
+export function useReadAtStart<T>(key: string): T | undefined {
+  const { cache, fallback } = useSWRConfig()
+  const [data] = useState(() => (typeof window === "undefined" ? fallback[key] : cache.get(key)?.data) as T | undefined)
+  useEffect(() => {
+    cache.delete(key)
+  }, [cache, key])
+  return data
 }
