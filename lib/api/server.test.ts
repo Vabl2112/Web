@@ -45,4 +45,15 @@ describe("serverApi", () => {
     expect(calls[0]!.headers.get("cookie")).toBeNull()
     expect(calls[0]!.headers.get("x-egg-page-server")).toBeNull()
   })
+
+  it("does not hold a page for a backend that takes the call and stays silent (ADR 0089)", async () => {
+    answering()
+    const timeout = AbortSignal.timeout.bind(AbortSignal)
+    const limit = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => timeout(20))
+
+    await expect(serverApi.GET("/v1/me/slow" as "/v1/me")).rejects.toMatchObject({ name: "TimeoutError" })
+
+    expect(limit).toHaveBeenCalledWith(10_000)
+    limit.mockRestore()
+  })
 })

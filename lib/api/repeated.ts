@@ -1,11 +1,6 @@
 import type { SWRConfiguration } from "swr"
-import { ApiError } from "@/lib/api/errors"
+import { mayPass } from "@/lib/api/errors"
 import { INBOX_INTERVAL_MS } from "@/lib/messaging"
-
-/** Whether the next round may pass: nobody has answered, or the server is busy or starting. Any other refusal stays what it is. */
-export function mayPass(error: unknown): boolean {
-  return !(error instanceof ApiError) || error.status === 429 || error.status >= 500
-}
 
 /**
  * A read that an open page repeats every half minute while the tab is in sight (AC-23). After a round that has failed SWR makes no other until

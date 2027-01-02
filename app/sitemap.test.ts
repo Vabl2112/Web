@@ -46,7 +46,7 @@ describe("sitemap (ADR 0051)", () => {
   }
 
   it("lists the sections, the categories that are not empty, the showcases and the listings with their last change", async () => {
-    GET.mockImplementation(async (path: string) => ({ data: path === "/v1/sitemap" ? content : { items: [CERAMICS, WOOD] } }))
+    GET.mockImplementation(async (path: string) => ({ data: path === "/v1/sitemap" ? content : { items: [CERAMICS, WOOD] }, response: Response.json({}) }))
 
     const pages = new Map((await sitemap()).map((entry) => [entry.url.replace("https://egg.example.org", ""), entry.lastModified]))
 
@@ -64,12 +64,20 @@ describe("sitemap (ADR 0051)", () => {
     ])
   })
 
-  it("keeps the sections when the API fails, and uses http for a local run", async () => {
+  it("lists the sections of an empty site, and uses http for a local run", async () => {
     known.set("host", "localhost:3000")
-    GET.mockRejectedValue(new Error("down"))
+    GET.mockImplementation(async (path: string) => ({ data: path === "/v1/sitemap" ? { creators: [], listings: [], workCategoryIds: [] } : { items: [] }, response: Response.json({}) }))
 
     const urls = (await sitemap()).map((entry) => entry.url)
 
     expect(urls).toEqual(["/", "/creators", "/listings", "/gallery", "/terms", "/privacy"].map((path) => `http://localhost:3000${path}`))
+  })
+
+  it("is an error while the API fails, and not a map that says the other pages are gone (ADR 0089)", async () => {
+    GET.mockRejectedValue(new Error("down"))
+    await expect(sitemap()).rejects.toThrow("down")
+
+    GET.mockImplementation(async () => ({ error: { code: "SERVICE_BUSY" }, response: new Response(null, { status: 503 }) }))
+    await expect(sitemap()).rejects.toMatchObject({ status: 503 })
   })
 })

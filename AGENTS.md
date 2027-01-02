@@ -64,6 +64,9 @@ copy (`contract/SHA256SUMS`). `lib/api/schema.d.ts` is generated from the copy a
   counts for `useUnsavedWarning` or stands in a window, otherwise `LongAbsence` opens the page anew after three hours out of sight.
 - A photo leaves only through `uploadImage` of `lib/media.ts` (ADR 0088; `e2e/phone-photo.spec.ts` checks it): it makes a large one smaller first, since
   the server keeps 1280 pixels across and throws the original away.
+- The site falls silent during a deploy or a fault, and comes back by itself (ADR 0089; `e2e/failures.spec.ts` checks it): a read through the clients of
+  `lib/api` and `LoadFailure` take part in it alone, a part with an error state of its own calls `useSiteBack`. Who is here may be unknown:
+  `account === null` is a guest only when `isLoading` is over, and a feature is off only when `useKnownFeatures()` says so.
 - No `.only` in tests (Vitest runs with `allowOnly: false`), no committed `eslint-disable` without a reason after `--`.
 - TypeScript stays on 6.0: `typescript-eslint` takes versions below 6.1 only, and `openapi-typescript` 7 crashes on TypeScript 7. Move to 7 when both
   support it.

@@ -13,7 +13,7 @@ import { PushOffer } from "@/components/push-offer"
 import { Button } from "@/components/ui/button"
 import { useSeenNotices } from "@/hooks/use-push"
 import { errorTextOf } from "@/lib/api/errors"
-import { useFeatures } from "@/lib/features"
+import { useKnownFeatures } from "@/lib/features"
 import { counterpartName } from "@/lib/messaging"
 import { formatOrderMoment, historyOf, orderTitleOf, waitingText, waitsForOther } from "@/lib/orders"
 import { useOrder } from "@/lib/orders-hooks"
@@ -22,11 +22,13 @@ import { useTimeZone } from "@/lib/use-time-zone"
 
 /** The card of an order (ADR 0029): the state, the other side, the terms, the history, the rating of the buyer and the caller's steps. */
 export function OrderCard({ id }: { id: string }) {
-  const { orders, messaging, tenders } = useFeatures()
+  const features = useKnownFeatures()
+  const { orders = false, messaging = false, tenders = false } = features ?? {}
   const chat = useChat()
   const { data: order, error, mutate } = useOrder(orders ? id : null)
   const timeZone = useTimeZone()
   useSeenNotices(orders ? `order-${id}` : null)
+  if (features === undefined) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   if (!orders) return <p className="text-sm text-muted-foreground">Заказы пока недоступны.</p>
   if (error?.status === 404 || error?.status === 400) return <NotForYou message="Заказ не найден." path={`/cabinet/orders/${id}`} />
   // A reading that failed on the return to the tab leaves the page as it was: a step may be half filled in.

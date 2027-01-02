@@ -25,7 +25,7 @@ function Waiting() {
  */
 export function SignedInHome() {
   const router = useRouter()
-  const { isLoading, isCreator, hasEnded } = useSession()
+  const { isLoading, isCreator, hasEnded, hasFailed } = useSession()
   // The mark of a session that is over (the password was changed elsewhere, the account is suspended): the answer has taken the mark away,
   // so the page drawn again is the one of a guest. A feed that was already open stays and asks to sign in (ADR 0083).
   const [cameTooLate] = useState(() => !hasShownPerson())
@@ -44,6 +44,7 @@ export function SignedInHome() {
     if (over) router.refresh()
   }, [router, over])
 
-  if (isLoading || isCreator || over) return <Waiting />
+  // When the site does not say who is here, the feed says what has happened; a master is sent on once the site answers (ADR 0089).
+  if ((isLoading && !hasFailed) || isCreator || over) return <Waiting />
   return <FeedScreen />
 }

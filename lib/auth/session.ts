@@ -93,6 +93,7 @@ export function useSession() {
     dedupingInterval: SESSION_HOLDS_MS,
   })
   const account = data ?? null
+  const hasFailed = data === undefined && error !== undefined
   /** Ends the session and opens [path], the front page by default. Throws when the API did not end it: the person is still signed in then and must be told. */
   const signOut = useCallback(async (path = "/") => {
     try {
@@ -110,10 +111,11 @@ export function useSession() {
   }, [])
   return {
     account,
-    isLoading,
-    isGuest: !isLoading && account === null,
+    /** Nobody knows yet who is here. A site that did not answer is such a case, too: a person who is signed in must not look like a guest (ADR 0089). */
+    isLoading: isLoading || hasFailed,
+    isGuest: !isLoading && !hasFailed && account === null,
     /** The API did not say who is here (no network, a failure of the server): a private page has nothing to show and must say so. */
-    hasFailed: data === undefined && error !== undefined,
+    hasFailed,
     /** The API has said that nobody is signed in; not the moment of signing out, when nothing is known any more. */
     hasEnded: data === null,
     isCreator: account?.roles.includes("CREATOR") ?? false,

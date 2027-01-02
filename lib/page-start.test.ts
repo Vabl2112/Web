@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { createApiClient } from "@/lib/api/client"
+import { createApiClient, serverHooks } from "@/lib/api/client"
 import { readPageStart } from "@/lib/page-start"
 
 const ON = { messaging: true, siteFeedback: true, support: true, orders: true, tenders: true, push: true }
@@ -16,7 +16,7 @@ function backend(answers: Record<string, unknown>) {
   const api = createApiClient({
     baseUrl: "http://backend",
     version: "1",
-    hooks: { onLogin: () => {}, onOfferLogin: () => {}, onUpgrade: () => {} },
+    hooks: serverHooks,
     currentPath: () => ({ pathname: "/", search: "" }),
     fetch: (async (request: Request) => {
       const { pathname, search } = new URL(request.url)

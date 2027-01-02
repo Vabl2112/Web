@@ -11,7 +11,7 @@ import { WaitingCount } from "@/components/waiting-count"
 import { sectionTabClass } from "@/components/section-nav"
 import { errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
-import { useFeatures } from "@/lib/features"
+import { useKnownFeatures } from "@/lib/features"
 import { LIST_TABS, type OrderListState, type OrderRole, ROLE_TABS, orderListHref, parseOrderRole, waitingOrdersOf } from "@/lib/orders"
 import { useOrderCounters, useOrderList } from "@/lib/orders-hooks"
 
@@ -66,9 +66,11 @@ function OrderPages({ role, state }: { role: OrderRole; state: OrderListState })
  * closed ones. A buyer has only the first: nobody orders from a person without a showcase.
  */
 export function OrderBoard({ role: requested, state }: { role: string | undefined; state: OrderListState }) {
-  const { orders } = useFeatures()
+  const features = useKnownFeatures()
+  const orders = features?.orders ?? false
   const { account, isCreator } = useSession()
   const { data: counters } = useOrderCounters(orders && account !== null)
+  if (features === undefined) return <p className="text-sm text-muted-foreground">Загружаем…</p>
   if (!orders) return <p className="text-sm text-muted-foreground">Заказы пока недоступны.</p>
   if (account === null) return null
   const role = isCreator ? parseOrderRole(requested, true) : "BUYER"

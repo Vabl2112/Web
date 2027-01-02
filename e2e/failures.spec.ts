@@ -205,3 +205,43 @@ test("a list that could not be read says why and is read again by its button", a
   await expect(admin.getByRole("main").getByRole("alert")).toHaveCount(0)
   await admin.context().close()
 })
+
+/** The API answers nothing but «busy» until the returned function is called, as during a deploy. */
+async function silence(page: Page) {
+  const busy = { status: 503, contentType: "application/problem+json", body: JSON.stringify({ title: "Busy", status: 503, code: "SERVICE_BUSY" }) }
+  await page.route("**/api/v1/**", (route) => route.fulfill(busy))
+  return () => page.unroute("**/api/v1/**")
+}
+
+test("a person who is signed in does not look like a guest while the site is silent, and is known again by itself (ADR 0089)", async ({ page }) => {
+  const buyer = newPerson("silent")
+  await registerConfirmed(buyer)
+  await signIn(page, buyer, "/cabinet")
+  const answer = await silence(page)
+  await page.goto("/creators")
+  await page.waitForLoadState("networkidle")
+  const header = page.getByRole("banner")
+  await expect(header.getByRole("link", { name: "Мастера" })).toBeVisible()
+  await expect(header.getByRole("link", { name: "Войти" })).toHaveCount(0)
+
+  await answer()
+
+  await expect(header.getByRole("button", { name: /Меню аккаунта/ })).toBeVisible({ timeout: 20_000 })
+})
+
+test("a list that could not be read comes by itself when the site answers again (ADR 0089)", async ({ page }) => {
+  const buyer = newPerson("silent")
+  await registerConfirmed(buyer)
+  await signIn(page, buyer, "/cabinet/account")
+  await page.waitForLoadState("networkidle")
+  const answer = await silence(page)
+  await page.getByRole("link", { name: "Подписки" }).first().click()
+  const main = page.getByRole("main")
+  await expect(main.getByRole("alert")).toContainText("Сервис занят")
+  await expect(main.getByText("Как только сайт ответит, всё загрузится само.")).toBeVisible()
+
+  await answer()
+
+  await expect(main.getByRole("alert")).toHaveCount(0, { timeout: 20_000 })
+  await expect(main.getByText(/Вы пока ни на кого не подписаны/)).toBeVisible()
+})

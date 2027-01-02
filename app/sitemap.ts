@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next"
 import type { components } from "@/lib/api/schema"
+import { unwrap } from "@/lib/api/answers"
 import { serverApi } from "@/lib/api/server"
 import { type Category, catalogPath } from "@/lib/catalog"
 import type { SectionPath } from "@/lib/seo"
@@ -23,16 +24,15 @@ function categoryPages(section: SectionPath, categories: Category[], inside: (id
 
 /**
  * The public pages for the search engines (ADR 0051): the sections, their categories that are not empty, every visible showcase and every
- * public listing, each with the time of its last change. Read anew at each request; when the API does not answer, the sections are left.
+ * public listing, each with the time of its last change. Read anew at each request. When the API does not answer there is no map but an
+ * error: a robot keeps the map it has then, while a short one would say that the other pages are gone (ADR 0089).
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [origin, content, list] = await Promise.all([
+  const [origin, { creators, listings, workCategoryIds }, { items: categories }] = await Promise.all([
     siteOrigin(),
-    serverApi.GET("/v1/sitemap").then(({ data }) => data).catch(() => undefined),
-    serverApi.GET("/v1/categories").then(({ data }) => data).catch(() => undefined),
+    unwrap(serverApi.GET("/v1/sitemap")),
+    unwrap(serverApi.GET("/v1/categories")),
   ])
-  const { creators, listings, workCategoryIds } = content ?? { creators: [], listings: [], workCategoryIds: [] }
-  const categories = list?.items ?? []
   const works = new Set(workCategoryIds)
   const of = (entries: Entry[]) => (id: string) => {
     const inside = entries.filter((entry) => entry.categoryId === id || entry.subcategoryId === id)
