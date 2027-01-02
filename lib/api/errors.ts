@@ -26,6 +26,14 @@ export class ConnectionError extends Error {
   }
 }
 
+/** Something went wrong on the page itself, and the message says what, in words for a person. */
+export class ShownError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = "ShownError"
+  }
+}
+
 /** Whether a response body is a `ProblemDetail`: clients branch on `code`, never on `title`. */
 export function isProblemDetail(value: unknown): value is ProblemDetail {
   if (typeof value !== "object" || value === null) return false
@@ -128,6 +136,7 @@ export function messageOf(error: ApiError): string {
 /** The text for a person for any failure of a call: an `ApiError` by its code, a lost connection by its name, anything else (a bug) in general words. */
 export function errorTextOf(error: unknown): string {
   if (error instanceof ConnectionError) return NO_CONNECTION
+  if (error instanceof ShownError) return error.message
   return error instanceof ApiError ? messageOf(error) : GENERAL_MESSAGE
 }
 
