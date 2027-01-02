@@ -34,6 +34,11 @@ export class ShownError extends Error {
   }
 }
 
+/** Whether the same read may well go through later: nobody has answered, or the server is busy or starting. Any other refusal stays what it is. */
+export function mayPass(error: unknown): boolean {
+  return !(error instanceof ApiError) || error.status === 429 || error.status >= 500
+}
+
 /** Whether a response body is a `ProblemDetail`: clients branch on `code`, never on `title`. */
 export function isProblemDetail(value: unknown): value is ProblemDetail {
   if (typeof value !== "object" || value === null) return false

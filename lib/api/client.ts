@@ -1,4 +1,5 @@
 import createClient, { type Middleware } from "openapi-fetch"
+import { awaitSite } from "@/lib/site-back"
 import { ConnectionError } from "./errors"
 import type { paths } from "./schema"
 
@@ -72,6 +73,8 @@ export interface ClientHooks {
   onOfferLogin(reading: boolean): void
   /** The build of the page is older than the backend accepts. */
   onUpgrade(): void
+  /** A read has failed since the site did not answer, or answered that it cannot now. */
+  onSilence(): void
 }
 
 export interface ClientOptions {
@@ -95,6 +98,7 @@ export function createApiClient(options: ClientOptions) {
     onResponse({ request, response }) {
       const path = new URL(request.url, "http://localhost").pathname.replace(/^\/api/, "")
       const here = options.currentPath()
+      if (request.method === "GET" && response.status >= 500) options.hooks.onSilence()
       switch (reactionTo(response.status, { method: request.method, path }, here.pathname)) {
         case "upgrade":
           options.hooks.onUpgrade()
@@ -111,7 +115,11 @@ export function createApiClient(options: ClientOptions) {
       return undefined
     },
     // `fetch` fails with a plain `TypeError`, and so does a mistake in the code: the forms must tell them apart (ADR 0076).
-    onError: ({ error }) => (error instanceof TypeError ? new ConnectionError(error) : undefined),
+    onError: ({ request, error }) => {
+      if (!(error instanceof TypeError)) return undefined
+      if (request.method === "GET") options.hooks.onSilence()
+      return new ConnectionError(error)
+    },
   }
   client.use(middleware)
   return client
@@ -128,9 +136,11 @@ const browserHooks: ClientHooks = {
   onLogin: (returnTo) => window.location.assign(`/login?returnTo=${encodeURIComponent(returnTo)}`),
   onOfferLogin: (reading) => window.dispatchEvent(new CustomEvent(OFFER_LOGIN_EVENT, { detail: { reading } })),
   onUpgrade: () => window.dispatchEvent(new Event(UPGRADE_EVENT)),
+  onSilence: () => void awaitSite(),
 }
 
-const serverHooks: ClientHooks = { onLogin: () => {}, onOfferLogin: () => {}, onUpgrade: () => {} }
+/** On the server a page has nobody to tell and nothing to wait for. */
+export const serverHooks: ClientHooks = { onLogin: () => {}, onOfferLogin: () => {}, onUpgrade: () => {}, onSilence: () => {} }
 
 /** The base address: the backend itself on the server (never with the cookie of the user), `/api` in a browser (the web server proxies it). */
 export function baseUrl(): string {

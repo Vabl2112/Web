@@ -118,6 +118,7 @@ describe("createApiClient", () => {
       onLogin: (returnTo) => calls.push(`login:${returnTo}`),
       onOfferLogin: (reading) => calls.push(reading ? "offer-login:reading" : "offer-login"),
       onUpgrade: () => calls.push("upgrade"),
+      onSilence: () => calls.push("silence"),
     }
     const fakeFetch = (async (input: RequestInfo | URL) => {
       requests.push(input as Request)
@@ -143,6 +144,25 @@ describe("createApiClient", () => {
 
     await expect(client.POST("/v1/auth/logout")).rejects.toBeInstanceOf(ConnectionError)
     expect(calls).toEqual([])
+  })
+
+  it("tells of a read that the site did not answer, and of nothing else (ADR 0089)", async () => {
+    const down = setup(() => {
+      throw new TypeError("Failed to fetch")
+    })
+    await expect(down.client.GET("/v1/categories")).rejects.toBeInstanceOf(ConnectionError)
+    expect(down.calls).toEqual(["silence"])
+
+    for (const [status, told] of [[500, ["silence"]], [503, ["silence"]], [404, []], [429, []]] as const) {
+      const { client, calls } = setup(() => problem(status, "SERVICE_BUSY"))
+      await client.GET("/v1/categories")
+      expect(calls, `GET ${status}`).toEqual(told)
+    }
+
+    // What a person has sent stays with the form, which says so itself.
+    const sent = setup(() => problem(503, "SERVICE_BUSY"))
+    await sent.client.POST("/v1/auth/resend-verification")
+    expect(sent.calls).toEqual([])
   })
 
   it("asks for a reload on 426", async () => {
