@@ -182,7 +182,7 @@ test("the code of the chat does not come to a guest, and a part whose code did n
   const notice = page.getByRole("alert").filter({ hasText: "Форма сообщения не открылась." })
   await expect(notice).toBeVisible()
   await page.unroute("**/_next/static/chunks/**")
+  // The reload opens the form that was asked for: the person does not look for the button again (ADR 0087).
   await notice.getByRole("button", { name: "Обновить страницу" }).click()
-  await page.getByRole("button", { name: "Написать" }).click()
   await expect(page.getByRole("dialog").getByLabel("Напишите сообщение")).toBeVisible()
 })
