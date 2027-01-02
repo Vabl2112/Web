@@ -110,6 +110,8 @@ test.describe("a tab that comes back after a night", () => {
     await expect(price(page)).toBeVisible()
     const begun = await context.newPage()
     await begun.goto("/listings")
+    // With the code of the page in place: what is typed before it has come is not heard, and the address keeps the search anyway.
+    await begun.waitForLoadState("networkidle")
     await begun.getByRole("searchbox").first().fill("ваза")
     await expect(begun).toHaveURL(/q=/)
     await begun.evaluate(() => (document.documentElement.dataset.kept = "yes"))
