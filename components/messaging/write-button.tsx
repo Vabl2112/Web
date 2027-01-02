@@ -126,7 +126,7 @@ export function WriteButton({ creatorId, listing, prominent = false, prefill, la
           onSend={send}
         />
       ) : null}
-      {failed && open ? <PartNotLoaded what="Форма сообщения не открылась." /> : null}
+      {failed && open ? <PartNotLoaded what="Форма сообщения не открылась." reopen={prefill === undefined ? back : undefined} /> : null}
     </>
   )
 }

@@ -68,8 +68,8 @@ export function withReturnTo(path: string, returnTo: string): string {
 export interface ClientHooks {
   /** The page needs a session: send the person to the login page. */
   onLogin(returnTo: string): void
-  /** A public page was refused for a missing session: offer to sign in. */
-  onOfferLogin(): void
+  /** A public page was refused for a missing session: offer to sign in. [reading]: the page itself has asked, the person did nothing. */
+  onOfferLogin(reading: boolean): void
   /** The build of the page is older than the backend accepts. */
   onUpgrade(): void
 }
@@ -103,7 +103,7 @@ export function createApiClient(options: ClientOptions) {
           options.hooks.onLogin(returnToOf(here.pathname, here.search))
           break
         case "offer-login":
-          options.hooks.onOfferLogin()
+          options.hooks.onOfferLogin(request.method === "GET")
           break
         default:
           break
@@ -126,7 +126,7 @@ const browserHooks: ClientHooks = {
   // The session has ended: a full load, not a router push, drops everything the page still holds of the person who was signed in.
   // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- see above
   onLogin: (returnTo) => window.location.assign(`/login?returnTo=${encodeURIComponent(returnTo)}`),
-  onOfferLogin: () => window.dispatchEvent(new Event(OFFER_LOGIN_EVENT)),
+  onOfferLogin: (reading) => window.dispatchEvent(new CustomEvent(OFFER_LOGIN_EVENT, { detail: { reading } })),
   onUpgrade: () => window.dispatchEvent(new Event(UPGRADE_EVENT)),
 }
 

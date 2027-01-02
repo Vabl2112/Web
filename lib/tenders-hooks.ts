@@ -7,8 +7,8 @@ import { type Page, unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import type { ApiError } from "@/lib/api/errors"
 import { useKnown } from "@/lib/api/hooks"
+import { REPEATED } from "@/lib/api/repeated"
 import type { CatalogQuery } from "@/lib/catalog"
-import { INBOX_INTERVAL_MS } from "@/lib/messaging"
 import { type ListRead, TENDERS, TENDER_COUNTERS, bidListOf, pageKeyOf, tenderListOf, tenderOf } from "@/lib/reads"
 import type { TenderListState, TenderView } from "@/lib/tenders"
 
@@ -19,7 +19,7 @@ const lists = new Set<() => Promise<unknown>>()
 
 /** How many open requests of the person have an answer to choose from, for the bell. */
 export function useTenderCounters(enabled: boolean) {
-  return useKnown(enabled ? TENDER_COUNTERS : null, { ...QUIET, refreshInterval: INBOX_INTERVAL_MS })
+  return useKnown(enabled ? TENDER_COUNTERS : null, REPEATED)
 }
 
 /** One request; `null` reads nothing. */

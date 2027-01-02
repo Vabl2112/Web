@@ -19,6 +19,7 @@ import { api } from "@/lib/api/client"
 import { errorTextOf } from "@/lib/api/errors"
 import { type Message, type MessageContent, counterpartName, formatMessageMoment, lastIncomingSeqOf, removedPhotosText } from "@/lib/messaging"
 import { refreshInbox, useConversation, useMessages } from "@/lib/messaging-hooks"
+import { useToday } from "@/lib/use-now"
 import { cn } from "@/lib/utils"
 
 const NEAR_BOTTOM_PX = 240
@@ -117,7 +118,7 @@ function BubblePhotos({ photos }: { photos: NonNullable<Message["photos"]> }) {
   )
 }
 
-function Bubble({ message, onNavigate }: { message: Message; onNavigate(): void }) {
+function Bubble({ message, today, onNavigate }: { message: Message; today: Date; onNavigate(): void }) {
   return (
     <li className={cn("max-w-[80%] rounded-2xl px-4 py-2", message.mine ? "self-end bg-bubble text-bubble-foreground" : "self-start bg-muted")}>
       {message.listing ? (
@@ -129,7 +130,7 @@ function Bubble({ message, onNavigate }: { message: Message; onNavigate(): void 
       {message.removedPhotos ? <p className="text-sm italic opacity-70">{removedPhotosText(message.removedPhotos)}</p> : null}
       {message.text !== "" ? <p className="whitespace-pre-wrap">{message.text}</p> : null}
       <time dateTime={message.createdAt} className="mt-1 block text-xs opacity-70">
-        {formatMessageMoment(message.createdAt)}
+        {formatMessageMoment(message.createdAt, today)}
       </time>
     </li>
   )
@@ -150,6 +151,7 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
   const { messages, status, paused, appendSent, hasEarlier, earlier, loadEarlier } = useMessages(conversationId, conversation?.lastSeq)
   useMarkRead(conversationId, messages)
   useSeenNotices(`chat-${conversationId}`)
+  const today = useToday()
   const box = useThreadScroll(messages)
   const beginning = useEndReached<HTMLDivElement>(hasEarlier && !earlier.loading && earlier.failure === null, loadEarlier, "400px 0px", box)
 
@@ -214,7 +216,7 @@ function ThreadBody({ conversationId, onBack, onNavigate, showBack = true }: Thr
             {status === "ready" && messages.length === 0 ? <p className="text-sm text-muted-foreground">Сообщений пока нет.</p> : null}
             <ul aria-live={earlier.loading ? "off" : "polite"} aria-label="Переписка" className="flex flex-col gap-2">
               {messages.map((message) => (
-                <Bubble key={message.id} message={message} onNavigate={onNavigate} />
+                <Bubble key={message.id} message={message} today={today} onNavigate={onNavigate} />
               ))}
             </ul>
           </>

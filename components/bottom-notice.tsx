@@ -13,11 +13,17 @@ export function BottomNotice({ text, children }: { text: string; children: React
   )
 }
 
-/** The code of a part of the page did not come: there was no network, or the site has a new version and the old files are gone. */
-export function PartNotLoaded({ what }: { what: string }) {
+interface PartNotLoadedProps {
+  what: string
+  /** The address of this page with the part open, for a part that has one: after the reload the person does not look for the button again. */
+  reopen?: string
+}
+
+/** The code of a part of the page did not come: the site has a new version and the old files are gone, or there was no network. */
+export function PartNotLoaded({ what, reopen }: PartNotLoadedProps) {
   return (
-    <BottomNotice text={`${what} Проверьте интернет и обновите страницу.`}>
-      <Button onClick={() => window.location.reload()}>Обновить страницу</Button>
+    <BottomNotice text={`${what} Возможно, вышла новая версия сайта или пропал интернет. Обновите страницу.`}>
+      <Button onClick={() => (reopen ? window.location.replace(reopen) : window.location.reload())}>Обновить страницу</Button>
     </BottomNotice>
   )
 }

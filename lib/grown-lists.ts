@@ -1,4 +1,5 @@
 import type { Page } from "@/lib/api/answers"
+import { FEED_KEY_PREFIX } from "@/lib/feed"
 
 /**
  * What «Показать ещё» has added to the lists of this tab (ADR 0062). A person who opens a card from the third page and comes back finds the
@@ -18,6 +19,13 @@ const grown = new Map<string, Grown>()
 /** The first pages the browser read itself; the other lists get theirs from the server, with the page. */
 const firstPages = new Map<string, Page<unknown>>()
 let returning = false
+/** The pages whose lists were opened further. The feed is not among them: it grows by itself as the person reads. */
+const grownPages = new Set<string>()
+
+const here = () => `${window.location.pathname}${window.location.search}`
+
+/** Whether the person has opened a list of this page further: loaded anew, it would begin from its first page. */
+export const hasGrownHere = () => grownPages.has(here())
 
 /** The router opens a page: `traverse` is «Назад» or «Вперёд», anything else is a new look at it. */
 export function pageOpened(how: "push" | "replace" | "traverse") {
@@ -33,8 +41,10 @@ function put<V>(lists: Map<string, V>, key: string, value: V) {
   if (lists.size > MOST_LISTS && oldest !== undefined) lists.delete(oldest)
 }
 
-export const keepGrown = <T>(key: string, first: Page<T>, items: T[], cursor: string | null) =>
+export function keepGrown<T>(key: string, first: Page<T>, items: T[], cursor: string | null) {
   put(grown, key, { first: markOf(first), items, cursor })
+  if (!key.startsWith(FEED_KEY_PREFIX)) grownPages.add(here())
+}
 
 export const keepFirstPage = (key: string, page: Page<unknown>) => put(firstPages, key, page)
 

@@ -19,19 +19,29 @@ function useEvent(name: string): [boolean, () => void] {
   return [happened, () => setHappened(false)]
 }
 
-/** The page on which the event happened, so that the notice belongs to that page only. */
-function useEventOnPage(name: string, pathname: string, onEvent: () => void): [boolean, () => void] {
-  const [page, setPage] = useState<string | null>(null)
-  const happened = useEffectEvent(onEvent)
+interface Offer {
+  /** The page on which it happened: the notice belongs to that page only. */
+  page: string
+  /** The page asked for its own data and the session had ended; the person has pressed nothing. */
+  reading: boolean
+}
+
+/** The offer to sign in on the page at [pathname], until it is dismissed. */
+function useOffer(pathname: string, onOffer: () => void): [Offer | null, () => void] {
+  const [offer, setOffer] = useState<Offer | null>(null)
+  const offered = useEffectEvent(onOffer)
   useEffect(() => {
-    const listener = () => {
-      setPage(window.location.pathname)
-      happened()
+    const listener = (event: Event) => {
+      const page = window.location.pathname
+      const { reading } = (event as CustomEvent<{ reading: boolean }>).detail
+      // Several reads are refused at once, and one of them may come after the press that was refused too.
+      setOffer((current) => (current?.page === page && !current.reading ? current : { page, reading }))
+      offered()
     }
-    window.addEventListener(name, listener)
-    return () => window.removeEventListener(name, listener)
-  }, [name])
-  return [page === pathname, () => setPage(null)]
+    window.addEventListener(OFFER_LOGIN_EVENT, listener)
+    return () => window.removeEventListener(OFFER_LOGIN_EVENT, listener)
+  }, [])
+  return [offer?.page === pathname ? offer : null, () => setOffer(null)]
 }
 
 /**
@@ -43,7 +53,7 @@ export function ApiNotices() {
   const pathname = usePathname()
   const { account, refresh } = useSession()
   const [upgrade] = useEvent(UPGRADE_EVENT)
-  const [offered, dismiss] = useEventOnPage(OFFER_LOGIN_EVENT, pathname, () => {
+  const [offer, dismiss] = useOffer(pathname, () => {
     // The page may still show the person whose session has just ended: it asks again who is here, and the notice shows (ADR 0061).
     if (account !== null) void refresh()
   })
@@ -54,9 +64,9 @@ export function ApiNotices() {
       </BottomNotice>
     )
   }
-  if (!offered || account !== null) return null
+  if (!offer || account !== null) return null
   return (
-    <BottomNotice text="Чтобы выполнить это действие, войдите в аккаунт.">
+    <BottomNotice text={offer.reading ? "Вы больше не в аккаунте. Войдите снова, чтобы видеть сообщения и заказы." : "Чтобы выполнить это действие, войдите в аккаунт."}>
       <div className="flex gap-2">
         <Button asChild>
           <Link href={`/login?returnTo=${encodeURIComponent(returnToOf(window.location.pathname, window.location.search))}`}>Войти</Link>
