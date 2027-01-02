@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { MAX_IMAGE_BYTES, chooseImages, imageFileProblem, pastedImages } from "./media"
+import { MAX_CHOSEN_BYTES, chooseImages, imageFileProblem, pastedImages } from "./media"
 
 describe("imageFileProblem", () => {
-  it("takes a JPEG, PNG or WebP within the limit", () => {
-    for (const type of ["image/jpeg", "image/png", "image/webp"]) {
+  it("takes a JPEG, PNG or WebP, and the photo of a phone that is made smaller before it is sent (ADR 0088)", () => {
+    for (const type of ["image/jpeg", "image/png", "image/webp", "image/heic"]) {
       expect(imageFileProblem({ type, size: 1000 })).toBeNull()
     }
-    expect(imageFileProblem({ type: "image/jpeg", size: MAX_IMAGE_BYTES })).toBeNull()
+    expect(imageFileProblem({ type: "image/jpeg", size: MAX_CHOSEN_BYTES })).toBeNull()
   })
 
   it("refuses another type", () => {
@@ -14,8 +14,8 @@ describe("imageFileProblem", () => {
     expect(imageFileProblem({ type: "application/pdf", size: 1000 })).not.toBeNull()
   })
 
-  it("refuses a file over 10 MB and an empty one", () => {
-    expect(imageFileProblem({ type: "image/png", size: MAX_IMAGE_BYTES + 1 })).toBe("Файл больше 10 МБ.")
+  it("refuses a file over 30 MB and an empty one", () => {
+    expect(imageFileProblem({ type: "image/png", size: MAX_CHOSEN_BYTES + 1 })).toBe("Файл больше 30 МБ.")
     expect(imageFileProblem({ type: "image/png", size: 0 })).toBe("Файл пустой.")
   })
 })
@@ -47,12 +47,12 @@ describe("chooseImages (AC-76)", () => {
   })
 
   it("leaves out a wrong file by its name and keeps the others", () => {
-    const large = png("wall.png", MAX_IMAGE_BYTES + 1)
+    const large = png("wall.png", MAX_CHOSEN_BYTES + 1)
     expect(chooseImages([png("1"), large, png("2")], 0, 5)).toEqual({
       fitting: [png("1"), png("2")],
-      note: "«wall.png» не добавлен. Файл больше 10 МБ.",
+      note: "«wall.png» не добавлен. Файл больше 30 МБ.",
     })
-    expect(chooseImages([large], 0, 5)).toEqual({ fitting: [], note: "Файл больше 10 МБ." })
+    expect(chooseImages([large], 0, 5)).toEqual({ fitting: [], note: "Файл больше 30 МБ." })
   })
 
   it("does not count a wrong file against the limit", () => {

@@ -92,7 +92,7 @@ function AddWorksForm({ categoryId, hidden }: { categoryId: string; hidden: bool
         <div>
           <UploadButton label={files.length > 0 ? "Выбрать другие изображения" : "Выбрать изображения"} disabled={isSubmitting} onFiles={choose} />
         </div>
-        <p className="text-sm text-muted-foreground">До {WORKS_AT_ONCE} изображений за раз: JPEG, PNG или WebP, каждое до 10 МБ.</p>
+        <p className="text-sm text-muted-foreground">До {WORKS_AT_ONCE} изображений за раз: JPEG, PNG или WebP. Большие фото уменьшим сами.</p>
         {files.length > 0 ? (
           <ul aria-label="Выбранные изображения" className="flex flex-col gap-1 text-sm">
             {files.map((file, index) => (

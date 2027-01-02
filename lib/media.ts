@@ -1,24 +1,41 @@
 import { api } from "@/lib/api/client"
+import { ShownError } from "@/lib/api/errors"
 import { unwrap } from "@/lib/api/answers"
 import type { components } from "@/lib/api/schema"
 import { quoted } from "@/lib/format"
+import { shrunkImage } from "@/lib/shrink-image"
 
 export type MediaUpload = components["schemas"]["MediaUpload"]
 
-/** The limits of `uploadMedia` (AC-42): a JPEG, PNG or WebP of at most 10 MB. The API checks them again; this only saves a long upload. */
+/** The limits of `uploadMedia` (AC-42): a JPEG, PNG or WebP of at most 10 MB. What is sent is made smaller first ([shrunkImage]). */
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"] as const
 
-/** What is wrong with a file before it is sent, in words for a person; `null` when nothing is. */
+/** What a person may choose: a photo of a phone is larger, or is a HEIC, and becomes a small JPEG where the browser can read it (ADR 0088). */
+export const MAX_CHOSEN_BYTES = 30 * 1024 * 1024
+const CHOSEN_TYPES = [...IMAGE_TYPES, "image/heic", "image/heif", "image/avif"] as const
+
+const WRONG_TYPE = "Подойдёт изображение JPEG, PNG или WebP."
+const EMPTY_FILE = "Файл пустой."
+
+/** What is wrong with a chosen file, in words for a person; `null` when nothing is. */
 export function imageFileProblem(file: { size: number; type: string }): string | null {
-  if (!(IMAGE_TYPES as readonly string[]).includes(file.type)) return "Подойдёт изображение JPEG, PNG или WebP."
-  if (file.size > MAX_IMAGE_BYTES) return "Файл больше 10 МБ."
-  if (file.size === 0) return "Файл пустой."
-  return null
+  if (!(CHOSEN_TYPES as readonly string[]).includes(file.type)) return WRONG_TYPE
+  if (file.size > MAX_CHOSEN_BYTES) return "Файл больше 30 МБ."
+  return file.size === 0 ? EMPTY_FILE : null
 }
 
-/** Sends the image to `POST /v1/media` and gives back the id to put in an avatar, a listing photo or a work. */
-export async function uploadImage(file: File): Promise<MediaUpload> {
+/** Why the API would refuse a file as it is; `null` when it takes it. */
+function refusalOf(file: File): string | null {
+  if (!(IMAGE_TYPES as readonly string[]).includes(file.type)) return WRONG_TYPE
+  return file.size > MAX_IMAGE_BYTES ? "Файл больше 10 МБ, и уменьшить его в этом браузере не получилось." : null
+}
+
+/** Sends the image to `POST /v1/media`, a large one made smaller, and gives back the id to put in an avatar, a listing photo or a work. */
+export async function uploadImage(chosen: File): Promise<MediaUpload> {
+  const file = await shrunkImage(chosen, refusalOf(chosen) === null)
+  const refusal = refusalOf(file)
+  if (refusal) throw new ShownError(`${quoted(chosen.name)} не добавлен. ${refusal}`)
   return unwrap(
     api.POST("/v1/media", {
       // The typed body of a file is a string; the serializer below builds the real form, and the browser sets the boundary itself.

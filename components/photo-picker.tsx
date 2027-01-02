@@ -4,7 +4,7 @@ import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { X } from "lucide-react"
 import { EggImage } from "@/components/egg-image"
 import { Button } from "@/components/ui/button"
-import { errorTextOf } from "@/lib/api/errors"
+import { ShownError, errorTextOf } from "@/lib/api/errors"
 import { type MediaUpload, chooseImages, uploadImage } from "@/lib/media"
 import { cn } from "@/lib/utils"
 
@@ -32,10 +32,18 @@ export function usePhotoPicker(max: number): PhotoPicker {
     if (fitting.length === 0) return
     setBusy(true)
     try {
+      const refused: string[] = []
       for (const file of fitting) {
-        const added = await uploadImage(file)
-        setPhotos((current) => [...current, added])
+        try {
+          const added = await uploadImage(file)
+          setPhotos((current) => [...current, added])
+        } catch (error) {
+          // One photo that this browser cannot read does not hold back the others.
+          if (!(error instanceof ShownError)) throw error
+          refused.push(error.message)
+        }
       }
+      if (refused.length > 0) setFailure([note, ...refused].filter(Boolean).join(" "))
     } catch (error) {
       setFailure(errorTextOf(error))
     } finally {

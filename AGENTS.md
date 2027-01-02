@@ -62,6 +62,8 @@ copy (`contract/SHA256SUMS`). `lib/api/schema.d.ts` is generated from the copy a
 - A tab stays open for days, and versions of the site come out behind it (ADR 0087; `e2e/long-tab.spec.ts` checks it): a read that repeats takes `REPEATED`
   from `lib/api/repeated.ts`, since SWR alone stops after one failed round; an hour without its day is drawn with `useToday()`; what a reload would lose
   counts for `useUnsavedWarning` or stands in a window, otherwise `LongAbsence` opens the page anew after three hours out of sight.
+- A photo leaves only through `uploadImage` of `lib/media.ts` (ADR 0088; `e2e/phone-photo.spec.ts` checks it): it makes a large one smaller first, since
+  the server keeps 1280 pixels across and throws the original away.
 - No `.only` in tests (Vitest runs with `allowOnly: false`), no committed `eslint-disable` without a reason after `--`.
 - TypeScript stays on 6.0: `typescript-eslint` takes versions below 6.1 only, and `openapi-typescript` 7 crashes on TypeScript 7. Move to 7 when both
   support it.
