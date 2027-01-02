@@ -24,8 +24,8 @@ export const SESSION_COOKIE = "egg_sid"
 const TOKEN = /^egg_s_[\w-]+$/
 
 /**
- * The client that reads for the person who opens a page of the cabinet, with the session of their browser (ADR 0067); `null` when there is
- * no session. Its calls end with [limit]. The header tells the backend that new cookies would not reach the browser.
+ * The client that reads for the person who opens a page of their own, with the session of their browser (ADR 0067, 0086); `null` when there
+ * is no session. Its calls end with [limit]. The header tells the backend that new cookies would not reach the browser.
  */
 export function apiOfPerson(token: string | undefined, limit: AbortSignal): ApiClient | null {
   if (!token || !TOKEN.test(token)) return null

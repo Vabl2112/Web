@@ -10,6 +10,7 @@ import { SubscribeButton } from "@/components/catalog/subscribe-button"
 import { CaughtUp, CreatorsColumn, CreatorsRail, ListingsRail } from "@/components/feed/feed-rails"
 import { Footer } from "@/components/footer"
 import { Header } from "@/components/header"
+import { useReadAtStart } from "@/components/known-at-start"
 import { LoadFailure } from "@/components/load-failure"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -22,14 +23,16 @@ import { useGet } from "@/lib/api/hooks"
 import { CONTENT_TARGET } from "@/lib/content"
 import { FEED_PAGE_SIZE, type FeedItem, type FeedPage, REASON_LABELS, feedItemKey, feedKey, isDrawable, sideCreatorsOf } from "@/lib/feed"
 import { firstPageOf, keepFirstPage } from "@/lib/grown-lists"
+import { feedOf } from "@/lib/reads"
 import { useMore } from "@/lib/use-more"
 
-function FeedPlace({ item, cityId }: { item: FeedItem; cityId?: string }) {
+function FeedPlace({ item, cityId, first }: { item: FeedItem; cityId?: string; first: boolean }) {
   switch (item.kind) {
     case "POST":
       return item.post ? (
         <PostCard
           post={item.post}
+          first={first}
           // Why it is recommended (ADR 0032): the categories one follows, writes to or orders from, else the city.
           note={item.recommended ? (item.reason ? REASON_LABELS[item.reason] : "Рекомендация") : undefined}
           aside={item.recommended ? <SubscribeButton creatorId={item.post.creatorId} initialCount={0} initialSubscribed={false} compact /> : null}
@@ -107,7 +110,7 @@ function FeedStream({ initial, cityId }: { initial: FeedPage; cityId?: string })
       <div className="flex w-full max-w-[470px] flex-col gap-6">
         {shown.length === 0 && !hasMore ? <EmptyFeed cityId={cityId} /> : null}
         {shown.map((item, index) => (
-          <FeedPlace key={feedItemKey(item, index)} item={item} cityId={cityId} />
+          <FeedPlace key={feedItemKey(item, index)} item={item} cityId={cityId} first={index === 0} />
         ))}
         <div ref={end} aria-hidden />
         <MoreButton hasMore={hasMore} loading={loading} failure={failure} onMore={loadMore} />
@@ -147,14 +150,21 @@ function FeedBody() {
   const key = feedKey(cityId)
   // The feed is read anew at every opening (ADR 0025), with no cache shared between openings: coming back after following a master
   // shows the posts of that master at once. «Назад» from a card is no new opening: the feed stands where it was left (ADR 0062).
+  // A page opened by its address comes with the feed in it (ADR 0086).
+  const atStart = useReadAtStart<FeedPage>(key)
   const [first, setFirst] = useState<{ key: string; page?: FeedPage; failure?: string } | undefined>(() => {
-    const page = firstPageOf<FeedPage>(key)
+    const page = firstPageOf<FeedPage>(key) ?? atStart
     return page && { key, page }
   })
+  useEffect(() => {
+    if (atStart) keepFirstPage(key, atStart)
+    // Only what came with the page, under the key it came with.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const known = first?.key === key && first.page !== undefined
   const read = useCallback(
     (isOpen: () => boolean) =>
-      unwrap(api.GET("/v1/feed", { params: { query: { cityId, limit: FEED_PAGE_SIZE } } })).then(
+      unwrap(feedOf(cityId).load(api)).then(
         (page) => {
           if (!isOpen()) return
           keepFirstPage(key, page)

@@ -3,6 +3,8 @@
 import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useChat } from "@/components/messaging/chat-provider"
+// The window opens with the page here, so its code comes with the page, not after it (ADR 0086).
+import "@/components/messaging/chat-window"
 import { useSession } from "@/lib/auth/session"
 
 interface OpenChatProps {

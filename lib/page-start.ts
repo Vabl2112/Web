@@ -16,15 +16,16 @@ export interface KnownRead {
   list?: true
 }
 
-/** The page of one order or one request; anything else in its place is no id and is not asked about. */
-const ONE = /^\/cabinet\/(orders|tenders)\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i
+/** The page of one order, one request or one conversation; anything else in its place is no id and is not asked about. */
+const ONE = /^(?:\/cabinet)?\/(orders|tenders|messages)\/([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i
 
 /**
- * What the page of the cabinet at [address] shows, read before it is drawn (ADR 0067): who the person is, the counters of the header and
- * the menu, and the content of the page. A read that fails, or that has not answered when the time of [api] is up, is left out, and the
- * browser asks for it as before; so is everything when nobody is signed in.
+ * What the page of a signed-in person at [address] shows, read before it is drawn (ADR 0067, 0086): who the person is, the counters of the
+ * header and the menu, and the content of the page; the feed is mixed for [city], the one the person chose last, when the address names
+ * none. A read that fails, or that has not answered when the time of [api] is up, is left out, and the browser asks for it as before; so is
+ * everything when nobody is signed in.
  */
-export async function readCabinet(address: string, features: Features, api: ApiClient): Promise<KnownRead[]> {
+export async function readPageStart(address: string, features: Features, api: ApiClient, city?: string): Promise<KnownRead[]> {
   const known: KnownRead[] = []
   const answerOf = async <T>(call: () => Promise<Answer<T>>): Promise<T | undefined> => {
     try {
@@ -49,6 +50,11 @@ export async function readCabinet(address: string, features: Features, api: ApiC
   const isCreator = account.roles.includes("CREATOR")
   const showcase = isCreator ? read(reads.MY_PROFILE) : Promise.resolve(undefined)
   const { pathname, searchParams } = new URL(address, "http://this-site.invalid")
+  // The front page only sends a master on to the own showcase (`HomePage`): there is nothing else to read.
+  if (pathname === "/" && isCreator) {
+    await showcase
+    return known
+  }
 
   const readPage = async () => {
     const [, kind, id] = ONE.exec(pathname) ?? []
@@ -57,7 +63,14 @@ export async function readCabinet(address: string, features: Features, api: ApiC
       const [tender] = await Promise.all([read(reads.tenderOf(id!)), isCreator ? undefined : readList(reads.bidListOf(id!))])
       return isCreator && tender?.mine ? readList(reads.bidListOf(id!)) : undefined
     }
+    if (kind === "messages" && features.messaging) return read(reads.conversationOf(id!))
     switch (pathname) {
+      case "/":
+      case "/feed":
+        return read(reads.feedOf(searchParams.get("cityId") ?? city))
+      case "/messages":
+      case "/cabinet/messages":
+        return features.messaging ? read(reads.CONVERSATIONS) : undefined
       case "/cabinet": {
         const profile = await showcase
         if (!profile) return

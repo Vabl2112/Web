@@ -5,7 +5,7 @@ import { mutate, useSWRConfig } from "swr"
 import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf, toApiError } from "@/lib/api/errors"
-import { type Page, useGet, useKnown } from "@/lib/api/hooks"
+import { type Page, useKnown } from "@/lib/api/hooks"
 import {
   type Conversation,
   IDLE_LIMIT_MS,
@@ -19,9 +19,7 @@ import {
   mergeMessages,
 } from "@/lib/messaging"
 import { Poller } from "@/lib/poller"
-import { INBOX } from "@/lib/reads"
-
-export const CONVERSATIONS_KEY = "conversations"
+import { CONVERSATIONS, INBOX, conversationOf } from "@/lib/reads"
 
 const MAX_ROUNDS = 20
 const QUIET = { shouldRetryOnError: false, revalidateOnFocus: true, refreshWhenHidden: false } as const
@@ -34,10 +32,7 @@ export function useInboxSummary(enabled: boolean) {
 
 /** The conversations of the signed-in person, both as a buyer and as a creator; the lists filter them by `myRole`. */
 export function useConversations() {
-  return useGet(CONVERSATIONS_KEY, () => api.GET("/v1/conversations", { params: { query: { limit: LIST_PAGE } } }), {
-    ...QUIET,
-    refreshInterval: INBOX_INTERVAL_MS,
-  })
+  return useKnown(CONVERSATIONS, { ...QUIET, refreshInterval: INBOX_INTERVAL_MS })
 }
 
 /**
@@ -72,7 +67,7 @@ export function useOlderConversations(first: { nextCursor?: string | null } | un
 
 /** After a message was read or sent: reads the badge and the list again. */
 export function refreshInbox() {
-  return mutate((key) => key === INBOX.key || key === CONVERSATIONS_KEY)
+  return mutate((key) => key === INBOX.key || key === CONVERSATIONS.key)
 }
 
 /**
@@ -81,16 +76,12 @@ export function refreshInbox() {
  */
 export function useConversation(conversationId: string) {
   const { cache } = useSWRConfig()
-  const list = cache.get(CONVERSATIONS_KEY)?.data as Page<Conversation> | undefined
-  return useGet(
-    `conversation-${conversationId}`,
-    () => api.GET("/v1/conversations/{id}", { params: { path: { id: conversationId } } }),
-    {
-      shouldRetryOnError: false,
-      revalidateOnFocus: false,
-      fallbackData: list?.items.find(({ id }) => id === conversationId),
-    },
-  )
+  const list = cache.get(CONVERSATIONS.key as string)?.data as Page<Conversation> | undefined
+  return useKnown(conversationOf(conversationId), {
+    shouldRetryOnError: false,
+    revalidateOnFocus: false,
+    fallbackData: list?.items.find(({ id }) => id === conversationId),
+  })
 }
 
 export type MessagesStatus = "loading" | "ready" | "missing" | "failed"

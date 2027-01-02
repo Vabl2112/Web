@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono } from 'next/font/google'
-import { cookies, headers } from 'next/headers'
+import { headers } from 'next/headers'
 import { ApiNotices } from '@/components/api-notices'
 import { BetaFeedback } from '@/components/beta-feedback'
 import { ChatProvider } from '@/components/messaging/chat-provider'
@@ -12,12 +12,11 @@ import { ViewTracker } from '@/components/views/view-tracker'
 import { AccountWatch } from '@/components/auth/account-watch'
 import { FirstInvalid } from '@/components/first-invalid'
 import { KnownAtStart } from '@/components/known-at-start'
-import { SESSION_COOKIE, apiOfPerson, serverApi } from '@/lib/api/server'
-import { readCabinet } from '@/lib/cabinet-start'
 import { metrikaId } from '@/lib/metrika-server'
 import { OPEN_GRAPH, siteOrigin } from '@/lib/site'
+import { readStart } from '@/lib/start'
 import { THEME_COLORS } from '@/lib/theme'
-import { CABINET_HEADER, NONCE_HEADER, SESSION_MARKER_COOKIE } from '@/proxy'
+import { NONCE_HEADER } from '@/proxy'
 import './globals.css'
 
 // The site is in Russian: the Cyrillic part of the font loads with the page, not after the first text has been drawn without it.
@@ -60,30 +59,6 @@ async function analytics() {
   return <Analytics />
 }
 
-/**
- * How long a page of the cabinet waits for the backend in all: one that is slower than this is asked by the browser, and the page shows its
- * frame meanwhile.
- */
-const CABINET_LIMIT_MS = 800
-
-/**
- * What the server knows before the browser asks: the features of the backend, that nobody is signed in when the browser has no marker
- * of a session, and the data of a page of the cabinet (ADR 0067). With them the first HTML already has the buttons and the content of the
- * page. A failure only leaves the browser to ask itself.
- */
-async function knownAtStart() {
-  const [jar, head] = await Promise.all([cookies(), headers()])
-  const page = head.get(CABINET_HEADER)
-  const limit = page ? AbortSignal.timeout(CABINET_LIMIT_MS) : undefined
-  const answer = await serverApi.GET('/v1/meta/client-versions', { signal: limit }).catch(() => undefined)
-  const api = limit ? apiOfPerson(jar.get(SESSION_COOKIE)?.value, limit) : null
-  return {
-    versions: answer?.data,
-    guest: !jar.get(SESSION_MARKER_COOKIE)?.value,
-    personal: page && api && answer?.data ? await readCabinet(page, answer.data.features, api) : [],
-  }
-}
-
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -95,7 +70,7 @@ export default async function RootLayout({
     <html lang="ru" className={`${geist.className} ${geistMono.variable}`} suppressHydrationWarning>
       <body className="font-sans antialiased">
         <ThemeProvider nonce={nonce}>
-          <KnownAtStart {...await knownAtStart()}>
+          <KnownAtStart {...await readStart()}>
             <ChatProvider>{children}</ChatProvider>
             <AccountWatch />
             <PushRenewal />

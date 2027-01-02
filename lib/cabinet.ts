@@ -233,3 +233,8 @@ export function listingPhotosText(photos: readonly { reviewStatus: ReviewStatus 
   const refused = count("REJECTED")
   return [`${photos.length} фото`, waiting > 0 ? `${waiting} на проверке` : null, refused > 0 ? `${refused} отклонено` : null].filter(Boolean).join(", ")
 }
+
+/** Where the front page sends a master: the showcase as the public sees it, or the cabinet while the public cannot see it yet. */
+export function masterHomeOf(profile: { id: string; status: string; suspensionReasons: unknown[] }): string {
+  return profile.status === "PUBLISHED" && profile.suspensionReasons.length === 0 ? `/creators/${profile.id}` : "/cabinet"
+}
