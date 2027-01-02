@@ -8,6 +8,7 @@ import { errorTextOf } from "@/lib/api/errors"
 import { useSession } from "@/lib/auth/session"
 import { counterpartName, formatMessageTime, messageSnippet, withOlder } from "@/lib/messaging"
 import { useConversations, useOlderConversations } from "@/lib/messaging-hooks"
+import { useToday } from "@/lib/use-now"
 
 /**
  * The conversations of the person in the chat window (AC-23): the ones they started as a buyer and, for a creator, the ones that came to
@@ -17,6 +18,7 @@ export function ConversationList({ onOpen, activeId = null }: { onOpen(conversat
   const { data, error, isLoading, mutate } = useConversations()
   const more = useOlderConversations(data)
   const { isCreator } = useSession()
+  const today = useToday()
   const items = withOlder(data?.items ?? [], more.older)
 
   if (error?.status === 404) {
@@ -58,7 +60,7 @@ export function ConversationList({ onOpen, activeId = null }: { onOpen(conversat
                     <span className="truncate font-medium">{counterpartName(conversation.counterpart)}</span>
                     {conversation.lastMessageAt ? (
                       <time dateTime={conversation.lastMessageAt} className="shrink-0 text-xs text-muted-foreground">
-                        {formatMessageTime(conversation.lastMessageAt)}
+                        {formatMessageTime(conversation.lastMessageAt, today)}
                       </time>
                     ) : null}
                   </div>

@@ -59,6 +59,9 @@ copy (`contract/SHA256SUMS`). `lib/api/schema.d.ts` is generated from the copy a
   new kind of window takes it too. Today is `siteDay()`, the day of Moscow, never `toISOString().slice(0, 10)`. A page of somebody else is `NotForYou`.
 - The first page of a person comes with its data (ADR 0067, 0086; `e2e/first-page.spec.ts` checks it): what `/`, `/feed`, `/messages` and `/cabinet` read
   first stands in `lib/reads.ts` and `lib/page-start.ts`, under the key the browser reads it with. A new page of a person goes there too.
+- A tab stays open for days, and versions of the site come out behind it (ADR 0087; `e2e/long-tab.spec.ts` checks it): a read that repeats takes `REPEATED`
+  from `lib/api/repeated.ts`, since SWR alone stops after one failed round; an hour without its day is drawn with `useToday()`; what a reload would lose
+  counts for `useUnsavedWarning` or stands in a window, otherwise `LongAbsence` opens the page anew after three hours out of sight.
 - No `.only` in tests (Vitest runs with `allowOnly: false`), no committed `eslint-disable` without a reason after `--`.
 - TypeScript stays on 6.0: `typescript-eslint` takes versions below 6.1 only, and `openapi-typescript` 7 crashes on TypeScript 7. Move to 7 when both
   support it.

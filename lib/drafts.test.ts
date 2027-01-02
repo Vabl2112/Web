@@ -55,6 +55,22 @@ describe("drafts", () => {
     expect(readDraft(key, BLANK)).toBeNull()
   })
 
+  it("fits a draft of the version before into the form of this one", () => {
+    const key = draftKey("anna", "tender")
+    const before = { form: { title: "", size: "" }, city: null, tags: "" }
+    keepDraft(key, { form: { title: "Ваза", size: "30" }, city: { id: "1" }, tags: "глина" }, before as unknown)
+    // This version asks for the material too, keeps the size as a list and the tags as a list.
+    const now = { form: { title: "", size: [] as string[], material: "" }, city: null, tags: [] as string[] }
+    expect(readDraft(key, now)).toEqual({ form: { title: "Ваза", size: [], material: "" }, city: { id: "1" }, tags: [] })
+  })
+
+  it("keeps what the person has taken away, and the entries of a list by names", () => {
+    const key = draftKey("anna", "listing:2")
+    const stored = { city: { id: "1" } as { id: string } | null, features: {} as Record<string, string> }
+    keepDraft(key, { city: null, features: { glaze: "синяя" } }, stored)
+    expect(readDraft(key, stored)).toEqual({ city: null, features: { glaze: "синяя" } })
+  })
+
   it("does not bring back what was changed on another device while the draft lay here", () => {
     const key = draftKey("anna", "listing:1")
     const opened = { title: "Кружка", price: "2500" }

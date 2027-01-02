@@ -116,7 +116,7 @@ describe("createApiClient", () => {
     const calls: string[] = []
     const hooks: ClientHooks = {
       onLogin: (returnTo) => calls.push(`login:${returnTo}`),
-      onOfferLogin: () => calls.push("offer-login"),
+      onOfferLogin: (reading) => calls.push(reading ? "offer-login:reading" : "offer-login"),
       onUpgrade: () => calls.push("upgrade"),
     }
     const fakeFetch = (async (input: RequestInfo | URL) => {
@@ -176,6 +176,14 @@ describe("createApiClient", () => {
     await client.POST("/v1/auth/resend-verification")
 
     expect(calls).toEqual(["offer-login"])
+  })
+
+  it("tells a page that has asked by itself from a person who has pressed something", async () => {
+    const { client, calls } = setup(() => problem(401, "UNAUTHENTICATED"))
+
+    await client.GET("/v1/me/inbox/summary")
+
+    expect(calls).toEqual(["offer-login:reading"])
   })
 
   it("does not react to a wrong password: the form shows it", async () => {

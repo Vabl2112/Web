@@ -8,7 +8,7 @@ import { api } from "@/lib/api/client"
 import type { ApiError } from "@/lib/api/errors"
 import type { Page } from "@/lib/api/answers"
 import { useGet, useKnown } from "@/lib/api/hooks"
-import { INBOX_INTERVAL_MS } from "@/lib/messaging"
+import { REPEATED } from "@/lib/api/repeated"
 import { ORDER_PAGE, type Order, type OrderListState, type OrderRole } from "@/lib/orders"
 import { ORDERS, ORDER_COUNTERS, orderListOf, orderOf, pageKeyOf } from "@/lib/reads"
 
@@ -22,7 +22,7 @@ const lists = new Set<() => Promise<unknown>>()
 
 /** How many orders wait for the person, for the bell: read with the badge of the messages, every half minute (AC-23). */
 export function useOrderCounters(enabled: boolean) {
-  return useKnown(enabled ? ORDER_COUNTERS : null, { ...QUIET, refreshInterval: INBOX_INTERVAL_MS })
+  return useKnown(enabled ? ORDER_COUNTERS : null, REPEATED)
 }
 
 /** One order; `null` reads nothing. */
@@ -52,7 +52,7 @@ export function useConversationOrders(conversationId: string | null) {
   return useGet(
     conversationId ? [ORDERS, "conversation", conversationId] : null,
     () => api.GET("/v1/orders", { params: { query: { conversationId: conversationId ?? "", limit: ORDER_PAGE } } }),
-    { ...QUIET, refreshInterval: INBOX_INTERVAL_MS },
+    REPEATED,
   )
 }
 

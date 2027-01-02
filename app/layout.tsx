@@ -12,6 +12,7 @@ import { ViewTracker } from '@/components/views/view-tracker'
 import { AccountWatch } from '@/components/auth/account-watch'
 import { FirstInvalid } from '@/components/first-invalid'
 import { KnownAtStart } from '@/components/known-at-start'
+import { LongAbsence } from '@/components/long-absence'
 import { metrikaId } from '@/lib/metrika-server'
 import { OPEN_GRAPH, siteOrigin } from '@/lib/site'
 import { readStart } from '@/lib/start'
@@ -73,6 +74,7 @@ export default async function RootLayout({
           <KnownAtStart {...await readStart()}>
             <ChatProvider>{children}</ChatProvider>
             <AccountWatch />
+            <LongAbsence />
             <PushRenewal />
             <ApiNotices />
             <FirstInvalid />

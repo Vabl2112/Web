@@ -20,6 +20,9 @@ export const FEED_KEY_PREFIX = "feed-"
 /** The key of the first page of the feed: a new city is a new feed, since the server mixes it for the city. */
 export const feedKey = (cityId: string | undefined) => `${FEED_KEY_PREFIX}${cityId ?? "all"}`
 
+/** Whether the page at [pathname] is the feed: `/` of a person who buys, and `/feed`. */
+export const feedIsAt = (pathname: string) => pathname === "/" || pathname === "/feed"
+
 /** A key that stays the same when the next page is added after the item, so React keeps the cards it already drew. */
 export function feedItemKey(item: FeedItem, index: number): string {
   return item.kind === "POST" && item.post ? `${index}-post-${item.post.id}` : `${index}-${item.kind}`

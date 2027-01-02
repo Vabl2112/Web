@@ -6,10 +6,10 @@ import { unwrap } from "@/lib/api/answers"
 import { api } from "@/lib/api/client"
 import { errorTextOf, toApiError } from "@/lib/api/errors"
 import { type Page, useKnown } from "@/lib/api/hooks"
+import { REPEATED } from "@/lib/api/repeated"
 import {
   type Conversation,
   IDLE_LIMIT_MS,
-  INBOX_INTERVAL_MS,
   type Message,
   POLL_INTERVAL_MS,
   POLL_JITTER_MS,
@@ -22,17 +22,16 @@ import { Poller } from "@/lib/poller"
 import { CONVERSATIONS, INBOX, conversationOf } from "@/lib/reads"
 
 const MAX_ROUNDS = 20
-const QUIET = { shouldRetryOnError: false, revalidateOnFocus: true, refreshWhenHidden: false } as const
 const LIST_PAGE = 60
 
 /** The counters for the badge, read every 30 s while the tab is visible (AC-23). `enabled` is off for a guest and while messaging is off. */
 export function useInboxSummary(enabled: boolean) {
-  return useKnown(enabled ? INBOX : null, { ...QUIET, refreshInterval: INBOX_INTERVAL_MS })
+  return useKnown(enabled ? INBOX : null, REPEATED)
 }
 
 /** The conversations of the signed-in person, both as a buyer and as a creator; the lists filter them by `myRole`. */
 export function useConversations() {
-  return useKnown(CONVERSATIONS, { ...QUIET, refreshInterval: INBOX_INTERVAL_MS })
+  return useKnown(CONVERSATIONS, REPEATED)
 }
 
 /**

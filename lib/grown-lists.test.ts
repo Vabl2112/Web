@@ -1,7 +1,28 @@
-import { beforeEach, describe, expect, it } from "vitest"
-import { MOST_LISTS, firstPageOf, forgetGrownLists, grownList, keepFirstPage, keepGrown, pageOpened } from "./grown-lists"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { MOST_LISTS, firstPageOf, forgetGrownLists, grownList, hasGrownHere, keepFirstPage, keepGrown, pageOpened } from "./grown-lists"
 
 const first = { items: [1, 2], nextCursor: "a" }
+const openedAt = (pathname: string, search = "") => vi.stubGlobal("window", { location: { pathname, search } })
+
+beforeEach(() => openedAt("/listings"))
+afterEach(() => vi.unstubAllGlobals())
+
+describe("hasGrownHere", () => {
+  it("is about the page on the screen, with its filters", () => {
+    openedAt("/listings", "?q=cup")
+    expect(hasGrownHere()).toBe(false)
+    keepGrown("/listings?q=cup", first, [1, 2, 3], null)
+    expect(hasGrownHere()).toBe(true)
+    openedAt("/listings")
+    expect(hasGrownHere()).toBe(false)
+  })
+
+  it("leaves out the feed, which grows by itself", () => {
+    openedAt("/feed")
+    keepGrown("feed-all", first, [1, 2, 3], null)
+    expect(hasGrownHere()).toBe(false)
+  })
+})
 
 describe("the lists a person comes back to", () => {
   beforeEach(() => {
