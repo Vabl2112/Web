@@ -96,6 +96,8 @@ test("an order and a request whose answers were lost open when they are sent aga
 
   if (!(await boardIsOn())) return
   await page.goto("/cabinet/tenders/new")
+  // What is typed in the same moment the form appears may be lost in WebKit.
+  await page.waitForLoadState("networkidle")
   await page.getByLabel("Что вам нужно").fill("Чашка с лисой")
   await page.getByLabel("Подробности").fill("На 300 мл")
   await page.getByLabel("Категория").selectOption({ index: 1 })
